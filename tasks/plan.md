@@ -1,0 +1,174 @@
+# Implementation Plan: Multi-Agent AI Trading & Investment System v2
+
+Source documents: `docs/PRD v2 — ...md` and `docs/TRD v2 — ...md` (as updated 12 Nov 2026, through decision D17).
+Task list: `tasks/todo.md` (82 tasks, 17 sub-phases, 6 gates).
+
+## Overview
+
+A clean rebuild of an on-demand NSE/BSE swing-trade screener. Daily OHLCV goes into a Parquet lake, point-in-time features feed a four-stage funnel, a frozen backtest harness ranks six model contenders (milestone M1), and the winning model fills a pluggable scoring slot used by the scanner, the dashboard, the monitors and the learning loop. The system never places an order.
+
+This plan re-slices the PRD's six phases into 17 smaller sub-phases. Every task is written test-first, every sub-phase ends in a test checkpoint, and every PRD phase ends in a gate that must be fully green before the next phase starts.
+
+## Decisions this plan is built on
+
+Confirmed with the owner on 12 Nov 2026:
+
+| # | Decision | Effect on the plan |
+| --- | --- | --- |
+| P1 | All six phases are planned at full task detail. | Phases 3-5 are written against the `SetupModel` interface, so they hold whichever model wins. |
+| P2 | No v1 assets are available. Everything is rebuilt. | Phase 0 builds the universe and downloads all prices from 2011. Phase 4 builds a new labelled news set. There is no `archive/v1/`, no v1 XGBoost reference number and no v1 93% news benchmark. |
+| P3 | TRD defaults are final. | Close-based stop, `HOLDOUT_START = 2025-01-01`, `COST_PER_SIDE_PCT = 0.20%`. The "(confirm)" markers come out of the TRD (Task 0.3). |
+| P4 | Capital allocator removed (D17); `VETO_DE = 200` with banks, NBFCs and insurers exempt (D16). | No sizing module or sizing on cards. Stage 5 needs a sector lookup for the exemption. |
+
+Defaults I chose where the documents were silent (change any of them before the task that uses it):
+
+- The repository root is `C:\AI-Project` (the TRD calls it `trading-system-v2/`).
+- The mentor still reviews the bake-off report before the champion is recorded (PRD Phase 2 gate). That is the only place the plan waits on the mentor.
+- `events.py` is built in Phase 1, not Phase 2, because the rule baseline cannot run through the harness without an event table. Phase 2 does the full build from 2011.
+- `models/base.py` (the `SetupModel` interface) is also built in Phase 1, because `run_backtest` takes it as an argument.
+- Fundamentals snapshots move from Phase 4 to Phase 3, because the Stage 5 veto needs them. Sentiment stays in Phase 4.
+
+## Working rules
+
+Set by the owner on 12 Nov 2026. They apply to every session.
+
+1. **Stop and report after every sub-phase.** When a sub-phase checkpoint or a phase gate is fully green, work stops. The report says what was built, the test results, the commits made, anything that differs from the plan, and what the next sub-phase is. The next sub-phase starts only when the owner says so.
+2. **Commit in reasonable chunks.** One commit per task as a rule, with a message that says what changed and why. Tests and the code they cover go in the same commit. Generated data (the lake, `events.parquet`, `state.sqlite`) is never committed.
+3. **Any change to the project is written into the docs in the same session.** A changed interface, parameter, threshold, module name or flow updates the TRD, adds a decision-log row to the PRD, and updates `CLAUDE.md` and this plan if they are affected.
+4. **`docs/FILE_GUIDE.md` says what every file does, in short simple words.** A task that adds, renames or removes a file updates the guide in the same commit.
+
+## Architecture decisions
+
+- **Point-in-time is enforced in one place.** `data/db.get_ohlcv` is the only read path and raises `LookaheadError` when `end > asof`. Features, models and the harness all read through it.
+- **One universal lookahead test.** Every feature module must pass *truncation invariance*: the value at date t computed from data ending at t equals the value at t computed from the full series. This catches the swing-confirmation leak and most others.
+- **The trade rule is replayable.** `simulate_trade` returns outcome `open` when the data ends before the trade resolves. The label generator, the harness and the live position monitor call the same function on more or less data, which is what makes the three-way agreement test possible.
+- **Model libraries stay inside `models/`.** This includes the GARCH volatility feature: the fit lives in `models/volatility.py` and is passed into the feature builder as a function (see Open question 2).
+- **All network access sits behind injectable functions.** Yahoo, news feeds and Ollama are replaced by fakes in tests. The fast suite never touches the network.
+- **Reports are deterministic.** No timestamps or unordered iteration in report bodies; seeds come from `config.py`. Every report prints the survivorship note, the event-table hash and the config hash.
+
+## Dependency graph
+
+```
+config.py ── CLAUDE.md
+   │
+   ├── core/calendar.py
+   ├── core/state.py (SQLite) ── tracker/phase_status.json
+   │
+   └── data: build_universe → downloader → db.get_ohlcv (asof guard) → quality_checker
+                                              │
+              core/trade_rule.py ◄────────────┤
+                     │                        │
+                     │      features: price_action → smc_features
+                     │                ml_features (+ GARCH vol via models/volatility)
+                     │                funnel (stages 1-4)
+                     │                        │
+                     └──────► features/events.py (event table + labels + hash)
+                                              │
+              models/base.py (SetupModel) ────┤
+                                              ▼
+                              research/harness.py ── research/report.py
+                                              │
+                    models/contenders/* ── research/bakeoff.py ── models/registry
+                                              │
+                    models/calibration.py ── champion.json
+                                              │
+              decision/analogs.py ── decision/scanner.py (stages 5-6, gate, cap, wait)
+                                         ▲            │
+                agents/news_* ───────────┘            ▼
+                (event veto, alerts)        agents/position_monitor, watchlist_monitor
+                                            agents/learning (log, drift, retrain) ──► bakeoff
+                                            agents/reasoning (Ollama + number check)
+                                                      │
+                                    app.py (Streamlit) ── ops/system_controller.py
+```
+
+Build order follows this graph top to bottom. The two riskiest modules, the trade rule and the harness, come as early as their dependencies allow.
+
+## Test strategy
+
+Framework: `pytest`, configured in `pyproject.toml`. Tests live in `tests/`, one file per module, named `test_<module>.py`.
+
+| Marker | Meaning | Runs in |
+| --- | --- | --- |
+| (none) | Small: pure logic on synthetic OHLCV, no I/O | Every task |
+| `integration` | Uses a temporary lake or temporary SQLite file | Every task |
+| `slow` | Minutes: clean install, model fits, full-lake runs | Sub-phase checkpoints and gates |
+| `network` | Live Yahoo, news feeds or Ollama | Gates only, opt-in |
+| `gate` | The named tests from TRD section 15 | Gates |
+| `phase0` ... `phase5` | Which PRD phase the test belongs to | Checkpoints and gates |
+
+Commands:
+
+- Per task (fast loop): `pytest tests/test_<module>.py`
+- Before every commit: `pytest -m "not slow and not network"`
+- Sub-phase checkpoint: `pytest -m "not network"`
+- Phase gate: `pytest -m "phaseN and gate"`, then `pytest` (everything), then the saved reports listed in the gate
+
+Rules for every task:
+
+1. Write the tests named in the task first and watch them fail for the right reason.
+2. Write the minimum code to pass, then refactor with the tests green.
+3. Prefer real code over mocks: a real temporary SQLite file, a real temporary Parquet lake, real `simulate_trade`. Fakes are used only at the network boundary.
+4. No test is skipped, deleted or weakened to reach green. A later phase that breaks an earlier phase's test reopens that phase (PRD section 7).
+
+Shared fixtures (built in Task 0.1 and 1.1, in `tests/conftest.py`): a seeded synthetic OHLCV generator, hand-built price paths for each trade-rule case, a temporary lake, a temporary state database and a fake Yahoo download function that counts its calls.
+
+## Phase map
+
+| PRD phase | Sub-phase | Tasks | Ends with |
+| --- | --- | --- | --- |
+| 0 Foundation | 0A Skeleton and contracts | 0.1-0.6 | Checkpoint 0A |
+|  | 0B Data lake | 0.7-0.11 | **Gate 0** |
+| 1 Features, trade rule, funnel, harness | 1A Trade rule | 1.1-1.4 | Checkpoint 1A |
+|  | 1B Features | 1.5-1.11 | Checkpoint 1B |
+|  | 1C Funnel and event table | 1.12-1.14 | Checkpoint 1C |
+|  | 1D Harness and baseline | 1.15-1.23 | **Gate 1** |
+| 2 Model bake-off (M1) | 2A Model slot and bake-off runner | 2.1-2.4 | Checkpoint 2A |
+|  | 2B Contenders | 2.5-2.9 | Checkpoint 2B |
+|  | 2C Evaluation and champion | 2.10-2.14 | **Gate 2 (M1)** |
+| 3 Decision engine and scanner | 3A Champion artefacts | 3.1-3.3 | Checkpoint 3A |
+|  | 3B Scanner | 3.4-3.8 | **Gate 3** |
+| 4 Event risk and live overlays | 4A News pipeline | 4.1-4.6 | Checkpoint 4A |
+|  | 4B Scanner link, sentiment, evaluation | 4.7-4.10 | **Gate 4** |
+| 5 Operations, dashboard, paper gate | 5A Monitors and learning loop | 5.1-5.5 | Checkpoint 5A |
+|  | 5B Reasoning and dashboard | 5.6-5.9 | Checkpoint 5B |
+|  | 5C Controller | 5.10-5.13 | Checkpoint 5C |
+|  | 5D Paper-trading gate | 5.14-5.16 | **Gate 5** |
+
+Every gate also carries the PRD section 12 item: PRD, TRD and flow diagram match the code as built, and `tracker/phase_status.json` is updated by code with the evidence linked.
+
+## Parallel work
+
+Most of the plan is a chain, but these groups are independent once their inputs exist:
+
+- 1B feature modules (1.5-1.10) can be built in any order after 0B.
+- 2B contenders (2.5-2.9) are independent of each other after 2A; all are checked by the same contract tests.
+- 4A news modules can start any time after Phase 0, because they depend only on `core/state.py`. They are scheduled in Phase 4 to keep one phase open at a time.
+- 5B dashboard pages can be built alongside 5A monitors.
+
+## Risks and mitigations
+
+| Risk | Impact | Mitigation |
+| --- | --- | --- |
+| Lookahead in features or harness invalidates every later result. | High | As-of guard in `get_ohlcv`; truncation-invariance test on every feature module (1.11); injection test (1.16); separate review pass (1.23). |
+| Full Yahoo download of about 5,000 tickers from 2011 is rate-limited or fails part-way. | High | Downloader is resumable and idempotent (0.8); the run is its own task (0.11) with a retry list; failures go to quarantine, not into the lake. |
+| The rebuilt universe will not have exactly 5,366 rows. | Low | The count and build date are recorded in the quality report; the documents are updated to the real figure (Open question 1). |
+| The harness is frozen after Phase 1 but a flaw appears in Phase 2. | High | Phase 1 is reopened per PRD section 7; all bake-off runs are repeated. Results Parquet carries the harness and config hashes so stale results are detectable. |
+| Classical models and the LSTM are too slow per fold. | Medium | Capped 5,000-event sample per fold with a fixed seed (2.3); runtime measured on fold 1 before the full run (2.11). |
+| Windows signal handling: `SIGTERM` is not delivered the way it is on Linux. | Medium | Shutdown is driven by `system_status = SHUTDOWN` in SQLite; `SIGINT`/`SIGBREAK` handlers only set that status (5.12). Tests use the status path. |
+| No labelled news set exists (v1 set is gone). | Medium | Task 4.1 builds a new set of at least 45 events, labelled by the owner before any classifier code is written, so the set cannot be fitted to the classifier. |
+| Ollama or FinBERT is missing on the machine. | Low | Both sit behind interfaces with fakes; the explanation falls back to the fixed template; the self-test reports the missing dependency. |
+| The plan drifts from the documents. | Medium | Task 0.3 reconciles the documents first; every gate has the docs-match-code item. |
+
+## Open questions
+
+None of these block Phase 0. Each names the task where it must be settled.
+
+1. **Universe size.** The documents say 5,366 companies, which was the v1 count. A fresh build will give a different number. I plan to accept whatever the build produces and update the documents (Task 0.7).
+2. **GARCH feature and the import rule.** TRD section 7.1 puts the GARCH volatility feature in `features/ml_features.py`, but TRD section 5.3 forbids `arch` outside `models/`. I plan to keep the fit in `models/volatility.py` and pass it into the feature builder as a function, so `features/` never imports `arch` (Task 1.10). The TRD needs one line to say so.
+3. **Minimum hold of 5 days.** PRD section 3 states a 5-day minimum hold, but the trade rule in TRD section 5.2 lets the target be hit on day 1. I plan to follow the TRD and treat "5 days" as a description of intent, not an enforced rule (Task 1.2).
+4. **News categories.** The TRD lists seven categories and says to copy an eighth from `archive/v1`, which no longer exists. I plan to ship seven plus "other" (Task 4.1).
+5. **News accuracy target.** The PRD target is "at or above v1's 93%" on the v1 set. With a new set, I plan to keep 93% as the target on the new set (Task 4.9).
+6. **Classifier method.** The TRD does not say how `event_classifier.py` classifies. I plan keyword and pattern rules first, measured on the labelled set, with a local Qwen2.5 zero-shot fallback only if the rules miss the target (Task 4.4).
+7. **Alert limit.** The Phase 4 gate reviews alert volume "against a set limit" that is not given. I plan 3 alerts per ticker per day and 20 per day in total, held in `config.py` (Task 4.6).
+8. **Paper-versus-backtest tolerance.** The Phase 5 gate says "any gap outside tolerance" without a number. I plan to use the PRD section 8 rule: paper win rate inside the backtest's 95% interval for the sample size (Task 5.14).
