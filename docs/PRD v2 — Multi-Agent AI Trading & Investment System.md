@@ -1,0 +1,348 @@
+# PRD v2 — Multi-Agent AI Trading & Investment System
+
+Nov 12, 2026 · @KARTHIK K PRASAD
+
+## 1. Why v2
+
+v2 is a clean rebuild in which the prediction model is a pluggable slot, so XGBoost becomes one contender in a bake-off instead of being wired into every layer. The v1 codebase is archived as read-only reference; nothing is imported from it.
+
+This PRD replaces the July 2026 PRD (v1.0). It was written from the v1 documents and the current system flowchart, which was the only document still matching the code.
+
+| What went wrong in v1 | What v2 does about it |
+| --- | --- |
+| PRD and TRD stayed at their July 2026 state while the code moved on. | Three living documents only, and "docs match code" is a gate item in every phase (section 12). |
+| XGBoost was imported directly by training, the scanner and the retrain pipeline, so comparing another model meant touching all three. | One model interface and a model registry. The scanner reads whichever model the registry names as champion. |
+| Phase 4 was marked Complete while Phases 1, 2 and 3 were reopened, which the v1 gate protocol forbade. | Each gate item is tied to a test or a saved report, not a ticked box. |
+| The flowchart shows leaks and mismatches: current-snapshot fundamentals used in training, a score formula that is not really 90/10, target checked on the high but stop on the close, and a retraining rule that differs between PRD and code. | Each is fixed by design. TRD section 2 lists every flow change and its reason. |
+| Scope was sized for a team: six horizon models, a contrast-query chatbot, per-trade retraining. | Scope is cut to what one person can build and verify (section 9). |
+
+## 2. Purpose and scope
+
+The system screens all NSE and BSE cash equities on demand and returns at most five explainable swing-trade candidates, or tells the user to wait. It never places an order.
+
+**In scope**
+
+- A five-stage screening funnel followed by a model score, run when the user starts a scan.
+- A model bake-off that decides which model fills the scoring slot (section 4).
+- Each candidate shows a calibrated win probability, entry, stop, target, risk-reward, predicted ROI%, expected days to target and a time/ROI quadrant label.
+- Continuous monitoring of open paper positions, the watchlist and verified news on held or watched stocks.
+- A local dashboard with charts and a plain-language explanation from a local LLM.
+- A learning loop that logs every closed trade and retrains on a schedule, never silently.
+- A forward paper-trading period before real capital is considered.
+
+**Out of scope**
+
+- Intraday trading, options, futures, and any broker integration or automatic order.
+- LLM-generated numbers. The LLM explains structured output and adds no figure of its own.
+- Backtest claims for sentiment or fundamentals. Free sources give no point-in-time history, so both are live-only overlays (decision D9).
+
+## 3. Locked constraints
+
+These hold in every phase. "Carried" means unchanged from v1 and its decision log; "Revised" and "New" are v2 changes.
+
+| Constraint | Detail | Status |
+| --- | --- | --- |
+| Market | NSE + BSE cash equities only. Universe is 5,366 companies, one row per ISIN. | Carried (D2) |
+| Holding period | No intraday. Minimum hold 5 days. One label window of 60 trading days. | Revised (D8) |
+| Signal priority | Price action originates every signal. SMC/ICT may only confirm or downgrade a candidate that already exists. | Carried |
+| Risk-reward | Minimum 1:3. Stop is ATR-based and clipped to 4-5% of entry; target is 3x that risk (12-15%). | Revised (D1, D11) |
+| One trade rule | The label generator, the backtest and the live monitor call the same function for entry, stop, target and timeout. | New (D11) |
+| Output discipline | At most 5 candidates per scan. "No qualifying setup, wait" is a valid result. | Carried |
+| Candidate completeness | Calibrated win probability, predicted ROI%, RR, expected days to target and a quadrant label on every candidate. | Revised |
+| Model-agnostic core | No module outside `models/` imports a model library. The champion is named in the registry. | New (D7) |
+| Validation | Expanding walk-forward, 60-trading-day purge between train and test, results per regime, one locked holdout (Jan 2025 - Oct 2026). | Revised |
+| Overlays | Sentiment and fundamentals are used live only: as a veto and as displayed context. They are not model inputs. | New (D9) |
+| Learning | Every closure is logged. Retraining runs quarterly or on a drift trigger. A new model replaces the champion only if it beats it, and the swap is logged. | Revised (D10) |
+| News agent | Alerts and explains only. It never opens, closes or sizes a position. | Carried |
+| News trust order | Official filing > two independent tier-1 sources > tier-2 corroboration > single source or social media (watch only). | Carried |
+| Scans | On demand only. Position, watchlist and news monitoring are continuous. | Carried (D3) |
+| Reasoning LLM | Local Qwen2.5 through Ollama. Same no-invented-numbers contract. | Carried (D4) |
+| Dashboard and charts | Streamlit, with self-hosted Lightweight Charts. No TradingView proprietary code. | Carried (D5) |
+| State | All runtime state lives in one SQLite database. JSON files are exports only. | New (D12) |
+| Final gate | Forward paper trading decides go/no-go, not the backtest. | Carried |
+
+## 4. Model bake-off
+
+Every contender answers the same question on the same events: will this setup reach its target before its stop within 60 trading days? That is the only way a classifier, a return forecaster and a volatility model can be ranked in one table.
+
+The contender list is ARIMA, LSTM, GARCH and Exponential Smoothing against XGBoost, plus a rule baseline as the floor.
+
+| Contender | Family | How it answers the question | Status |
+| --- | --- | --- | --- |
+| Rule baseline | Price-action rules | Fires on a support bounce in an uptrend; probability is its historical hit rate. | Required (floor) |
+| XGBoost | Gradient-boosted trees | Probability from the feature vector. | Required (incumbent) |
+| LSTM | Recurrent neural network | Probability from the last 60 days of features as a sequence. | Required |
+| ARIMA | Classical time series | Forecasts returns; simulated 60-day paths give the share that hit target before stop. | Required |
+| Exponential Smoothing (ETS) | Classical time series | Forecasts level and trend; same path simulation. | Required |
+| GARCH(1,1) | Volatility model | Forecasts volatility, not direction. Scored alone as a zero-drift benchmark, and also supplies volatility to the ARIMA paths and a feature to the ML models. | Required |
+
+**Fairness rules**
+
+1. Same event table, same folds, same costs and the same trade rule for every model.
+2. Same tuning budget per model per fold: 50 trials or 2 hours, whichever ends first.
+3. Thresholds are chosen on validation data inside the training window, never on test data.
+4. The holdout (Jan 2025 - Oct 2026) is scored once, after all tuning is frozen, and the run is logged.
+
+**Metrics**
+
+- Primary: expectancy in R per trade after costs, for trades above each model's threshold, per regime.
+- Secondary: precision at threshold, PR-AUC, Brier score, trade count, max drawdown, fit time and scoring time.
+- Native, for the mentor's reference: forecast MAE against a random walk for ARIMA and ETS; QLIKE against realised volatility for GARCH.
+
+**Selection rule, fixed before any results exist**
+
+A challenger replaces XGBoost only if all three hold: the bootstrap 95% interval of its expectancy advantage excludes zero, it is worse in at most one regime, and the advantage holds on the holdout. On a tie the simpler, faster model wins. "No model beats XGBoost" and "nothing beats the rule baseline" are both valid findings and are reported as such.
+
+Expect ARIMA and ETS to show little directional skill on daily equity returns. The report should show that with numbers, not assume it.
+
+**Deliverable (milestone M1):** a bake-off report with one table per regime, the overall table with intervals, runtimes, and a recommendation. TRD section 9 has the full specification.
+
+## 5. System flow in brief
+
+The flow keeps v1's shape: data, features, funnel, score, dashboard, monitors, learning. The one structural change is a research lane that owns the model, with the scanner reading its output. The diagram is in TRD section 1.
+
+1. **Data.** Build the universe, download daily OHLCV from Yahoo into a Parquet lake, run the five-check quality gate.
+2. **Features.** Price action, then SMC/ICT, then the indicator vector. The trade rule produces labels from the same data.
+3. **Research (offline).** The backtest harness runs every contender; the winner is calibrated and written to the model registry.
+4. **Scanner (on demand).** Stages 1-4 filter on liquidity, trend, relative strength and volume. Stage 5 applies fundamental and event vetoes. Stage 6 scores survivors with the champion. The decision gate returns Immediate, Watchlist or Wait.
+5. **Dashboard.** Candidate cards with chart and explanation. The user decides whether to take a paper trade.
+6. **Monitors (always on).** Open positions, the watchlist, the news agent and maintenance run as background threads.
+7. **Learning.** Each closure is logged, drift is checked, a scheduled retrain produces a challenger, and the challenger must beat the champion to replace it.
+
+**Improvements over the v1 flow**
+
+- The model is swappable without touching the scanner, the dashboard or the retrain job.
+- The score is a calibrated probability, so "70%" on a card means roughly 70% of similar past setups hit target.
+- Vetoes run before the model, so cheap rejections cost no scoring time.
+- Label, backtest and live monitor share one trade rule, so backtest results describe the trades the system will actually track.
+- Sentiment and fundamentals no longer enter training, which removes a lookahead leak.
+- Retraining has one rule instead of two conflicting ones, and a new model must earn promotion.
+- Runtime state moves from seven JSON files shared by four threads into one SQLite database.
+- Every backtest report states that the universe is today's listings, so survivorship bias is visible, not hidden.
+
+## 6. Phases and gates
+
+Six phases, one at a time. Phases 0-2 are the critical path to the mentor's bake-off report; Phases 3-5 rebuild the live system around whichever model wins. A phase closes only when every gate item has a passing test or a saved report behind it. Effort figures are estimates for one person working part-time.
+
+### Phase 0 - Foundation (about 1 week)
+
+A new repository with a trustworthy dataset and the rules that stop drift.
+
+1. New repo with `CLAUDE.md` (module names, public functions, fixed parameters) and a single `config.py`.
+2. Pinned Python environment.
+3. Universe file of 5,366 companies, rebuilt or carried over from v1.
+4. Daily OHLCV from 2011 in a Parquet lake, either re-downloaded or the v1 lake re-validated.
+5. Five-check quality gate with a quarantine list for failing tickers.
+6. SQLite state store and the phase tracker file.
+
+**Gate**
+
+- [ ] Environment installs from the pinned file on a clean machine.
+- [ ] A second load of any ticker makes zero network calls.
+- [ ] Quality report saved and reviewed; quarantined tickers listed with reasons.
+- [ ] `CLAUDE.md` and `config.py` exist, and an import-time check fails loudly on a missing parameter.
+- [ ] Tracker file exists with Phase 0 evidence linked.
+
+### Phase 1 - Features, trade rule, funnel and harness (2-3 weeks)
+
+Everything the bake-off stands on. The harness is the riskiest module in the project.
+
+1. Trade-rule module: entry, stop, target, timeout, costs. Labels come from it.
+2. Price-action features: swings, support/resistance zones, candlestick patterns, trend state.
+3. SMC/ICT features and the indicator vector, including a GARCH volatility feature.
+4. Funnel stages 1-4, computed point-in-time for any historical date.
+5. Backtest harness: purged walk-forward splitter, next-day-open entry, costs, per-regime report.
+6. Chart renderer that overlays swings, zones and patterns on candles.
+7. Rule baseline run through the harness as the floor.
+
+**Gate**
+
+- [ ] A deliberately injected lookahead bug is caught by the harness.
+- [ ] Two identical runs produce byte-identical reports.
+- [ ] Label, backtest outcome and a monitor replay agree on a sample of 100 historical trades.
+- [ ] Detections checked by eye on 5-10 stocks with the chart renderer.
+- [ ] Baseline report saved, per regime.
+- [ ] A separate review pass of the harness code is written up.
+
+### Phase 2 - Model bake-off (about 3 weeks) - milestone M1
+
+1. Model interface and registry.
+2. Event table: every funnel-pass setup since 2011 with features and label.
+3. All required contenders implemented behind the interface.
+4. Tuning under the equal-budget rule; evaluation on all folds, then the holdout once.
+5. Bake-off report and champion decision.
+
+**Gate**
+
+- [ ] Every contender runs through the same harness call with no model-specific branches.
+- [ ] A test confirms no random train/test split exists anywhere.
+- [ ] Holdout scored exactly once; the run log shows it.
+- [ ] Report saved with per-regime tables, intervals and runtimes.
+- [ ] Champion recorded in the decision log after mentor review.
+
+### Phase 3 - Decision engine and scanner (about 2 weeks)
+
+1. Probability calibration on out-of-sample predictions.
+2. SMC/ICT confirmation step, sized from backtest evidence or made display-only.
+3. Stage 5 vetoes and the Stage 6 score wired into an on-demand scan.
+4. Decision gate: probability threshold, RR of at least 1:3, risk at most 5%, target at least 12% above entry.
+5. Predicted ROI% and days to target from historical analogs; quadrant label.
+6. Cap of 5, the Wait response, and watchlist rules.
+
+**Gate**
+
+- [ ] Boundary tests pass just above and just below each gate threshold.
+- [ ] A test built to return more than 5 candidates returns 5.
+- [ ] A test with no qualifying setup returns Wait.
+- [ ] A test proves SMC/ICT cannot create a candidate.
+- [ ] Calibration plot saved; each probability bucket is within 5 points of its realised rate.
+- [ ] Full-universe scan time recorded.
+
+### Phase 4 - Event risk and live overlays (about 2 weeks)
+
+1. News agent: multi-tier ingestion, de-duplication, verification states, event classification, analog-based impact estimate.
+2. Critical-event veto feeding Stage 5.
+3. FinBERT sentiment and fundamentals snapshots, stored with the time they were fetched.
+
+**Gate**
+
+- [ ] The v1 labelled set of 45 events is re-run; verification and classification accuracy are documented.
+- [ ] A test confirms the news agent has no write path to positions.
+- [ ] Alert volume over a one-week live run is reviewed against a set limit.
+- [ ] Dashboard and reports state that sentiment and fundamentals carry no backtest claim.
+
+### Phase 5 - Operations, dashboard and paper-trading gate (about 2 weeks, then at least 3 months of paper trading)
+
+1. Controller with single-instance lock, boot self-test and graceful shutdown.
+2. Streamlit dashboard live from boot: status, candidates, charts, alerts, explanation.
+3. Position, watchlist, news and maintenance threads.
+4. Learning log, drift check, quarterly retrain with champion-versus-challenger promotion.
+5. Paper trading on new data.
+
+**Gate**
+
+- [ ] Boot halts when any single self-test check is deliberately broken.
+- [ ] A second launch exits immediately, citing the lock.
+- [ ] A shutdown signal during a task lets the task finish first.
+- [ ] Position monitor handles any number of open positions.
+- [ ] Every closure appears in the learning log; every model swap shows before and after metrics.
+- [ ] At least 30 closed paper trades over at least 3 months, none from v1.
+- [ ] Paper results compared with the backtest; any gap outside tolerance investigated.
+- [ ] Go/no-go decision written down.
+
+## 7. Phase status tracker
+
+All six phases restart at Not started. The v1 tracker is archived and none of its Complete marks carry over. The same table lives in `tracker/phase_status.json`, which is the copy that tests read.
+
+| Phase | Name | Status | Evidence | Verified |
+| --- | --- | --- | --- | --- |
+| 0 | Foundation | Not started |  |  |
+| 1 | Features, trade rule, funnel and harness | Not started |  |  |
+| 2 | Model bake-off (M1) | Not started |  |  |
+| 3 | Decision engine and scanner | Not started |  |  |
+| 4 | Event risk and live overlays | Not started |  |  |
+| 5 | Operations, dashboard and paper-trading gate | Not started |  |  |
+
+Status values are Not started, In progress, Complete and Reopened. Only Complete unlocks the next phase. If a later phase exposes a flaw in an earlier one, the earlier phase goes to Reopened and work on the later phase stops until it is closed again.
+
+## 8. Success metrics
+
+Success is measured by expectancy after costs, not by win rate alone. At 1:3 risk-reward the break-even win rate is 25%. A 70-75% win rate at 1:3 would mean +1.8R to +2.0R per trade, which very few real strategies sustain, so v2 keeps it as an aspiration and gates on the measures below (decision D13).
+
+| Metric | Target | Measured in |
+| --- | --- | --- |
+| Bake-off delivered | All required contenders compared under the fairness rules; report reviewed by the mentor | Phase 2 |
+| Out-of-sample expectancy | Above 0R after costs, with the lower end of the 95% interval above 0, and positive in at least 3 of the 4 test regimes | Phases 2-3 |
+| Win rate | Reported per regime. Break-even is 25%; 70-75% is the aspiration | Phases 2-3 |
+| Calibration | Each probability bucket within 5 points of its realised hit rate | Phase 3 |
+| Output discipline | Zero scans return more than 5 candidates; Wait returned whenever nothing passes | Phases 3 and 5 |
+| News classification | At or above v1's 93% on the 45-event labelled set, with verification accuracy reported beside it | Phase 4 |
+| Paper versus backtest | Paper win rate inside the backtest's 95% interval for the sample size, on at least 30 closed trades | Phase 5 |
+| Stability | 30 consecutive days with no crash and no lock violation | Phase 5 |
+
+A timed-out trade is closed at market on day 60 and counted by its realised R, so it is neither forced into a win nor a loss.
+
+## 9. Cut from v2, and salvaged from v1
+
+The cuts remove work that one person cannot verify properly. Data and labelled sets are salvaged; code is not.
+
+| Cut | Replaced by | Reason |
+| --- | --- | --- |
+| Six separate horizon-band evaluations | One 60-day label plus an expected days-to-target figure and a quadrant label | The v1 model only ever had one label; six would need six validated models. |
+| Trendline detector | Swings and support/resistance zones only | Hard to detect reliably and not needed by any model input. Can return later. |
+| Sentiment and fundamentals in training and backtests | Live veto and displayed context | Yahoo gives only current values and recent headlines, so any historical use is lookahead. |
+| Retraining on every trade closure | Logged closures, quarterly or drift-triggered retrain | One closed trade is not evidence; per-closure retraining mostly adds noise. |
+| Chatbot with contrast queries | Explanation per candidate plus a quadrant filter | Keeps the no-invented-numbers check simple enough to test. |
+| GLOSSARY, ARCHITECTURE and SESSION\_PROTOCOL as separate documents | PRD, TRD and `CLAUDE.md` | Fewer documents to keep in step. The glossary can stay as a static reference. |
+| Capital allocator (position sizing) | Nothing in v2. Cards show entry, stop and target; the user decides the size. | Owner's call. Can be built later as a separate module if wanted. |
+
+**Salvaged from v1**
+
+- `data/universe.csv` (5,366 companies).
+- The Parquet lake, once it passes the v2 quality gate.
+- The 45-event labelled news test set.
+- v1's XGBoost walk-forward results, as a reference number. If v2's XGBoost lands far from it, find out why before trusting either.
+- The 16 v1 paper trades, as reference only. They came from a different system and do not count toward the v2 paper gate.
+- The system flowchart, which this rebuild follows.
+
+## 10. Risk register
+
+| Risk | Phase | Mitigation |
+| --- | --- | --- |
+| Lookahead in the harness invalidates every later result. | 1 | Data access is blocked past the simulated date; an injected-bug test must fail; separate review pass. |
+| Labels look 60 days ahead, so training rows near a fold boundary leak into the test period. | 1-2 | 60-trading-day purge between train and test in every fold. |
+| Survivorship bias: the universe is today's listings, so delisted losers are missing and backtests look better than reality. | 0-2 | Stated on every report. Liquidity filter applied point-in-time. Adding NSE bhavcopy archives is a later option. |
+| Bake-off is unfair because the favourite model gets more tuning. | 2 | Equal budget rule; selection rule fixed before results. |
+| Holdout is reused until something looks good. | 2 | Scored once; the run is logged; a second run needs a decision-log entry. |
+| Classical models are too slow across 5,366 tickers. | 2 | They are fitted only on setup events, on a capped sample with a fixed seed shared by all models. |
+| Yahoo data gaps, rate limits or bad BSE-only tickers. | 0 | Batched download with retry, quality gate, quarantine list. |
+| Sentiment or fundamentals leak future information. | 3-4 | Live-only use; snapshots stored with fetch time. |
+| News agent floods the user or misses a real event. | 4-5 | Verification states, rate limit, labelled-set review, alerts never instruct a trade. |
+| Scope creep on a one-person build. | All | Cut list in section 9; one phase at a time. |
+| Documents drift from the code again. | All | Rules in section 12; "docs match code" is a gate item. |
+| An AI coding session renames modules or reverses decisions. | All | `CLAUDE.md` read first in every session; import-time validation fails loudly. |
+| Backtest results do not survive live conditions. | 5 | Paper-trading gate overrides the backtest. |
+
+## 11. Decision log
+
+Newest first. D1-D5 are carried from v1; D6-D17 were made on 12 Nov 2026 with this rewrite.
+
+| ID | Date | Decision | Reason |
+| --- | --- | --- | --- |
+| D17 | 2026-11-12 | Capital allocator removed from v2. No position sizing; paper trades are tracked in R and percent. | Owner's call. An allocator can be added later if wanted. |
+| D16 | 2026-11-12 | Stage 5 debt-to-equity veto tightened from 500 to 200 (2x debt); banks, NBFCs and insurers are exempt. | Owner's call: 5x debt was too loose. Live-only filter, so backtests are unaffected. |
+| D15 | 2026-11-12 | Contenders are the rule baseline, XGBoost, LSTM, ARIMA, ETS and GARCH. Logistic regression and LightGBM are dropped. | Owner's call: keep the bake-off to the models the mentor asked about. |
+| D14 | 2026-11-12 | Output cap raised from 3 to 5 candidates per scan. | Owner's call. The quality gate is unchanged, so a scan can still return fewer than 5, or Wait. |
+| D13 | 2026-11-12 | Success is gated on expectancy after costs; 70-75% win rate is an aspiration. | At 1:3 the break-even is 25%; gating on 70% invites overfitting. |
+| D12 | 2026-11-12 | Runtime state lives in one SQLite database. | Four threads sharing JSON files can corrupt or misread state. |
+| D11 | 2026-11-12 | One trade rule for label, backtest and live monitor; stop clipped to 4-5%, target 3x risk. | v1 labelled on fixed 15%/5% but traded on ATR stops, and quoted a 12-30% target that 3x a 4-5% stop cannot produce. |
+| D10 | 2026-11-12 | Retrain quarterly or on drift; challenger must beat champion. | Replaces two conflicting v1 rules (per closure in the PRD, quarterly in the code). |
+| D9 | 2026-11-12 | Sentiment and fundamentals are live-only overlays. | No point-in-time history is available from free sources. |
+| D8 | 2026-11-12 | One 60-day label; no separate horizon models. | Matches what was actually trained; keeps validation honest. |
+| D7 | 2026-11-12 | The model is a pluggable slot; the bake-off picks the champion. | Mentor's request to evaluate other models against XGBoost. |
+| D6 | 2026-11-12 | Rebuild from scratch; v1 code archived read-only. | Documentation and code had diverged too far to trust. |
+| D5 | 2026-11-09 | Dashboard is Streamlit. | Meets the live local dashboard need. |
+| D4 | 2026-11-09 | Reasoning LLM is local Qwen2.5 through Ollama. | Free, private, works offline. |
+| D3 | 2026-11-09 | Setup scans are on demand only. | Keeps Yahoo request volume low. |
+| D2 | 2026-11-09 | Universe is the full NSE + BSE list, 5,366 companies. | Matches the intended scope. |
+| D1 | 2026-11-09 | Minimum risk-reward is 1:3. The rule baseline now uses 1:3 as well. | One rule for every contender makes the bake-off comparable. |
+
+**Open decisions**
+
+- [ ] Confirm the contender list with the mentor.
+- [ ] Confirm the mentor accepts barrier-hit probability as the common task, with native forecast metrics as a side table.
+- [ ] Stop rule: keep v1's close-based stop, or switch to an intraday-touch stop.
+- [ ] Reuse the v1 Parquet lake or re-download everything.
+- [ ] Holdout window of Jan 2025 - Oct 2026: accept, or shorten to keep more training data.
+- [ ] Cost per side for the backtest, checked against a real contract note.
+
+## 12. Documentation rules
+
+Three living documents: this PRD, the TRD (which holds the flow diagram) and `CLAUDE.md` in the repo. Everything else is either generated or static.
+
+1. A change to an interface, a parameter, a threshold or the flow updates the TRD in the same session, and adds a row to the decision log here.
+2. `config.py` is the source of truth for every number. If a document and the config disagree, the config wins and the document is fixed that day.
+3. Every phase gate carries one more item than listed in section 6: PRD, TRD and flow diagram match the code as built.
+4. The flow diagram is redrawn whenever a module is added, removed or renamed.
+5. Each session starts by reading `CLAUDE.md`, the tracker and the open phase's gate, and ends by updating the tracker.
+6. Reports and the tracker are produced by code and saved under `reports/` and `tracker/`. They are evidence, not documentation, and are never edited by hand.

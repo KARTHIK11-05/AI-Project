@@ -1,0 +1,481 @@
+# TRD v2 — Multi-Agent AI Trading & Investment System
+
+Nov 12, 2026 · @KARTHIK K PRASAD
+
+## 1. Architecture and system flow
+
+The system is seven lanes that feed downward, with one loop back. It keeps the v1 flow and adds a Research lane that owns the model; the scanner only reads the champion that lane publishes. This TRD replaces the July 2026 TRD (v1.0) and is the companion to PRD v2.
+
+&#91;embedded content: system flow · 7 lanes, 28 modules, 1 retrain loop\]
+
+Read it top to bottom: data becomes features, Research turns features into a calibrated champion, and an on-demand scan uses that champion to fill the dashboard. Monitors watch what the user took, and Learning sends a challenger back to Research, where it must beat the champion to replace it.
+
+Layer rule: a module may import only from lanes above it. Nothing in lanes 4-7 imports a model library; they go through `models/registry/`.
+
+## 2. Flow changes against v1
+
+Eleven changes, each traced to something visible in the v1 flowchart. Everything not listed here keeps its v1 behaviour.
+
+| # | v1 flow | v2 flow | Why |
+| --- | --- | --- | --- |
+| 1 | `train_xgboost.py`, `probability_scorer.py` and `retrain_pipeline.py` each know about XGBoost. | A model interface and a registry. Only `models/` imports model libraries; the scanner loads the champion by name. | Lets any contender run through the same code path. |
+| 2 | Final score = 0.90 x p + 0.10 x (p + smc\_adj) + sentiment\_adj. | Calibrated p, then an SMC adjustment sized from backtest evidence, then the gate. Sentiment is not in the score. | The v1 formula reduces to p + 0.10 x smc\_adj, so SMC moved the score by only +0.015 or -0.02, and the trained threshold no longer matched the adjusted score. |
+| 3 | `train_xgboost.py` imports `fundamental_features.py`, which reads today's yfinance snapshot. | Fundamentals never enter training or backtests. They are a live Stage 5 veto, stored with their fetch time. | Today's P/E and ROE applied to 2015 rows is lookahead. |
+| 4 | Sentiment from Yahoo RSS added to the score and to `full_stack_strategy.py`. | Sentiment is shown on the card and logged forward. It can be tested as a feature once six months of logged history exist. | RSS has no history back to 2011, so it cannot be backtested. |
+| 5 | Label: +15% before -5% in 60 days. Live: ATR stop of 4-5%, target 3x risk quoted as 12-30%. Target checked on the high, stop on the close. | One `trade_rule` module used by labels, harness and monitor. | Backtest results should describe the trades the monitor actually tracks. 3x a 4-5% stop is 12-15%, not 12-30%. |
+| 6 | Retrain quarterly, plus a drift warning when win rate drops below 50%. v1 PRD said retrain on every closure. | Closures are logged. Drift compares at least 30 closed trades with the backtest interval. Retrain quarterly or on drift; the challenger must beat the champion on the newest fold. | One rule instead of two. A fixed 50% line ignores both sample size and the 25% break-even. |
+| 7 | Stage 5 mixes fundamentals, event veto, XGBoost, SMC and sentiment. | Stage 5 is vetoes only. Stage 6 is the model score. | Cheap rejections run first; the model stage has one job. |
+| 8 | Seven JSON state files read and written by four threads. | One SQLite database in WAL mode, one writer function per table. | Removes partial-write and stale-read races. |
+| 9 | Three expanding folds, Optuna 150 trials, no purge shown. | Four expanding folds, 60-day purge, locked holdout, tuning inside the training window. | Labels reach 60 days forward, so adjacent folds overlap without a purge. |
+| 10 | Backtests run on today's universe with no caveat. | Every report prints a survivorship note and the universe date. | Delisted stocks are missing from Yahoo; results are optimistic by an unknown amount. |
+| 11 | Position monitor polls every 2 minutes around the clock. | Polls every 5 minutes during NSE hours (09:15-15:30 IST) and once after the close. | The stop is close-based, so off-hours polling does nothing. |
+
+## 3. Tech stack
+
+Python 3.11 on a single local machine. Exact versions are pinned in `requirements.txt` at Phase 0 and not changed mid-phase.
+
+| Layer | Libraries | Notes |
+| --- | --- | --- |
+| Data and storage | pandas, numpy, pyarrow, yfinance | Parquet lake for OHLCV; SQLite (WAL) for state and caches. |
+| Features | pandas-ta or ta, plus hand-coded swing, zone, candle and SMC logic | Public-domain formulas only. |
+| Backtest | Custom harness on pandas | No third-party engine; the point-in-time guard is easier to prove in code you own. |
+| Tree model | xgboost, optuna |  |
+| Classical time series | statsforecast (AutoARIMA, AutoETS), arch (GARCH) | statsforecast is fast enough to fit per event. |
+| Sequence model | PyTorch (small LSTM) | CPU is enough at this size. |
+| Calibration | scikit-learn `IsotonicRegression` | Fitted on out-of-sample predictions only. |
+| Sentiment | transformers with a FinBERT checkpoint | Pretrained; live-only. |
+| News ingestion | feedparser, requests | RSS and NSE/BSE announcement feeds, within each source's terms. |
+| Reasoning | Ollama running Qwen2.5 | JSON in, text out, numbers checked after generation. |
+| Dashboard | Streamlit, Lightweight Charts through a Streamlit component |  |
+| Lifecycle | filelock or a PID file, `signal` handlers, `threading` |  |
+| Tests | pytest | Every gate item maps to a test or a saved report. |
+
+## 4. Repository structure
+
+Folder names follow the v1 flowchart so the mental map carries over. New in v2: `core/`, `research/`, `models/contenders/`, `models/registry/`, `reports/` and `archive/`.
+
+```
+trading-system-v2/
+  CLAUDE.md                 constitution: module names, public functions, fixed rules
+  config.py                 every parameter, validated on import
+  requirements.txt
+  core/
+    trade_rule.py           entry, stop, target, timeout, costs (single source)
+    state.py                SQLite access, one writer function per table
+    calendar.py             NSE trading days and market hours
+  data/
+    build_universe.py       NSE EQ list + BSE active list -> universe.csv
+    downloader.py           batched Yahoo download with .NS/.BO retry
+    db.py                   get_ohlcv(): the only read path
+    quality_checker.py      five checks, quarantine list
+    lake/                   one Parquet file per ticker
+  features/
+    price_action.py         swings, zones, candles, trend
+    smc_features.py         FVG, order blocks, sweeps, BOS/CHoCH
+    ml_features.py          indicator vector, GARCH volatility feature
+    funnel.py               stages 1-4, point-in-time
+    events.py               builds the event table with labels
+  models/
+    base.py                 SetupModel interface
+    contenders/             rule_baseline, xgb, lstm, arima, ets, garch
+    registry/               saved models, champion.json
+    calibration.py
+  research/
+    harness.py              walk-forward splitter, simulator, metrics
+    bakeoff.py              runs every contender, writes results
+    report.py               builds the bake-off and backtest reports
+  decision/
+    scanner.py              stages 5-6, gate, cap, wait, watchlist
+    analogs.py              predicted ROI and days to target
+  agents/
+    news_agent.py, event_classifier.py, source_verifier.py, impact_assessor.py
+    position_monitor.py, watchlist_monitor.py, garbage_collector.py
+    learning.py             learning log, drift check, retrain job
+    reasoning.py            Ollama explanation with number check
+  ops/
+    system_controller.py    lock, self-test, threads, shutdown
+  app.py                    Streamlit dashboard
+  tests/
+  reports/                  generated evidence, never hand-edited
+  tracker/phase_status.json
+  archive/v1/               old code, read-only, never imported
+```
+
+## 5. Core contracts
+
+Four contracts hold the system together: the config, the trade rule, the model interface and the state store. They are written in Phase 0-1 and changed only through the decision log.
+
+### 5.1 Config
+
+`config.py` holds every number below and validates itself on import. Defaults marked "confirm" are open decisions in the PRD.
+
+| Parameter | Default | Used by |
+| --- | --- | --- |
+| `LABEL_WINDOW_DAYS` | 60 trading days | trade rule, purge, analogs |
+| `RISK_MIN_PCT`, `RISK_MAX_PCT` | 4%, 5% | trade rule |
+| `RR_MULTIPLE` | 3 | trade rule, gate |
+| `COST_PER_SIDE_PCT` | 0.20% including slippage (confirm) | trade rule |
+| `MIN_TRADED_VALUE` | Rs 1 crore per day, 20-day average | funnel stage 1 |
+| `MIN_VOLUME`, `MIN_PRICE` | 50,000 shares, Rs 10 | funnel stage 1 |
+| `EVENT_COOLOFF_DAYS` | 10 trading days per ticker | event table |
+| `PURGE_DAYS` | 60 trading days | splitter |
+| `HOLDOUT_START` | 2025-01-01 (confirm) | splitter |
+| `TUNING_TRIALS`, `TUNING_HOURS` | 50, 2 | bake-off |
+| `MAX_CANDIDATES` | 5 | scanner |
+| `MIN_TARGET_PCT` | 12% | gate |
+| `EVENT_VETO_HOURS` | 72 | stage 5 |
+| `VETO_DE`, `VETO_PE` | 200, 150 | stage 5 |
+| `DRIFT_MIN_TRADES` | 30 | learning |
+
+### 5.2 Trade rule
+
+`core/trade_rule.py` is the only place these rules exist. The label generator, the harness and the position monitor all call it.
+
+1. **Signal** forms on the close of day t.
+2. **Entry** is the open of day t+1, plus cost.
+3. **Risk** is ATR(14) divided by entry, clipped to 4-5%. Stop = entry x (1 - risk). Target = entry x (1 + 3 x risk).
+4. **Target** is hit when a day's high reaches the target; exit at the target price, or at the open if the day gaps above it.
+5. **Stop** is hit when a day's close is at or below the stop; exit at the next open. A gap can make the loss larger than 1R, and the backtest records the real figure.
+6. **Same day:** target is checked first, because an intraday high always comes before that day's close.
+7. **Timeout** after 60 trading days: exit at the next open and record the realised R.
+8. **Label** is 1 when the target is hit first, otherwise 0.
+
+```python
+def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResult:
+    """Returns entry, stop, target, exit_date, exit_price, outcome, r_multiple, days_held."""
+```
+
+### 5.3 Model interface
+
+Every contender implements this and nothing else is visible to the rest of the system.
+
+```python
+class SetupModel(Protocol):
+    name: str
+
+    def fit(self, events: pd.DataFrame, asof: pd.Timestamp) -> None: ...
+    def predict_proba(self, events: pd.DataFrame) -> pd.Series: ...   # P(target before stop), one value per event
+    def save(self, path: Path) -> None: ...
+
+    @classmethod
+    def load(cls, path: Path) -> "SetupModel": ...
+```
+
+- `events` has one row per (ticker, signal\_date) with the feature vector and, in training, the label.
+- Models that need raw price history (ARIMA, ETS, GARCH, LSTM) call `get_ohlcv(ticker, end=signal_date)` themselves. The point-in-time guard applies to them like any other caller.
+- `models/registry/champion.json` names the active model, its file, its threshold and its calibration file. The scanner reads only this.
+- A test scans imports and fails if `xgboost`, `torch`, `statsforecast` or `arch` appears outside `models/`.
+
+### 5.4 State store
+
+`state.sqlite` in WAL mode replaces the v1 JSON files. Threads read freely and write only through `core/state.py`. Tables are listed in section 14. `system_status` keeps the v1 values RUNNING, SHUTDOWN, DOWNLOADING and MAINTENANCE.
+
+### 5.5 Constitution
+
+`CLAUDE.md` lists every module, every public function signature in this section, and the rules that must not be reversed: price action originates, SMC/ICT only confirms, no autonomous execution, no model imports outside `models/`, no data read past the as-of date. Each coding session starts by reading it.
+
+## 6. Data layer
+
+All price data is daily OHLCV from Yahoo Finance, stored once in a Parquet lake and read through a single guarded function.
+
+- **Universe.** `build_universe.py` merges the NSE equity list with the BSE active list into `universe.csv`: 5,366 companies, one row per ISIN, `.NS` where listed on NSE and `.BO` for BSE-only names.
+- **Download.** `downloader.py` fetches in batches of 200 with `auto_adjust=True`, retries a failed ticker on the other exchange suffix, and writes one Parquet file per ticker. NIFTY 50 (`^NSEI`) is downloaded as the benchmark.
+- **Read path.** `get_ohlcv(ticker, start, end, asof)` is the only way to read prices. It raises if `end` is later than `asof`. In the harness `asof` is the simulated date; in live code it is today.
+- **Quality gate.** Five checks per ticker: date range and row count, nulls, gaps longer than 7 days, OHLC sanity (high below low and similar), and daily moves above 50%. Failing tickers go to a quarantine table with the reason and are excluded from the event table until cleared.
+- **Refresh.** Adjusted prices change after every split or bonus, so an incremental append is not enough. The lake is refreshed in full weekly, and for any ticker whose last stored close no longer matches Yahoo.
+- **Known limit.** Yahoo lists only currently traded companies. Every report prints: "Universe as of \<date>; delisted companies excluded; results are optimistic by an unknown amount."
+
+```python
+def get_ohlcv(ticker: str, start: date | None, end: date, asof: date) -> pd.DataFrame: ...
+def sync_universe_data(tickers: list[str] | None = None, full: bool = False) -> SyncReport: ...
+def run_quality_gate() -> QualityReport: ...
+```
+
+## 7. Features and the screening funnel
+
+Features are computed per ticker per date using only data up to that date, and the funnel turns them into the event table that every model trains and tests on.
+
+### 7.1 Feature modules
+
+| Module | Output | Point-in-time note |
+| --- | --- | --- |
+| `price_action.py` | Swing highs and lows, support/resistance zones, candlestick patterns, trend state | A swing is only known k bars after it forms. The feature is dated at confirmation, not at the swing bar. This is the most common hidden lookahead in price-action code. |
+| `smc_features.py` | Fair value gaps, order blocks, liquidity sweeps, BOS/CHoCH, premium/discount position | Same confirmation-date rule. |
+| `ml_features.py` | About 60 indicators (RSI, MACD, Bollinger, ADX, ATR, volume ratios) plus a GARCH(1,1) 20-day volatility forecast | Rolling windows end at the signal date. The GARCH feature is refitted on a trailing window, never on the full series. |
+
+### 7.2 Funnel stages
+
+Stages 1-4 run identically in backtests and live scans. Stage 5 uses live-only data, so it runs in live scans only and backtest reports say so.
+
+| Stage | Rule | Runs in backtest |
+| --- | --- | --- |
+| 1 Liquidity | 20-day average traded value at least Rs 1 crore, volume at least 50,000, price at least Rs 10 | Yes |
+| 2 Trend | Close above the 200-day SMA, 50-day SMA above the 200-day SMA, higher highs and higher lows | Yes |
+| 3 Relative strength | 6-month return above NIFTY 50's | Yes |
+| 4 Volume | Rising volume or a breakout on above-average volume, no heavy selling, RSI between 20 and 80 | Yes |
+| 5 Vetoes | Debt-to-equity above 200 (2x, as Yahoo reports it in percent; not applied to banks, NBFCs and insurers) or P/E above 150 rejects; a critical confirmed event in the last 72 hours rejects; quality figures (growth, ROE, debt, free cash flow) are shown, not scored | No |
+| 6 Model score | Champion probability, calibrated, with SMC/ICT confirmation (section 10) | Yes |
+
+### 7.3 Event table
+
+An event is a ticker-date that passes Stages 1-4 and shows a price-action trigger. `features/events.py` builds one row per event with its features and its label from the trade rule.
+
+- After an event, the same ticker cannot produce another for 10 trading days. Consecutive-day events on one stock are near-duplicates and would inflate the sample.
+- Each row carries `event_id`, `ticker`, `signal_date`, `regime`, the feature columns, `label`, `r_multiple` and `days_held`.
+- The table is saved as Parquet with a content hash, so a bake-off result can always be tied to the exact events it used.
+
+## 8. Backtest harness and validation protocol
+
+The harness is written once in Phase 1 and frozen. Every model, including future challengers, is measured by the same code.
+
+### 8.1 Folds
+
+| Fold | Train on | Test on | Regime covered |
+| --- | --- | --- | --- |
+| 1 | 2011-2016 | 2017-2018 | 2018 correction |
+| 2 | 2011-2018 | 2019-2020 | 2020 crash and recovery |
+| 3 | 2011-2020 | 2021-2022 | 2022 drawdown |
+| 4 | 2011-2022 | 2023-2024 | 2023-24 bull run |
+| Holdout | 2011-2024 | Jan 2025 - Oct 2026 | Scored once |
+
+- The last 60 trading days of every training window are dropped, because their labels look into the test period.
+- Inside each training window, the final 20% by date is the validation slice for tuning and threshold choice.
+- 2011-13 can only ever be training data in an expanding design. Reports say so and do not present it as a tested regime.
+
+### 8.2 Simulation
+
+- The harness steps through dates and sets `asof` on the data reader, so any read past the simulated date raises.
+- Trades follow `core/trade_rule.py` exactly, with costs on both sides.
+- Per-trade statistics treat every event independently. A separate equity curve assumes 1% of capital at risk per trade and at most 10 open positions, for drawdown only.
+
+### 8.3 Report
+
+```python
+def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold]) -> PerformanceReport: ...
+```
+
+`PerformanceReport` holds, overall and per regime: trade count, win rate, expectancy in R, mean ROI%, max drawdown, median days held, and the 95% bootstrap interval of expectancy. The bootstrap resamples by calendar month with 2,000 draws, because trades cluster in time. Every report prints the survivorship note, the event-table hash and the config hash.
+
+### 8.4 Harness tests
+
+| Test | Passes when |
+| --- | --- |
+| Lookahead injection | A feature deliberately shifted one day into the future makes the run fail. |
+| Determinism | Two runs with the same inputs give byte-identical reports. |
+| Purge | No training row has a label window that reaches the test start date. |
+| Split type | A search of the code base finds no shuffled or random split. |
+| Trade-rule agreement | Label, harness outcome and monitor replay match on 100 sampled trades. |
+| Cost sanity | A strategy that buys and sells at the same price loses exactly two costs. |
+
+## 9. Model bake-off specification
+
+Each contender returns P(target before stop) for every event, and `research/bakeoff.py` runs them all through `run_backtest` on the same folds. The models differ only in how they get to that probability.
+
+### 9.1 Contenders
+
+| Model | Library | Input | How the probability is produced | Tuned |
+| --- | --- | --- | --- | --- |
+| Rule baseline | none | Price-action flags | Fires on a confirmed support bounce in an uptrend; probability is the training-window hit rate | Nothing |
+| XGBoost | xgboost | Feature vector | `predict_proba` | Depth, learning rate, trees, subsampling, class weight |
+| LSTM | PyTorch | Last 60 days of about 20 normalised features per event | Sigmoid output of one global model trained across all tickers; 3 seeds averaged | Layers (1-2), hidden size (32-64), dropout, learning rate |
+| ARIMA | statsforecast AutoARIMA | Trailing 500 daily log returns of the ticker | Simulate 2,000 paths of 60 days: ARIMA mean, GARCH variance; share of paths that hit target before stop | Order search bounds |
+| ETS | statsforecast AutoETS | Trailing 500 days of log price | Same simulation, using the model's own error variance | Model form (additive or damped trend) |
+| GARCH(1,1) | arch | Trailing 500 daily log returns | Same simulation with zero drift and GARCH variance: a pure-volatility benchmark | Distribution (normal or Student-t) |
+
+### 9.2 Things to state in the report
+
+- **Path simulation uses closes.** Simulated paths have no intraday highs, so the three classical models check both barriers on closes. This understates target hits slightly and is noted beside their results.
+- **GARCH has three roles.** It is a benchmark on its own, the variance engine for the ARIMA paths, and a feature for the ML models. The report includes an ablation: XGBoost with and without the GARCH feature.
+- **Native metrics.** A side table gives 1-day and 20-day forecast MAE against a random walk for ARIMA and ETS, and QLIKE against realised volatility for GARCH. These answer "is it a good forecaster"; the main table answers "does it pick better trades".
+
+### 9.3 Compute plan
+
+- Classical models are fitted per event, so each test fold uses a sample of at most 5,000 events, drawn with a fixed seed and stratified by month. Every model is scored on that same sample.
+- Tuning budget per model per fold: 50 Optuna trials or 2 hours, whichever ends first. v1 gave XGBoost 150 trials; the equal budget matters more than its size.
+- Each run writes `reports/bakeoff_results.parquet` with `event_id`, `model`, `fold`, `proba`, `label`, `r_multiple`, so tables can be rebuilt without refitting.
+
+### 9.4 Report layout
+
+1. Setup: event counts per fold, config hash, survivorship note.
+2. Main table: expectancy, win rate, trade count and interval per model, overall.
+3. One table per regime.
+4. Probability quality: PR-AUC, Brier score, calibration plot per model.
+5. Native forecasting metrics.
+6. Runtime: fit and scoring time per model.
+7. Holdout results.
+8. Recommendation against the selection rule in PRD section 4.
+
+### 9.5 After the bake-off
+
+The winner is refitted on 2011-2024, calibrated (section 10), saved to `models/registry/` and named in `champion.json`. Losing contenders stay in `models/contenders/` so the quarterly retrain can re-run any of them as a challenger.
+
+## 10. Decision engine and scoring
+
+A scan turns funnel survivors into at most five candidates through six fixed steps. No step invents a number: each figure on a candidate card comes from the model, the trade rule or historical analogs.
+
+1. **Raw score.** `p_raw = champion.predict_proba(event)`.
+2. **Calibration.** `p_cal = isotonic(p_raw)`. The isotonic map is fitted on the champion's out-of-sample walk-forward predictions and saved beside the model.
+3. **SMC/ICT confirmation.** Each event gets a status of confirm, neutral or conflict. `p_adj = p_cal + delta[status]`, where delta is the measured out-of-sample difference in hit rate against neutral, capped at 0.05 either way. If the interval of that difference includes zero, delta is 0 and the status is display-only. SMC/ICT is evaluated only on events that already exist, so it cannot originate a signal.
+4. **Gate.** A candidate passes when `p_adj` is at or above the champion's threshold, RR is at least 1:3, risk is at most 5% and the target is at least 12% above entry.
+5. **Analogs.** `analogs.py` takes the 200 nearest out-of-sample historical events by calibrated probability and setup type. Predicted ROI% is their mean realised return; expected days to target is the median days held among their winners.
+6. **Rank and cap.** Passing candidates are ranked by `p_adj`; the top 5 are Immediate. Events that pass on score but sit more than 2% above their trigger level go to the Watchlist with that level stored. If nothing passes, the scan returns Wait with the count rejected at each stage.
+
+**Quadrant label.** "Less time" means expected days to target at or below the historical median; "high ROI" means predicted ROI% at or above the historical median. Both medians are computed from out-of-sample events when the champion is calibrated and stored in the registry.
+
+```python
+def scan(asof: date) -> ScanResult: ...
+# ScanResult: immediate (0-5 candidates), watchlist, wait (bool), stage_counts, model_name, model_version
+
+# Candidate: ticker, signal_date, entry, stop, target, risk_pct, rr, p_cal, p_adj, smc_status,
+#            predicted_roi_pct, expected_days, quadrant, drivers, active_alerts
+```
+
+**Scan guard.** Only one scan runs at a time, and a finished scan for the same date and model version is served from the `scans` table instead of being recomputed.
+
+**Tests.** Boundary cases just above and below each gate value; a forced case with more than 5 passers; a forced Wait; a case where SMC status is confirm on a ticker with no event, which must return nothing.
+
+## 11. Event-risk agent and live overlays
+
+The news agent keeps its v1 design: ingest from several trust tiers, verify, classify, estimate impact from analogs, alert. It never touches positions. Sentiment and fundamentals sit beside it as live-only context.
+
+### 11.1 Pipeline
+
+`news_agent.py` polls every 5 minutes and passes each item through `event_classifier.py`, `source_verifier.py`, `impact_assessor.py` and into the `news_events` table.
+
+| Trust tier | Sources | Effect |
+| --- | --- | --- |
+| 0 Official | NSE/BSE announcements and filings, company investor-relations releases | Enough alone for Confirmed |
+| 1 Wire and major press | Reuters, Bloomberg, Economic Times, Moneycontrol, Business Standard | Two independent sources give Confirmed; one gives Developing |
+| 2 Aggregators and RSS | General news feeds | Can support Developing with corroboration |
+| 3 Social and forums | Social media, forums | Unconfirmed, watch only |
+
+- **Entity linking** is limited to holdings and the watchlist.
+- **De-duplication** clusters near-identical stories; the cluster size across independent outlets is the corroboration count.
+- **States:** Unconfirmed (no impact estimate), Developing, Confirmed. A later official denial downgrades the state and logs the reversal.
+- **Categories:** leadership change, executive death or tragedy, governance or scandal, corporate action, regulatory or legal, macro shock, operational disruption. The v1 flowchart says the classifier had 8 categories; copy the eighth from `archive/v1` into config at Phase 4.
+- **Impact estimate** needs Developing or better. It gives direction, a magnitude band, a confidence level and the historical analogs it rests on, never a single precise figure.
+- **Alert record:** timestamp, ticker, category, state, confidence, sources, paraphrased summary, impact estimate. The suggested action is always "review".
+
+### 11.2 Link to the scanner
+
+A Confirmed event rated high or critical within the last 72 hours makes Stage 5 reject that ticker. Any active alert on a candidate or a held stock is attached to its card and passed to the explanation step.
+
+### 11.3 Guardrails
+
+- The four news modules have no import of, and no write function for, the `positions` table. A test checks both.
+- Alerts are rate-limited per ticker and de-duplicated.
+- Each alert must be acknowledged on the dashboard before it is marked seen.
+
+### 11.4 Sentiment and fundamentals
+
+- **Sentiment.** FinBERT scores recent headlines per ticker. The score is shown on the card and stored in `sentiment_log` with its timestamp. It is not part of the score. After six months of logged history it can be tested as a model feature through the normal challenger route.
+- **Fundamentals.** A yfinance snapshot per ticker is stored in `fundamentals_snapshots` with `as_of` set to the fetch date. Stage 5 applies the two hard vetoes and shows the quality figures. From v2 onward these snapshots build a genuine point-in-time history.
+
+## 12. Operations, monitors and the learning loop
+
+`ops/system_controller.py` is the single entry point. It takes the lock, runs the self-test, starts the dashboard and four background threads, and shuts down cleanly.
+
+### 12.1 Boot and shutdown
+
+1. Acquire the single-instance lock; a second launch exits at once and names the lock holder.
+2. Start Streamlit so boot progress is visible from the first second.
+3. Self-test: config validates, the lake is readable, `champion.json` loads and scores a fixture event, calibration loads, SQLite is writable, each news source responds, Ollama answers. Any failure stops the boot and shows the failed check.
+4. Start the threads. Set `system_status` to RUNNING.
+5. On SIGINT or SIGTERM: set SHUTDOWN, let each thread finish its current task, release the lock, exit.
+
+### 12.2 Background threads
+
+| Thread | Interval | Job |
+| --- | --- | --- |
+| Position monitor | Every 5 minutes in NSE hours, once after the close | Checks every open paper position against the trade rule; closes on target, stop or timeout and writes the outcome. No cap on position count. |
+| Watchlist monitor | Every 5 minutes in NSE hours | Promotes a watchlist name when price reaches its trigger level or its score rises above threshold; drops it when price hits its stored stop. |
+| News agent | Every 5 minutes | Section 11. |
+| Maintenance | Hourly check | Weekly lake refresh, monthly garbage collection, quarterly retrain, drift check after each closure. |
+
+All four read `system_status` before each cycle and pause during DOWNLOADING and MAINTENANCE.
+
+### 12.3 Learning loop
+
+1. **Log.** Every closure appends a row to `learning_log`: the candidate as scored, the outcome, realised R, days held, model version.
+2. **Drift check.** Once at least 30 trades have closed under the current champion, compare their win rate with the 95% interval implied by the champion's out-of-sample win rate for that sample size. Below the interval raises a drift warning on the dashboard and queues a retrain.
+3. **Retrain.** Quarterly, or when drift is flagged. The job rebuilds the event table to the latest date, refits the champion's model type as a challenger, and can include any other contender.
+4. **Promotion.** The challenger replaces the champion only if its expectancy on the newest test fold is higher and its interval does not sit below the champion's. Either way a `retrain_log` row records both versions and their metrics, and the dashboard shows the comparison.
+
+### 12.4 Garbage collection
+
+Monthly: drop duplicate and expired news items, prune scan caches older than 90 days, keep every closed trade, alert and retrain record permanently.
+
+## 13. Dashboard and reasoning layer
+
+`app.py` is a Streamlit app that reads only from SQLite and the registry, so it can never hold state the rest of the system does not see.
+
+| Page | Shows |
+| --- | --- |
+| Status | Boot and self-test results, thread heartbeats, last download, last scan, current champion and version |
+| Scan | A button to start a scan; then up to 5 candidate cards, or the Wait message with rejection counts per stage |
+| Candidate card | Entry, stop, target, RR, calibrated probability, predicted ROI%, expected days, quadrant, SMC status, sentiment, fundamentals, active alerts, chart, explanation, and a Take paper trade button |
+| Watchlist | Names waiting on a trigger level, and anything promoted since the last visit |
+| Positions | Open and closed paper trades with outcome and realised R |
+| Alerts | News alerts with state, sources and impact band; each needs an acknowledgement |
+| Learning | Closed-trade statistics against the backtest, drift status, retrain history with before and after metrics |
+
+**Chart.** One Lightweight Charts component draws candles with swing markers, support/resistance zones, pattern markers and the entry, stop and target lines. The same component is used for visual checks in Phase 1.
+
+**Explanation.** `agents/reasoning.py` sends the candidate record as JSON to Qwen2.5 through Ollama with an instruction to explain it and add no figure. After generation, a check extracts every number from the text and confirms each one appears in the input JSON. If any does not, the text is discarded and a fixed template is shown instead.
+
+**Chat.** A simple box that filters current candidates by quadrant and answers questions about one candidate or one alert from its JSON record. It uses the same number check. It does not compare across past scans in v2.
+
+## 14. Data schemas
+
+Prices and research outputs are Parquet files; everything that changes at runtime is a table in `state.sqlite`.
+
+| Store | Name | Key fields |
+| --- | --- | --- |
+| Parquet | `data/lake/<ticker>.parquet` | date, open, high, low, close, volume |
+| Parquet | `events.parquet` | event\_id, ticker, signal\_date, regime, feature columns, label, r\_multiple, days\_held |
+| Parquet | `reports/bakeoff_results.parquet` | event\_id, model, fold, proba, label, r\_multiple |
+| File | `models/registry/champion.json` | model\_name, version, model\_path, calibration\_path, threshold, quadrant medians, trained\_through, event\_table\_hash |
+| SQLite | `system_status` | status, updated\_at, detail |
+| SQLite | `heartbeats` | thread, last\_beat, last\_error |
+| SQLite | `quarantine` | ticker, check\_failed, detail, since |
+| SQLite | `scans` | scan\_id, asof, model\_version, stage\_counts, wait, created\_at |
+| SQLite | `candidates` | scan\_id, ticker, bucket (immediate or watchlist), full candidate record as JSON |
+| SQLite | `watchlist` | ticker, trigger\_level, stop, added\_at, status |
+| SQLite | `positions` | trade\_id, ticker, entry\_date, entry, stop, target, status, exit\_date, exit\_price, outcome, r\_multiple, model\_version |
+| SQLite | `learning_log` | trade\_id, candidate record as JSON, outcome, r\_multiple, days\_held, model\_version |
+| SQLite | `retrain_log` | run\_id, trigger, champion\_version, challenger\_version, champion\_metric, challenger\_metric, promoted, timestamp |
+| SQLite | `news_events` | id, timestamp, ticker, category, state, confidence, sources, summary, impact, acknowledged |
+| SQLite | `sentiment_log` | ticker, timestamp, source, score, model\_version |
+| SQLite | `fundamentals_snapshots` | ticker, as\_of, metric, value |
+
+## 15. Test plan and technical exit criteria
+
+Each PRD gate item maps to one row here. A phase is Complete when every row for it is green in `pytest` or has its report saved under `reports/`.
+
+| Phase | Test or evidence | Proves |
+| --- | --- | --- |
+| 0 | `test_env_clean_install` | The pinned environment builds from scratch. |
+| 0 | `test_reload_no_network` | A second `get_ohlcv` call makes zero network requests. |
+| 0 | `test_config_validates` | A missing or out-of-range parameter fails on import. |
+| 0 | `reports/data_quality.txt` | Quality gate ran; quarantine list reviewed. |
+| 1 | `test_lookahead_injection` | The as-of guard catches a future-shifted feature. |
+| 1 | `test_determinism` | Identical inputs give byte-identical reports. |
+| 1 | `test_purge` | No training label window reaches the test start. |
+| 1 | `test_trade_rule_agreement` | Label, harness and monitor replay agree on 100 trades. |
+| 1 | `test_swing_confirmation_date` | Swing features are dated at confirmation. |
+| 1 | `reports/baseline.md`, chart screenshots | Baseline floor per regime; detections checked by eye. |
+| 2 | `test_no_model_imports_outside_models` | The model slot is clean. |
+| 2 | `test_no_random_split` | Only expanding time splits exist. |
+| 2 | `test_same_events_all_models` | Every model was scored on the same event ids. |
+| 2 | `reports/bakeoff.md`, holdout run log | Bake-off complete; holdout scored once. |
+| 3 | `test_gate_boundaries`, `test_cap_five`, `test_wait` | Gate, cap and Wait behave at the edges. |
+| 3 | `test_smc_cannot_originate` | SMC/ICT only acts on existing events. |
+| 3 | `reports/calibration.png` | Buckets within 5 points of realised rates. |
+| 4 | `reports/news_eval.md` | Verification and classification accuracy on the 45-event set. |
+| 4 | `test_news_no_position_write` | News modules cannot write to `positions`. |
+| 4 | Alert-volume review note | One live week stayed under the alert limit. |
+| 5 | `test_selftest_halts`, `test_duplicate_launch`, `test_shutdown_finishes_task` | Lifecycle safety. |
+| 5 | `test_explanation_number_check` | An explanation with an invented number is rejected. |
+| 5 | `test_retrain_logged` | Every retrain writes a `retrain_log` row with both versions. |
+| 5 | `reports/paper_vs_backtest.md`, go/no-go note | Paper gate met and decision recorded. |
+| All | Docs check at each gate | PRD, TRD and flow diagram match the code as built. |
