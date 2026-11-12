@@ -305,10 +305,11 @@ The cuts remove work that one person cannot verify properly. Data and labelled s
 
 ## 11. Decision log
 
-Newest first. D1-D5 are carried from v1; D6-D17 were made on 12 Nov 2026 with this rewrite.
+Newest first. D1-D5 are carried from v1; D6-D18 were made on 12 Nov 2026 with this rewrite.
 
 | ID | Date | Decision | Reason |
 | --- | --- | --- | --- |
+| D18 | 2026-11-12 | Build follows `tasks/plan.md`: 17 sub-phases, work stops for an owner report after each one, commits are made per task, and `docs/FILE_GUIDE.md` describes every file. | Owner's call: smaller steps with a review point after each, and a plain map of the repository. |
 | D17 | 2026-11-12 | Capital allocator removed from v2. No position sizing; paper trades are tracked in R and percent. | Owner's call. An allocator can be added later if wanted. |
 | D16 | 2026-11-12 | Stage 5 debt-to-equity veto tightened from 500 to 200 (2x debt); banks, NBFCs and insurers are exempt. | Owner's call: 5x debt was too loose. Live-only filter, so backtests are unaffected. |
 | D15 | 2026-11-12 | Contenders are the rule baseline, XGBoost, LSTM, ARIMA, ETS and GARCH. Logistic regression and LightGBM are dropped. | Owner's call: keep the bake-off to the models the mentor asked about. |
@@ -338,11 +339,13 @@ Newest first. D1-D5 are carried from v1; D6-D17 were made on 12 Nov 2026 with th
 
 ## 12. Documentation rules
 
-Three living documents: this PRD, the TRD (which holds the flow diagram) and `CLAUDE.md` in the repo. Everything else is either generated or static.
+Three living documents: this PRD, the TRD (which holds the flow diagram) and `CLAUDE.md` in the repo. Two working files sit beside them: `docs/FILE_GUIDE.md`, a short description of every file, and `tasks/plan.md` with `tasks/todo.md`, the build plan and task list. Everything else is either generated or static.
 
 1. A change to an interface, a parameter, a threshold or the flow updates the TRD in the same session, and adds a row to the decision log here.
 2. `config.py` is the source of truth for every number. If a document and the config disagree, the config wins and the document is fixed that day.
 3. Every phase gate carries one more item than listed in section 6: PRD, TRD and flow diagram match the code as built.
 4. The flow diagram is redrawn whenever a module is added, removed or renamed.
 5. Each session starts by reading `CLAUDE.md`, the tracker and the open phase's gate, and ends by updating the tracker.
-6. Reports and the tracker are produced by code and saved under `reports/` and `tracker/`. They are evidence, not documentation, and are never edited by hand.
+6. A file that is added, renamed or removed is updated in `docs/FILE_GUIDE.md` in the same commit.
+7. Work stops after each sub-phase in `tasks/plan.md` for a report to the owner, and resumes on the owner's word.
+8. Reports and the tracker are produced by code and saved under `reports/` and `tracker/`. They are evidence, not documentation, and are never edited by hand.

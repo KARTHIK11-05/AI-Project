@@ -1,0 +1,137 @@
+# File Guide
+
+What each file in this repository does, in short simple words.
+
+**Status** is either **Exists** (the file is in the repository now) or **Planned** (it will be created by the task shown in `tasks/todo.md`). Any task that adds, renames or removes a file updates this guide in the same commit.
+
+Last updated: 2026-11-12 (before Phase 0; only documents and the plan exist).
+
+## Documents and plan
+
+| File | What it does | Status |
+| --- | --- | --- |
+| `docs/PRD v2 — Multi-Agent AI Trading & Investment System.md` | Says what the system must do, the rules it must never break, the phases and the decision log. | Exists |
+| `docs/TRD v2 — Multi-Agent AI Trading & Investment System.md` | Says how the system is built: modules, contracts, data tables and the tests behind each gate. | Exists |
+| `docs/FILE_GUIDE.md` | This file. A plain map of the repository. | Exists |
+| `tasks/plan.md` | The build plan: decisions, working rules, build order, test strategy and risks. | Exists |
+| `tasks/todo.md` | The task list. Every task with its tests, and a checklist for each checkpoint and gate. | Exists |
+| `CLAUDE.md` | The rule book read at the start of every coding session: module names, public functions and rules that must not be reversed. | Planned (0.3) |
+
+## Project setup
+
+| File | What it does | Status |
+| --- | --- | --- |
+| `requirements.txt` | The exact version of every Python library the project uses. | Planned (0.1) |
+| `pyproject.toml` | Settings for the test runner, including the test markers. | Planned (0.1) |
+| `.gitignore` | Tells git which files to leave out, such as the price data and the database. | Planned (0.1) |
+| `config.py` | Holds every number and setting in one place and refuses to load if one is missing or wrong. | Planned (0.2) |
+
+## `core/` — rules shared by everything
+
+| File | What it does | Status |
+| --- | --- | --- |
+| `core/trade_rule.py` | The one place that defines a trade: entry, stop, target, timeout and costs. Labels, backtests and the live monitor all use it. | Planned (1.1-1.4) |
+| `core/state.py` | Reads and writes the SQLite database that holds all live state. | Planned (0.5) |
+| `core/calendar.py` | Knows NSE trading days and market hours. | Planned (0.4) |
+
+## `data/` — prices in, checked and stored
+
+| File | What it does | Status |
+| --- | --- | --- |
+| `data/build_universe.py` | Builds the list of all NSE and BSE companies to track. | Planned (0.7) |
+| `data/universe.csv` | The company list itself, one row per company. | Planned (0.7) |
+| `data/downloader.py` | Downloads daily prices from Yahoo and saves one file per stock. | Planned (0.8) |
+| `data/db.py` | The only way to read prices. Blocks any read of data from after the date being simulated. | Planned (0.9) |
+| `data/quality_checker.py` | Runs five checks on each stock's data and sets aside the bad ones. | Planned (0.10) |
+| `data/fundamentals.py` | Fetches company figures such as debt and P/E and stores them with the date fetched. | Planned (3.5) |
+| `data/lake/` | The stored price files. Not kept in git. | Planned (0.11) |
+
+## `features/` — turning prices into signals
+
+| File | What it does | Status |
+| --- | --- | --- |
+| `features/price_action.py` | Finds swing highs and lows, support and resistance zones, candle patterns and the trend. | Planned (1.5-1.7) |
+| `features/smc_features.py` | Finds fair value gaps, order blocks, liquidity sweeps and structure breaks. Used only to confirm a setup. | Planned (1.8-1.9) |
+| `features/ml_features.py` | Calculates about 60 indicators (RSI, MACD, ATR and others) for the models. | Planned (1.10) |
+| `features/funnel.py` | Screening stages 1 to 4: liquidity, trend, relative strength and volume. | Planned (1.12-1.13) |
+| `features/events.py` | Builds the table of every past setup with its features and whether it won or lost. | Planned (1.14) |
+
+## `models/` — the prediction models
+
+| File | What it does | Status |
+| --- | --- | --- |
+| `models/base.py` | The shape every model must have, so any model can be swapped in. | Planned (1.16) |
+| `models/volatility.py` | Fits the GARCH volatility forecast used as a feature. | Planned (1.10) |
+| `models/path_sim.py` | Simulates future price paths to estimate the chance of hitting the target before the stop. | Planned (2.6) |
+| `models/contenders/rule_baseline.py` | The simple rule-based model that sets the floor every other model must beat. | Planned (1.20) |
+| `models/contenders/xgb.py` | The XGBoost model. | Planned (2.5) |
+| `models/contenders/garch.py` | The GARCH volatility-only benchmark model. | Planned (2.6) |
+| `models/contenders/arima.py` | The ARIMA model. | Planned (2.7) |
+| `models/contenders/ets.py` | The Exponential Smoothing model. | Planned (2.8) |
+| `models/contenders/lstm.py` | The LSTM neural network model. | Planned (2.9) |
+| `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. | Planned (3.1) |
+| `models/registry/` | Saved models, plus `champion.json`, which names the model currently in use. | Planned (2.1) |
+
+## `research/` — testing models fairly
+
+| File | What it does | Status |
+| --- | --- | --- |
+| `research/harness.py` | The backtest engine: splits history into train and test periods, simulates trades and measures results. | Planned (1.15-1.18) |
+| `research/report.py` | Writes the backtest and bake-off reports. | Planned (1.19, 2.14) |
+| `research/bakeoff.py` | Runs every model through the same backtest on the same events. | Planned (2.3) |
+| `research/tuning.py` | Gives every model the same tuning budget. | Planned (2.4) |
+| `research/native_metrics.py` | Measures plain forecasting accuracy for the classical models. | Planned (2.10) |
+| `research/selection.py` | The fixed rule that decides which model wins. | Planned (2.11) |
+| `research/holdout.py` | Makes sure the final test data is scored only once. | Planned (2.13) |
+| `research/paper_report.py` | Compares paper-trading results with the backtest. | Planned (5.14) |
+
+## `decision/` — the scan
+
+| File | What it does | Status |
+| --- | --- | --- |
+| `decision/smc_confirm.py` | Measures how much an SMC confirmation should raise or lower a score. | Planned (3.2) |
+| `decision/analogs.py` | Estimates expected return and days to target from similar past setups. | Planned (3.3) |
+| `decision/gate.py` | The final pass or fail check on a candidate. | Planned (3.4) |
+| `decision/vetoes.py` | Stage 5: rejects stocks with too much debt, an extreme P/E or a serious recent news event. | Planned (3.5) |
+| `decision/scanner.py` | Runs a full scan and returns up to five candidates, a watchlist, or "wait". | Planned (3.6-3.7) |
+
+## `agents/` — background workers
+
+| File | What it does | Status |
+| --- | --- | --- |
+| `agents/news_agent.py` | Collects news on held and watched stocks and raises alerts. Never touches positions. | Planned (4.2, 4.6) |
+| `agents/source_verifier.py` | Decides how far a news item can be trusted, based on who reported it. | Planned (4.3) |
+| `agents/event_classifier.py` | Sorts a news item into a category such as leadership change or legal trouble. | Planned (4.4) |
+| `agents/impact_assessor.py` | Estimates the likely effect of an event from similar past events. | Planned (4.5) |
+| `agents/news_eval.py` | Scores the news modules against the hand-labelled test set. | Planned (4.1) |
+| `agents/sentiment.py` | Scores recent headlines with FinBERT. Shown on cards only, never part of the score. | Planned (4.8) |
+| `agents/position_monitor.py` | Watches open paper trades and closes them on target, stop or timeout. | Planned (5.1) |
+| `agents/watchlist_monitor.py` | Watches the watchlist and promotes or drops names. | Planned (5.2) |
+| `agents/learning.py` | Logs every closed trade, checks for drift and retrains the model on schedule. | Planned (5.3-5.4) |
+| `agents/garbage_collector.py` | Clears out old news and old scan caches. | Planned (5.5) |
+| `agents/maintenance.py` | Schedules the weekly, monthly and quarterly upkeep jobs. | Planned (5.5) |
+| `agents/reasoning.py` | Asks the local LLM to explain a candidate and rejects any text containing an invented number. | Planned (5.6) |
+
+## Dashboard and operations
+
+| File | What it does | Status |
+| --- | --- | --- |
+| `app.py` | The Streamlit dashboard. | Planned (5.7) |
+| `ui/pages_scan.py` | The Status and Scan pages and the candidate card. | Planned (5.7) |
+| `ui/pages_monitor.py` | The Watchlist, Positions, Alerts and Learning pages. | Planned (5.8) |
+| `ui/chat.py` | The chat box for filtering candidates and asking about one of them. | Planned (5.9) |
+| `charts/component.py` | Draws the candle chart with swings, zones and trade lines. | Planned (1.21) |
+| `charts/frontend/` | The self-hosted chart library files. | Planned (1.21) |
+| `ops/system_controller.py` | Starts the whole system, makes sure only one copy runs, and shuts it down cleanly. | Planned (5.10, 5.12) |
+| `ops/selftest.py` | Checks at start-up that everything the system needs is working. | Planned (5.11) |
+
+## Tests, evidence and tracking
+
+| File | What it does | Status |
+| --- | --- | --- |
+| `tests/conftest.py` | Shared test helpers: fake price data, a temporary database and a fake Yahoo. | Planned (0.1) |
+| `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Planned (every task) |
+| `tests/fixtures/` | Small fixed data files used by tests, including the hand-labelled news set. | Planned (0.7, 4.1) |
+| `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Planned (0.6) |
+| `tracker/__main__.py` | The command that updates the phase tracker. | Planned (0.6) |
+| `reports/` | Saved evidence produced by code: data quality, backtests, the bake-off, calibration and more. Never edited by hand. | Planned (from 0.10) |
