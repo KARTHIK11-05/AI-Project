@@ -32,12 +32,12 @@ Eleven changes, each traced to something visible in the v1 flowchart. Everything
 
 ## 3. Tech stack
 
-Python 3.11 on a single local machine. Exact versions are pinned in `requirements.txt` at Phase 0 and not changed mid-phase.
+Python 3.11 on a single local machine. Exact versions are pinned in `requirements.txt` at Phase 0 and not changed mid-phase: the direct dependencies first, then every package they pull in, so a clean install resolves to the same environment.
 
 | Layer | Libraries | Notes |
 | --- | --- | --- |
 | Data and storage | pandas, numpy, pyarrow, yfinance | Parquet lake for OHLCV; SQLite (WAL) for state and caches. |
-| Features | pandas-ta or ta, plus hand-coded swing, zone, candle and SMC logic | Public-domain formulas only. |
+| Features | Hand-coded indicators, swings, zones, candles and SMC logic on pandas/numpy | Public-domain formulas only. No indicator library: `ta` 0.11 no longer builds and pandas-ta is unmaintained (D21). |
 | Backtest | Custom harness on pandas | No third-party engine; the point-in-time guard is easier to prove in code you own. |
 | Tree model | xgboost, optuna |  |
 | Classical time series | statsforecast (AutoARIMA, AutoETS), arch (GARCH) | statsforecast is fast enough to fit per event. |

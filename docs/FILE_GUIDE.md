@@ -4,7 +4,7 @@ What each file in this repository does, in short simple words.
 
 **Status** is either **Exists** (the file is in the repository now) or **Planned** (it will be created by the task shown in `tasks/todo.md`). Any task that adds, renames or removes a file updates this guide in the same commit.
 
-Last updated: 2026-11-12 (before Phase 0; only documents and the plan exist).
+Last updated: 2026-11-13 (Phase 0, sub-phase 0A in progress).
 
 ## Documents and plan
 
@@ -21,9 +21,11 @@ Last updated: 2026-11-12 (before Phase 0; only documents and the plan exist).
 
 | File | What it does | Status |
 | --- | --- | --- |
-| `requirements.txt` | The exact version of every Python library the project uses. | Planned (0.1) |
-| `pyproject.toml` | Settings for the test runner, including the test markers. | Planned (0.1) |
-| `.gitignore` | Tells git which files to leave out, such as the price data and the database. | Planned (0.1) |
+| `requirements.txt` | The exact version of every Python library the project uses. | Exists |
+| `pyproject.toml` | Settings for the test runner, including the test markers. | Exists |
+| `.gitignore` | Tells git which files to leave out, such as the price data and the database. | Exists |
+| `<folder>/__init__.py` | Marks a folder as a Python package and says in one line what it holds. | Exists |
+| `.venv/` | The local Python 3.11 environment built from `requirements.txt`. Not kept in git. | Exists |
 | `config.py` | Holds every number and setting in one place and refuses to load if one is missing or wrong. | Planned (0.2) |
 
 ## `core/` — rules shared by everything
@@ -129,7 +131,7 @@ Last updated: 2026-11-12 (before Phase 0; only documents and the plan exist).
 
 | File | What it does | Status |
 | --- | --- | --- |
-| `tests/conftest.py` | Shared test helpers: fake price data, a temporary database and a fake Yahoo. | Planned (0.1) |
+| `tests/conftest.py` | Shared test helpers: fake price data, a temporary database and a fake Yahoo. | Exists (grows in 0.8, 1.1) |
 | `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Planned (every task) |
 | `tests/fixtures/` | Small fixed data files used by tests, including the hand-labelled news set. | Planned (0.7, 4.1) |
 | `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Planned (0.6) |

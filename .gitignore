@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Generated data: never committed (plan, working rule 2)
+data/lake/
+events.parquet
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.tmp
+
+# Saved model files (champion.json is committed; weights are rebuilt by the bake-off)
+models/registry/*
+!models/registry/.gitkeep
+!models/registry/champion.json
+
+# Editors and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

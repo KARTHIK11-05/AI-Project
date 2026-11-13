@@ -1,0 +1,22 @@
+[project]
+name = "trading-system-v2"
+version = "0.0.0"
+description = "On-demand NSE/BSE swing-trade screener with a pluggable model slot. Never places orders."
+requires-python = "==3.11.*"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers -ra -p no:cacheprovider"
+markers = [
+    "integration: uses a temporary Parquet lake or a temporary SQLite file",
+    "slow: takes minutes (clean install, model fits, full-lake runs); checkpoints and gates",
+    "network: touches live Yahoo, news feeds or Ollama; gates only, opt-in",
+    "gate: a named gate test from TRD section 15",
+    "phase0: belongs to PRD Phase 0",
+    "phase1: belongs to PRD Phase 1",
+    "phase2: belongs to PRD Phase 2",
+    "phase3: belongs to PRD Phase 3",
+    "phase4: belongs to PRD Phase 4",
+    "phase5: belongs to PRD Phase 5",
+]

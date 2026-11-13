@@ -309,6 +309,7 @@ Newest first. D1-D5 are carried from v1; D6-D18 were made on 12 Nov 2026 with th
 
 | ID | Date | Decision | Reason |
 | --- | --- | --- | --- |
+| D21 | 2026-11-13 | Technical indicators are hand-coded in `features/ml_features.py`; no indicator library is used. | `ta` 0.11 no longer builds on current setuptools and pandas-ta is unmaintained. Hand-coded formulas are checked against hand-worked reference values (Task 1.10). |
 | D18 | 2026-11-12 | Build follows `tasks/plan.md`: 17 sub-phases, work stops for an owner report after each one, commits are made per task, and `docs/FILE_GUIDE.md` describes every file. | Owner's call: smaller steps with a review point after each, and a plain map of the repository. |
 | D17 | 2026-11-12 | Capital allocator removed from v2. No position sizing; paper trades are tracked in R and percent. | Owner's call. An allocator can be added later if wanted. |
 | D16 | 2026-11-12 | Stage 5 debt-to-equity veto tightened from 500 to 200 (2x debt); banks, NBFCs and insurers are exempt. | Owner's call: 5x debt was too loose. Live-only filter, so backtests are unaffected. |

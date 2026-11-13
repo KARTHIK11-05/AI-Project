@@ -1,0 +1,118 @@
+# Exact versions for Python 3.11 (TRD section 3). Not changed mid-phase.
+# Built by installing the direct dependencies below, then pinning everything pip resolved.
+# Indicators are hand-coded in features/ml_features.py (decision D21); no indicator library.
+#
+# Recreate:  py -3.11 -m venv .venv  &&  .venv\Scripts\python -m pip install -r requirements.txt
+
+# ---- Direct dependencies --------------------------------------------------
+# Data and storage
+pandas==2.3.3
+numpy==2.4.6
+pyarrow==26.0.1
+yfinance==1.8.0
+# Models, tuning and calibration (xgboost, torch, statsforecast, arch: only inside models/)
+xgboost==3.2.0
+optuna==5.0.0
+statsforecast==2.1.1
+arch==9.0.0
+torch==2.15.0
+scikit-learn==1.9.1
+# Sentiment (live only)
+transformers==5.22.2
+# News ingestion
+feedparser==6.0.14
+requests==2.34.2
+# Dashboard
+streamlit==1.67.0
+# Lifecycle
+filelock==4.2.10
+# Tests
+pytest==9.2.0
+
+# ---- Pulled in by the packages above --------------------------------------
+adagio==0.2.6
+alembic==1.20.1
+altair==6.3.0
+annotated-doc==0.0.6
+annotated-types==0.8.0
+anyio==4.16.0
+attrs==26.1.0
+beautifulsoup4==4.15.0
+certifi==2026.10.23
+cffi==2.1.1
+charset-normalizer==3.5.2
+click==8.5.1
+cloudpickle==3.1.2
+colorama==0.4.6
+colorlog==6.12.0
+coreforecast==0.0.20
+curl_cffi==0.17.0
+feedparser-sgmllib==2.1.0
+formulaic==1.2.2
+fsspec==2026.9.0
+fugue==0.9.9
+h11==0.16.0
+hf-xet==1.8.0
+httpcore2==2.16.0
+httpx2==2.16.0
+huggingface_hub==2.4.0
+idna==3.20
+iniconfig==2.3.1
+interface_meta==2.0.1
+itsdangerous==2.2.0
+Jinja2==3.1.6
+joblib==1.6.0
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+lxml==6.1.3
+Mako==1.4.3
+markdown-it-py==4.3.0
+MarkupSafe==3.0.4
+mdurl==0.1.2
+mpmath==1.3.0
+narwhals==2.28.0
+networkx==3.6.1
+packaging==26.3
+patsy==1.0.3
+peewee==4.5.3
+pillow==13.0.0
+platformdirs==4.14.5
+pluggy==1.7.0
+protobuf==7.36.2
+pycparser==3.12
+pydantic==2.14.3
+pydantic_core==2.50.4
+pydeck==0.9.3
+Pygments==2.21.0
+python-dateutil==4.0.0
+python-multipart==0.0.33
+pytz==2026.6
+PyYAML==6.0.3
+referencing==0.37.0
+regex==2026.11.9
+rich==15.0.0
+rpds-py==2026.9.1
+safetensors==0.8.0
+scipy==1.17.1
+shellingham==1.5.4
+six==1.17.0
+soupsieve==4.1
+SQLAlchemy==2.1.8
+starlette==1.10.0
+statsmodels==0.15.0
+sympy==1.14.0
+threadpoolctl==3.8.0
+tokenizers==0.23.3
+tqdm==4.70.1
+triad==1.0.4
+truststore==0.10.5
+typer==0.29.1
+typing_extensions==4.16.0
+typing-inspection==0.4.5
+tzdata==2026.6
+urllib3==2.8.0
+utilsforecast==0.2.17
+uvicorn==0.54.0
+watchdog==7.1.0
+websockets==17.4
+wrapt==2.5.2
