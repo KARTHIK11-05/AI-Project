@@ -42,7 +42,7 @@ Last updated: 2026-11-13 (Phase 0, sub-phase 0A in progress).
 | --- | --- | --- |
 | `data/build_universe.py` | Builds the list of all NSE and BSE companies to track (`python -m data.build_universe`). | Exists |
 | `data/universe.csv` | The company list itself, one row per company, with the date it was built. | Exists |
-| `data/downloader.py` | Downloads daily prices from Yahoo and saves one file per stock. | Planned (0.8) |
+| `data/downloader.py` | Downloads daily prices from Yahoo and saves one file per stock (`python -m data.downloader`). | Exists |
 | `data/db.py` | The only way to read prices. Blocks any read of data from after the date being simulated. | Planned (0.9) |
 | `data/quality_checker.py` | Runs five checks on each stock's data and sets aside the bad ones. | Planned (0.10) |
 | `data/fundamentals.py` | Fetches company figures such as debt and P/E and stores them with the date fetched. | Planned (3.5) |
@@ -131,7 +131,7 @@ Last updated: 2026-11-13 (Phase 0, sub-phase 0A in progress).
 
 | File | What it does | Status |
 | --- | --- | --- |
-| `tests/conftest.py` | Shared test helpers: fake price data, a temporary database and a fake Yahoo. | Exists (grows in 0.8, 1.1) |
+| `tests/conftest.py` | Shared test helpers: fake price data, a fake Yahoo that counts its calls, and a file walker for the source-scan tests. | Exists (grows in 1.1) |
 | `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Planned (every task) |
 | `tests/fixtures/` | Small fixed data files used by tests: sample NSE and BSE lists now, the hand-labelled news set later (4.1). | Exists |
 | `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Exists |

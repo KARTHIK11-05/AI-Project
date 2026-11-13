@@ -23,6 +23,11 @@ NSE_EQUITY_SERIES = ("EQ", "BE", "BZ")   # NSE series kept: rolling, trade-for-t
 BSE_EXCLUDED_GROUPS = ("M", "MT", "MS")  # BSE SME board groups, left out like NSE's SME board (D23)
 BSE_BHAVCOPY_DAYS = 5                       # BSE names = union of this many recent bhavcopies
 
+# --- Download (TRD 6) ----------------------------------------------------------------
+BENCHMARK_TICKER = "^NSEI"     # NIFTY 50, downloaded with every sync
+DOWNLOAD_BATCH_SIZE = 200       # tickers per Yahoo request
+DOWNLOAD_PAUSE_SECONDS = 2.0    # pause between batches, to stay under Yahoo's rate limit
+
 # --- Trade rule (TRD 5.2) -------------------------------------------------------------
 LABEL_WINDOW_DAYS = 60          # trading days until timeout
 RISK_MIN_PCT = 4.0              # ATR(14)/entry is clipped to [RISK_MIN_PCT, RISK_MAX_PCT]
@@ -101,6 +106,10 @@ def _str_tuple(v: object) -> bool:
     return isinstance(v, tuple) and len(v) > 0 and all(isinstance(x, str) and x for x in v)
 
 
+def _str(v: object) -> bool:
+    return isinstance(v, str) and bool(v.strip())
+
+
 def _hhmm(v: object) -> bool:
     if not isinstance(v, str) or len(v) != 5 or v[2] != ":":
         return False
@@ -113,6 +122,9 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "NSE_EQUITY_SERIES": (_str_tuple, "a non-empty tuple of series codes"),
     "BSE_EXCLUDED_GROUPS": (_str_tuple, "a non-empty tuple of group codes"),
     "BSE_BHAVCOPY_DAYS": (_int(1, 30), "an int in [1, 30]"),
+    "BENCHMARK_TICKER": (_str, "a non-empty string"),
+    "DOWNLOAD_BATCH_SIZE": (_int(1, 1000), "an int in [1, 1000]"),
+    "DOWNLOAD_PAUSE_SECONDS": (_num(0), "a number >= 0"),
     "LABEL_WINDOW_DAYS": (_int(1), "an int >= 1"),
     "RISK_MIN_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
     "RISK_MAX_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),

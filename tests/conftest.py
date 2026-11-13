@@ -2,9 +2,10 @@
 
 - `make_ohlcv`: a seeded synthetic daily OHLCV generator (Task 0.1).
 - `synthetic_ohlcv`: the function behind it, importable by non-fixture helpers.
+- `fake_yahoo`: a stand-in for the Yahoo download function that counts its calls (0.8).
+- `repo_python_files`: the project's .py files, for source-scan tests.
 
-Later tasks add the hand-built trade-rule price paths (1.1), a temporary lake and a fake
-Yahoo download function that counts its calls (0.8).
+Task 1.1 adds the hand-built trade-rule price paths.
 """
 from __future__ import annotations
 
@@ -66,3 +67,35 @@ def repo_python_files(exclude: tuple[str, ...] = ()) -> Iterator[tuple[str, Path
 def make_ohlcv():
     """Factory fixture: `make_ohlcv(n=300, seed=7)` returns a synthetic OHLCV frame."""
     return synthetic_ohlcv
+
+
+class FakeYahoo:
+    """Stands in for `data.downloader.yahoo_download`: same signature, no network.
+
+    Returns Yahoo-shaped frames (columns Open, High, Low, Close, Volume) for every ticker
+    except those in `missing`, and records every call so tests can count them.
+    """
+
+    def __init__(self, missing: set[str] | None = None, n: int = 300) -> None:
+        self.missing = set(missing or ())
+        self.n = n
+        self.calls: list[list[str]] = []
+
+    def __call__(self, tickers, start, end):
+        self.calls.append(list(tickers))
+        out = {}
+        for i, ticker in enumerate(tickers):
+            if ticker in self.missing:
+                continue
+            df = synthetic_ohlcv(n=self.n, seed=sum(map(ord, ticker)))
+            out[ticker] = df.rename(columns=str.capitalize)
+        return out
+
+    @property
+    def tickers_requested(self) -> list[str]:
+        return [t for call in self.calls for t in call]
+
+
+@pytest.fixture
+def fake_yahoo():
+    return FakeYahoo
