@@ -55,3 +55,102 @@ def find_swings(ohlcv: pd.DataFrame, asof=None, bars: int | None = None) -> pd.D
     swings["price"] = swings["price"].astype(float)
     swings = swings.sort_values(["confirmed_at", "kind"], kind="stable").reset_index(drop=True)
     return _upto(swings, "confirmed_at", asof)
+
+
+# --- Support and resistance zones -----------------------------------------------------
+
+ZONE_COLUMNS = ["kind", "low", "high", "touches", "known_at", "last_touch_at"]
+ZONE_FEATURE_COLUMNS = ["support_low", "support_high", "support_touches",
+                        "resistance_low", "resistance_high", "resistance_touches"]
+
+
+class _Zones:
+    """Clusters swings one at a time, in confirmation order.
+
+    A swing joins the zone whose centre (the mean of its members' prices) is nearest, if
+    that centre is within ZONE_TOLERANCE_PCT of the swing's price; otherwise it starts a new
+    zone. Zones never merge, so adding a swing never changes an earlier assignment.
+    """
+
+    def __init__(self) -> None:
+        self.prices: list[list[float]] = []
+        self.dates: list[list[pd.Timestamp]] = []
+
+    def add(self, price: float, confirmed_at: pd.Timestamp) -> None:
+        if self.prices:
+            centres = np.array([np.mean(p) for p in self.prices])
+            dist = np.abs(centres - price) / centres * 100
+            best = int(np.argmin(dist))                     # ties go to the older zone
+            if dist[best] <= config.ZONE_TOLERANCE_PCT:
+                self.prices[best].append(price)
+                self.dates[best].append(confirmed_at)
+                return
+        self.prices.append([price])
+        self.dates.append([confirmed_at])
+
+    def known(self) -> list[int]:
+        return [z for z, p in enumerate(self.prices) if len(p) >= config.ZONE_MIN_TOUCHES]
+
+
+def find_zones(ohlcv: pd.DataFrame, asof=None) -> pd.DataFrame:
+    """Support and resistance zones known at `asof` (default: the last date), sorted by price.
+
+    Built from confirmed swings only (`find_swings` with the same `asof`). A zone exists
+    once ZONE_MIN_TOUCHES swings have joined it; `known_at` is the confirmation date of that
+    swing. `low` and `high` are the lowest and highest member prices, `touches` the number
+    of members. `kind` is "support" when the zone's midpoint is below the close at `asof`,
+    otherwise "resistance", so a broken zone changes role as it does on a chart.
+    """
+    swings = find_swings(ohlcv, asof=asof)
+    zones = _Zones()
+    for price, when in zip(swings["price"], swings["confirmed_at"]):
+        zones.add(price, when)
+    close = ohlcv["close"].loc[: pd.Timestamp(asof)] if asof is not None else ohlcv["close"]
+    last_close = float(close.iloc[-1]) if len(close) else np.nan
+    m = config.ZONE_MIN_TOUCHES
+    rows = []
+    for z in zones.known():
+        lo, hi = min(zones.prices[z]), max(zones.prices[z])
+        kind = "support" if (lo + hi) / 2 < last_close else "resistance"
+        rows.append((kind, lo, hi, len(zones.prices[z]), zones.dates[z][m - 1],
+                     zones.dates[z][-1]))
+    out = pd.DataFrame(rows, columns=ZONE_COLUMNS)
+    for col in ("known_at", "last_touch_at"):
+        out[col] = pd.to_datetime(out[col])
+    out = out.astype({"low": float, "high": float, "touches": int})
+    return out.sort_values(["low", "high"], kind="stable").reset_index(drop=True)
+
+
+def zone_features(ohlcv: pd.DataFrame) -> pd.DataFrame:
+    """For each date, the nearest known support below the close and resistance above it.
+
+    Uses the same zones as `find_zones(ohlcv, asof=date)`: support is the known zone with
+    the highest midpoint below the close, resistance the one with the lowest midpoint at or
+    above it. Columns are NaN when there is no such zone.
+    """
+    swings = find_swings(ohlcv)
+    by_date = swings.groupby("confirmed_at", sort=True)["price"].apply(list).to_dict()
+    closes = ohlcv["close"].to_numpy(dtype=float)
+    out = np.full((len(ohlcv), len(ZONE_FEATURE_COLUMNS)), np.nan)
+    zones = _Zones()
+    lows = highs = mids = touches = np.empty(0)
+    for i, day in enumerate(ohlcv.index):
+        if day in by_date:
+            for price in by_date[day]:
+                zones.add(price, day)
+            known = zones.known()
+            lows = np.array([min(zones.prices[z]) for z in known])
+            highs = np.array([max(zones.prices[z]) for z in known])
+            touches = np.array([len(zones.prices[z]) for z in known], dtype=float)
+            mids = (lows + highs) / 2
+        if not len(mids):
+            continue
+        below = np.flatnonzero(mids < closes[i])
+        if len(below):
+            j = below[np.argmax(mids[below])]
+            out[i, 0:3] = lows[j], highs[j], touches[j]
+        above = np.flatnonzero(mids >= closes[i])
+        if len(above):
+            j = above[np.argmin(mids[above])]
+            out[i, 3:6] = lows[j], highs[j], touches[j]
+    return pd.DataFrame(out, index=ohlcv.index, columns=ZONE_FEATURE_COLUMNS)

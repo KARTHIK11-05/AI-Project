@@ -146,6 +146,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `ATR_PERIOD` | 14 (Wilder smoothing) | trade rule |
 | `COST_PER_SIDE_PCT` | 0.20% including slippage | trade rule |
 | `SWING_BARS` | 3 bars each side; a swing is known 3 bars after it forms | price-action and SMC features |
+| `ZONE_TOLERANCE_PCT`, `ZONE_MIN_TOUCHES` | 1.5%, 2 swings | support and resistance zones |
 | `MIN_TRADED_VALUE` | Rs 1 crore per day, 20-day average | funnel stage 1 |
 | `MIN_VOLUME`, `MIN_PRICE` | 50,000 shares, Rs 10 | funnel stage 1 |
 | `EVENT_COOLOFF_DAYS` | 10 trading days per ticker | event table |
@@ -261,6 +262,7 @@ Features are computed per ticker per date using only data up to that date, and t
 Definitions (D25). Each feature is dated at the bar where it becomes known.
 
 - **Swings** (`find_swings`). A swing high at bar i has a high above each of the `SWING_BARS` (k) bars before it and at least as high as each of the k bars after it, so a flat double top gives one swing, at its first bar; swing lows mirror this. Each row has `kind`, `swing_bar`, `confirmed_at` (bar i + k) and `price`. Nothing downstream may treat `swing_bar` as the date the swing was known.
+- **Zones** (`find_zones`, `zone_features`). Confirmed swings, highs and lows together, are taken in confirmation order; each joins the zone whose centre (mean member price) is nearest if that centre is within `ZONE_TOLERANCE_PCT`, otherwise it starts a new zone. Zones never merge. A zone exists once `ZONE_MIN_TOUCHES` swings have joined, and `known_at` is that swing's confirmation date. Each zone has `low` and `high` (lowest and highest member price), `touches` (members so far), `known_at`, `last_touch_at`, and `kind`: support when its midpoint is below the close at the as-of date, otherwise resistance. `zone_features` gives, per date, the nearest support below the close and the nearest resistance above it.
 
 ### 7.2 Funnel stages
 

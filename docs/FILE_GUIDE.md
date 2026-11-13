@@ -52,7 +52,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1B).
 
 | File | What it does | Status |
 | --- | --- | --- |
-| `features/price_action.py` | Finds swing highs and lows, support and resistance zones, candle patterns and the trend. Each is dated on the day it becomes known. | Exists (swings, 1.5); zones, patterns and trend planned (1.6-1.7) |
+| `features/price_action.py` | Finds swing highs and lows, support and resistance zones, candle patterns and the trend. Each is dated on the day it becomes known. | Exists (swings and zones, 1.5-1.6); patterns and trend planned (1.7) |
 | `features/smc_features.py` | Finds fair value gaps, order blocks, liquidity sweeps and structure breaks. Used only to confirm a setup. | Planned (1.8-1.9) |
 | `features/ml_features.py` | Calculates about 60 indicators (RSI, MACD, ATR and others) for the models. | Planned (1.10) |
 | `features/funnel.py` | Screening stages 1 to 4: liquidity, trend, relative strength and volume. | Planned (1.12-1.13) |

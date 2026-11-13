@@ -45,6 +45,8 @@ ATR_PERIOD = 14                 # Wilder ATR used for risk = ATR / entry
 
 # --- Price-action features (TRD 7.1, D25) -------------------------------------------
 SWING_BARS = 3                  # a swing high beats the 3 bars each side; known 3 bars later
+ZONE_TOLERANCE_PCT = 1.5        # a swing within this of a zone's centre joins the zone
+ZONE_MIN_TOUCHES = 2            # swings needed before a zone exists
 
 # --- Funnel stage 1 (TRD 7.2) ---------------------------------------------------------
 MIN_TRADED_VALUE = 10_000_000   # Rs 1 crore, 20-day average daily traded value
@@ -148,6 +150,8 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "RR_MULTIPLE": (_num(3), "a number >= 3 (PRD: minimum risk-reward 1:3)"),
     "COST_PER_SIDE_PCT": (_num(0, 5), "a number in [0, 5]"),
     "SWING_BARS": (_int(1, 20), "an int in [1, 20]"),
+    "ZONE_TOLERANCE_PCT": (_num(0, 10, lo_open=True), "a number in (0, 10]"),
+    "ZONE_MIN_TOUCHES": (_int(2), "an int >= 2"),
     "MIN_TRADED_VALUE": (_num(0, lo_open=True), "a number > 0"),
     "MIN_VOLUME": (_int(1), "an int >= 1"),
     "MIN_PRICE": (_num(0, lo_open=True), "a number > 0"),

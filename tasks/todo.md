@@ -176,7 +176,7 @@ Swing highs and lows, dated at the bar where they are confirmed.
 - **Verify:** `pytest tests/test_price_action.py`.
 - **Depends on:** Gate 0. **Files:** `features/price_action.py`, `tests/test_price_action.py`. **Size:** S
 
-### - [ ] Task 1.6: Support and resistance zones
+### - [x] Task 1.6: Support and resistance zones
 Zones built from confirmed swings only.
 - **Tests first:** `test_zone_from_clustered_swings`; `test_zone_not_known_before_swings_confirmed`; `test_zone_touch_count`; `test_zone_truncation_invariance`.
 - **Acceptance:** each zone has price bounds, kind, touch count and the date it became known.
