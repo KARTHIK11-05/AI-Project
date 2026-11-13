@@ -189,7 +189,7 @@ Zones built from confirmed swings only.
 - **Verify:** `pytest tests/test_price_action.py`.
 - **Depends on:** 1.5. **Files:** `features/price_action.py`, `tests/test_price_action.py`, `config.py`. **Size:** M
 
-### - [ ] Task 1.8: SMC features, part 1 — fair value gaps and order blocks
+### - [x] Task 1.8: SMC features, part 1 — fair value gaps and order blocks
 - **Tests first:** `test_fvg_detected_on_three_bar_gap`; `test_fvg_marked_filled_when_price_returns`; `test_order_block_is_last_opposite_candle_before_impulse`; `test_fvg_and_ob_dated_at_confirmation`; truncation-invariance test.
 - **Verify:** `pytest tests/test_smc_features.py`.
 - **Depends on:** 1.5. **Files:** `features/smc_features.py`, `tests/test_smc_features.py`. **Size:** S

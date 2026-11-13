@@ -149,6 +149,8 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `ZONE_TOLERANCE_PCT`, `ZONE_MIN_TOUCHES` | 1.5%, 2 swings | support and resistance zones |
 | `CANDLE_PATTERNS` | hammer, shooting star, bullish and bearish engulfing, morning and evening star | candle patterns |
 | `CANDLE_LONG_BODY`, `CANDLE_WICK_MULTIPLE`, `CANDLE_STAR_BODY` | 0.5 of range, 2x body, 0.3 of first body | candle patterns |
+| `FVG_MIN_GAP_PCT` | 0.2% of the middle bar's close | fair value gaps |
+| `OB_IMPULSE_ATR`, `OB_LOOKBACK_BARS` | 1.5 x ATR(14), 5 bars | order blocks |
 | `MIN_TRADED_VALUE` | Rs 1 crore per day, 20-day average | funnel stage 1 |
 | `MIN_VOLUME`, `MIN_PRICE` | 50,000 shares, Rs 10 | funnel stage 1 |
 | `EVENT_COOLOFF_DAYS` | 10 trading days per ticker | event table |
@@ -267,6 +269,9 @@ Definitions (D25). Each feature is dated at the bar where it becomes known.
 - **Zones** (`find_zones`, `zone_features`). Confirmed swings, highs and lows together, are taken in confirmation order; each joins the zone whose centre (mean member price) is nearest if that centre is within `ZONE_TOLERANCE_PCT`, otherwise it starts a new zone. Zones never merge. A zone exists once `ZONE_MIN_TOUCHES` swings have joined, and `known_at` is that swing's confirmation date. Each zone has `low` and `high` (lowest and highest member price), `touches` (members so far), `known_at`, `last_touch_at`, and `kind`: support when its midpoint is below the close at the as-of date, otherwise resistance. `zone_features` gives, per date, the nearest support below the close and the nearest resistance above it.
 - **Candle patterns** (`candle_patterns`), flagged 0/1 on the pattern's last bar. Body = |close - open|, range = high - low, and a long candle has body ≥ `CANDLE_LONG_BODY` x range. Hammer: lower wick ≥ `CANDLE_WICK_MULTIPLE` x body, upper wick ≤ body, body > 0; shooting star mirrors it. Bullish engulfing: a bearish candle, then a long bullish candle whose body covers it (open ≤ previous close, close ≥ previous open) and is larger; bearish engulfing mirrors it. Morning star: a long bearish candle, a star with body ≤ `CANDLE_STAR_BODY` x the first body, then a long bullish candle closing above the first body's midpoint; evening star mirrors it. Doji are not a pattern: tiny-bodied noise must flag nothing.
 - **Trend** (`trend_state`) is up, down or sideways per date, from the last two confirmed swing highs and the last two confirmed swing lows: up needs a higher high and a higher low, down a lower high and a lower low; anything else, including fewer than two swings of either kind, is sideways.
+- **Fair value gaps** (`fair_value_gaps`). Bullish when bar i's low is above bar i-2's high, so the gap runs from that high (bottom) to that low (top); bearish mirrors it. The gap must be at least `FVG_MIN_GAP_PCT` of bar i-1's close, and is known at the close of bar i. It is filled at the first later bar that trades through it (a low at or below the bottom for a bullish gap, a high at or above the top for a bearish one); dipping into it is not a fill.
+- **Order blocks** (`order_blocks`). An impulse is a candle whose body is at least `OB_IMPULSE_ATR` x the ATR(14) of the bar before it. A bullish block is the last bearish candle within `OB_LOOKBACK_BARS` before a bullish impulse, spanning that candle's low to high, and is known at the impulse's close; bearish mirrors it. It is broken at the first later close beyond it.
+- **As-of fills and breaks.** With `asof`, a gap or block keeps its fill or break date only if that date is on or before `asof`.
 
 ### 7.2 Funnel stages
 

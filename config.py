@@ -53,6 +53,11 @@ CANDLE_LONG_BODY = 0.5          # a "long" candle's body is at least half its hi
 CANDLE_WICK_MULTIPLE = 2.0      # a hammer's lower wick (a shooting star's upper) vs its body
 CANDLE_STAR_BODY = 0.3          # a star's body is at most this share of the first candle's
 
+# --- SMC/ICT features, confirmation only (TRD 7.1, D25) -------------------------------
+FVG_MIN_GAP_PCT = 0.2           # smallest fair value gap kept, as % of the middle bar's close
+OB_IMPULSE_ATR = 1.5            # an impulse candle's body is at least 1.5 x the prior ATR(14)
+OB_LOOKBACK_BARS = 5            # how far back from the impulse the order block is searched for
+
 # --- Funnel stage 1 (TRD 7.2) ---------------------------------------------------------
 MIN_TRADED_VALUE = 10_000_000   # Rs 1 crore, 20-day average daily traded value
 MIN_VOLUME = 50_000             # shares
@@ -161,6 +166,9 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "CANDLE_LONG_BODY": (_num(0, 1, lo_open=True), "a number in (0, 1]"),
     "CANDLE_WICK_MULTIPLE": (_num(0, lo_open=True), "a number > 0"),
     "CANDLE_STAR_BODY": (_num(0, 1, lo_open=True), "a number in (0, 1]"),
+    "FVG_MIN_GAP_PCT": (_num(0), "a number >= 0"),
+    "OB_IMPULSE_ATR": (_num(0, lo_open=True), "a number > 0"),
+    "OB_LOOKBACK_BARS": (_int(1, 50), "an int in [1, 50]"),
     "MIN_TRADED_VALUE": (_num(0, lo_open=True), "a number > 0"),
     "MIN_VOLUME": (_int(1), "an int >= 1"),
     "MIN_PRICE": (_num(0, lo_open=True), "a number > 0"),
