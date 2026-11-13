@@ -125,6 +125,12 @@ SCHEMA: dict[str, str] = {
         metric  TEXT NOT NULL,
         value   REAL,
         PRIMARY KEY (ticker, as_of, metric)""",
+    # D24: a ticker with bad days is read only from the day after its last bad day.
+    "data_trims": """
+        ticker       TEXT PRIMARY KEY,
+        usable_from  TEXT NOT NULL,
+        reasons      TEXT NOT NULL,
+        since        TEXT NOT NULL""",
 }
 
 # Columns stored as JSON text.
@@ -175,6 +181,7 @@ class StateStore:
         "news_events": "write_news_event",
         "sentiment_log": "write_sentiment",
         "fundamentals_snapshots": "write_fundamentals",
+        "data_trims": "replace_data_trims",
     }
 
     def __init__(self, path: Path | None = None) -> None:
@@ -318,6 +325,15 @@ class StateStore:
             for ticker, check_failed, detail, since in rows:
                 self._insert(conn, "quarantine", {"ticker": ticker, "check_failed": check_failed,
                                                   "detail": detail, "since": since})
+
+    def replace_data_trims(self, rows: Iterable[tuple[str, str, str, str]]) -> None:
+        """Replaces the whole trim list with (ticker, usable_from, reasons, since) rows."""
+        rows = list(rows)
+        with self._write() as conn:
+            conn.execute("DELETE FROM data_trims")
+            for ticker, usable_from, reasons, since in rows:
+                self._insert(conn, "data_trims", {"ticker": ticker, "usable_from": usable_from,
+                                                  "reasons": reasons, "since": since})
 
     def write_scan(self, scan: Mapping[str, Any]) -> None:
         row = {"created_at": _now(), **scan}

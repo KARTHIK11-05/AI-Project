@@ -17,7 +17,7 @@ These come from PRD section 3 and TRD section 5.5. Changing one needs a new deci
 2. **SMC/ICT only confirms or downgrades** a candidate that already exists. No SMC function produces events.
 3. **No autonomous execution.** The system never places, sizes or closes a real order. Paper trades are tracked in R and percent only; there is no capital allocator (D17).
 4. **No model library imports outside `models/`.** `xgboost`, `torch`, `statsforecast` and `arch` are imported only inside `models/`. Lanes 4-7 load the champion through `models/registry/champion.json`.
-5. **No data read past the as-of date.** `data/db.get_ohlcv` is the only read path for prices and raises `LookaheadError` when `end > asof`. Features are dated at confirmation, never at the swing bar.
+5. **No data read past the as-of date.** `data/db.get_ohlcv` is the only read path for prices and raises `LookaheadError` when `end > asof`. It also refuses quarantined tickers and starts trimmed ones at their `usable_from` date (D24); only the quality gate passes `raw=True`. Features are dated at confirmation, never at the swing bar.
 6. **One trade rule.** Labels, the backtest harness and the live position monitor all call `core/trade_rule.simulate_trade`.
 7. **No random train/test split** anywhere. Only the expanding, purged walk-forward folds in `research/harness.py`.
 8. **The holdout (from `HOLDOUT_START`) is scored once**, after all tuning is frozen, and the run is logged.

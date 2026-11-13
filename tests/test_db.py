@@ -95,12 +95,28 @@ def test_unknown_ticker_raises(read):
         read(ticker="NOPE.NS")
 
 
-def test_quarantined_ticker_raises_unless_allowed(read, store):
-    store.replace_quarantine([("BBB.BO", "gaps", "gap of 9 days", "2026-11-13")])
-    with pytest.raises(QuarantinedTickerError, match="gaps"):
+def test_quarantined_ticker_raises_unless_raw(read, store):
+    store.replace_quarantine([("BBB.BO", "history", "after trimming: 90 rows", "2026-11-13")])
+    with pytest.raises(QuarantinedTickerError, match="history"):
         read(ticker="BBB.BO")
-    assert len(read(ticker="BBB.BO", allow_quarantined=True)) > 0
+    assert len(read(ticker="BBB.BO", raw=True)) > 0
     assert len(read(ticker="AAA.NS")) > 0
+
+
+def test_trimmed_ticker_starts_at_usable_from(read, store):
+    store.replace_data_trims([("AAA.NS", "2024-02-01", "moves: 1 move", "2026-11-13")])
+    df = read()
+    assert df.index.min() == pd.Timestamp("2024-02-01")
+    earlier = read(start=date(2024, 1, 5))
+    assert earlier.index.min() == pd.Timestamp("2024-02-01")       # never before the trim
+    later = read(start=date(2024, 2, 15))
+    assert later.index.min() == pd.Timestamp("2024-02-15")          # a later start is kept
+    assert read(raw=True).index.min() == pd.Timestamp("2024-01-01")  # the gate sees it all
+
+
+def test_read_ending_before_usable_from_is_empty(read, store):
+    store.replace_data_trims([("AAA.NS", "2024-02-01", "moves: 1 move", "2026-11-13")])
+    assert read(end=date(2024, 1, 20), asof=date(2024, 1, 20)).empty
 
 
 def test_cache_sees_a_rewritten_file(read, lake):

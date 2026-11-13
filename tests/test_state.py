@@ -31,6 +31,7 @@ TRD_TABLES = {
                     "summary", "impact", "acknowledged"],
     "sentiment_log": ["ticker", "timestamp", "source", "score", "model_version"],
     "fundamentals_snapshots": ["ticker", "as_of", "metric", "value"],
+    "data_trims": ["ticker", "usable_from", "reasons", "since"],      # D24
 }
 
 pytestmark = pytest.mark.integration
@@ -124,6 +125,14 @@ def test_replace_quarantine_replaces_whole_list(store):
                               ("BBB.NS", "gap", "9 days", "2026-11-01")])
     store.replace_quarantine([("BBB.NS", "gap", "9 days", "2026-11-01")])
     assert [r["ticker"] for r in store.query("SELECT ticker FROM quarantine")] == ["BBB.NS"]
+
+
+def test_replace_data_trims_replaces_whole_list(store):
+    store.replace_data_trims([("AAA.NS", "2015-03-06", "moves: 1 move", "2026-11-13"),
+                              ("BBB.NS", "2020-01-02", "ohlc: 1 bar", "2026-11-13")])
+    store.replace_data_trims([("BBB.NS", "2020-01-02", "ohlc: 1 bar", "2026-11-13")])
+    rows = store.query("SELECT ticker, usable_from FROM data_trims")
+    assert rows == [{"ticker": "BBB.NS", "usable_from": "2020-01-02"}]
 
 
 def test_position_upsert_opens_then_closes(store):

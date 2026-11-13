@@ -5,6 +5,10 @@ anything else. In the backtest harness `asof` is the simulated date; in live cod
 today. It reads only the local Parquet lake and never the network: a missing ticker raises
 `UnknownTickerError` rather than triggering a download.
 
+The quality gate's results are applied here (D24): a quarantined ticker raises
+`QuarantinedTickerError`, and a trimmed ticker (one with bad days in its history) is returned
+only from its `usable_from` date onward. `raw=True` skips both, for the quality gate alone.
+
 Each lake file is read once and kept in memory, keyed by its modification time, so a
 rewritten file is picked up and repeated reads in the harness are cheap. Callers always get
 a copy.
@@ -76,13 +80,21 @@ def quarantine_reasons(ticker: str, store: StateStore | None = None) -> list[str
     return [f"{r['check_failed']}: {r['detail']}" for r in rows]
 
 
+def usable_from(ticker: str, store: StateStore | None = None) -> pd.Timestamp | None:
+    """First date the quality gate trusts for a trimmed ticker; None if not trimmed."""
+    store = store or _default_store()
+    rows = store.query("SELECT usable_from FROM data_trims WHERE ticker = ?", (ticker,))
+    return pd.Timestamp(rows[0]["usable_from"]) if rows else None
+
+
 def get_ohlcv(ticker: str, start: date | None, end: date, asof: date, *,
               lake_dir: Path | None = None, store: StateStore | None = None,
-              allow_quarantined: bool = False) -> pd.DataFrame:
+              raw: bool = False) -> pd.DataFrame:
     """Daily OHLCV for `ticker` with start <= date <= end, indexed by date.
 
     Raises LookaheadError if end > asof, UnknownTickerError if the lake has no file, and
-    QuarantinedTickerError if the ticker is quarantined (unless allow_quarantined).
+    QuarantinedTickerError if the ticker is quarantined. A trimmed ticker starts no earlier
+    than its usable_from date. raw=True skips quarantine and trimming (quality gate only).
     """
     end_ts, asof_ts = _as_timestamp(end), _as_timestamp(asof)
     if end_ts.normalize() > asof_ts.normalize():
@@ -90,12 +102,15 @@ def get_ohlcv(ticker: str, start: date | None, end: date, asof: date, *,
     path = _lake_file(ticker, lake_dir)
     if not path.exists():
         raise UnknownTickerError(f"{ticker} is not in the lake ({path.parent})")
-    if not allow_quarantined:
+    lo = _as_timestamp(start).normalize() if start is not None else None
+    if not raw:
         reasons = quarantine_reasons(ticker, store)
         if reasons:
             raise QuarantinedTickerError(f"{ticker} is quarantined: {'; '.join(reasons)}")
+        first_good = usable_from(ticker, store)
+        if first_good is not None and (lo is None or lo < first_good):
+            lo = first_good
     df = _load(path)
-    lo = _as_timestamp(start).normalize() if start is not None else None
     return df.loc[lo:end_ts.normalize()].copy()
 
 
