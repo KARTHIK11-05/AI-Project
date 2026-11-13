@@ -120,7 +120,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Tracker | `tracker/__main__.py` | built (0.6) |
 | Data | `data/build_universe.py` | built (0.7) |
 | Data | `data/downloader.py` | built (0.8) |
-| Data | `data/db.py` | planned (0.9) |
+| Data | `data/db.py` | built (0.9) |
 | Data | `data/quality_checker.py` | planned (0.10) |
 | Data | `data/fundamentals.py` | planned (3.5) |
 | Features | `features/price_action.py` | planned (1.5-1.7) |

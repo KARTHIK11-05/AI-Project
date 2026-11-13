@@ -43,7 +43,7 @@ Last updated: 2026-11-13 (Phase 0, sub-phase 0A in progress).
 | `data/build_universe.py` | Builds the list of all NSE and BSE companies to track (`python -m data.build_universe`). | Exists |
 | `data/universe.csv` | The company list itself, one row per company, with the date it was built. | Exists |
 | `data/downloader.py` | Downloads daily prices from Yahoo and saves one file per stock (`python -m data.downloader`). | Exists |
-| `data/db.py` | The only way to read prices. Blocks any read of data from after the date being simulated. | Planned (0.9) |
+| `data/db.py` | The only way to read prices. Blocks any read of data from after the date being simulated. | Exists |
 | `data/quality_checker.py` | Runs five checks on each stock's data and sets aside the bad ones. | Planned (0.10) |
 | `data/fundamentals.py` | Fetches company figures such as debt and P/E and stores them with the date fetched. | Planned (3.5) |
 | `data/lake/` | The stored price files. Not kept in git. | Planned (0.11) |

@@ -1,0 +1,105 @@
+"""`get_ohlcv`: the only way any module reads prices.
+
+It raises `LookaheadError` when asked for data after the as-of date, before it touches
+anything else. In the backtest harness `asof` is the simulated date; in live code it is
+today. It reads only the local Parquet lake and never the network: a missing ticker raises
+`UnknownTickerError` rather than triggering a download.
+
+Each lake file is read once and kept in memory, keyed by its modification time, so a
+rewritten file is picked up and repeated reads in the harness are cheap. Callers always get
+a copy.
+"""
+from __future__ import annotations
+
+import threading
+from datetime import date, datetime
+from functools import lru_cache
+from pathlib import Path
+
+import pandas as pd
+
+import config
+from core.state import StateStore
+
+OHLCV_COLUMNS = ["open", "high", "low", "close", "volume"]
+
+
+class LookaheadError(Exception):
+    """A read asked for data after the as-of date."""
+
+
+class UnknownTickerError(LookupError):
+    """The ticker has no file in the lake."""
+
+
+class QuarantinedTickerError(LookupError):
+    """The ticker failed the quality gate and is quarantined."""
+
+
+_cache: dict[Path, tuple[int, pd.DataFrame]] = {}
+_cache_lock = threading.Lock()
+
+
+def _as_timestamp(d: date | datetime | pd.Timestamp) -> pd.Timestamp:
+    return pd.Timestamp(d).tz_localize(None) if pd.Timestamp(d).tz else pd.Timestamp(d)
+
+
+def _lake_file(ticker: str, lake_dir: Path | None) -> Path:
+    return Path(lake_dir if lake_dir is not None else config.LAKE_DIR) / f"{ticker}.parquet"
+
+
+@lru_cache(maxsize=1)
+def _default_store() -> StateStore:
+    return StateStore()
+
+
+def _load(path: Path) -> pd.DataFrame:
+    mtime = path.stat().st_mtime_ns
+    with _cache_lock:
+        hit = _cache.get(path)
+        if hit and hit[0] == mtime:
+            return hit[1]
+    df = pd.read_parquet(path)
+    df = (df.assign(date=pd.to_datetime(df["date"]))
+            .drop_duplicates("date", keep="last")
+            .set_index("date")
+            .sort_index()[OHLCV_COLUMNS])
+    with _cache_lock:
+        _cache[path] = (mtime, df)
+    return df
+
+
+def quarantine_reasons(ticker: str, store: StateStore | None = None) -> list[str]:
+    store = store or _default_store()
+    rows = store.query("SELECT check_failed, detail FROM quarantine WHERE ticker = ? "
+                       "ORDER BY check_failed", (ticker,))
+    return [f"{r['check_failed']}: {r['detail']}" for r in rows]
+
+
+def get_ohlcv(ticker: str, start: date | None, end: date, asof: date, *,
+              lake_dir: Path | None = None, store: StateStore | None = None,
+              allow_quarantined: bool = False) -> pd.DataFrame:
+    """Daily OHLCV for `ticker` with start <= date <= end, indexed by date.
+
+    Raises LookaheadError if end > asof, UnknownTickerError if the lake has no file, and
+    QuarantinedTickerError if the ticker is quarantined (unless allow_quarantined).
+    """
+    end_ts, asof_ts = _as_timestamp(end), _as_timestamp(asof)
+    if end_ts.normalize() > asof_ts.normalize():
+        raise LookaheadError(f"{ticker}: end {end_ts.date()} is after as-of {asof_ts.date()}")
+    path = _lake_file(ticker, lake_dir)
+    if not path.exists():
+        raise UnknownTickerError(f"{ticker} is not in the lake ({path.parent})")
+    if not allow_quarantined:
+        reasons = quarantine_reasons(ticker, store)
+        if reasons:
+            raise QuarantinedTickerError(f"{ticker} is quarantined: {'; '.join(reasons)}")
+    df = _load(path)
+    lo = _as_timestamp(start).normalize() if start is not None else None
+    return df.loc[lo:end_ts.normalize()].copy()
+
+
+def lake_tickers(lake_dir: Path | None = None) -> list[str]:
+    """Every ticker with a file in the lake, sorted."""
+    folder = Path(lake_dir if lake_dir is not None else config.LAKE_DIR)
+    return sorted(p.name[: -len(".parquet")] for p in folder.glob("*.parquet"))
