@@ -175,7 +175,9 @@ class SetupModel(Protocol):
 
 ### 5.4 State store
 
-`state.sqlite` in WAL mode replaces the v1 JSON files. Threads read freely and write only through `core/state.py`. Tables are listed in section 14. `system_status` keeps the v1 values RUNNING, SHUTDOWN, DOWNLOADING and MAINTENANCE.
+`state.sqlite` in WAL mode replaces the v1 JSON files. Threads read freely and write only through `core/state.py`. Tables are listed in section 14. `system_status` keeps the v1 values RUNNING, SHUTDOWN, DOWNLOADING and MAINTENANCE; it is append-only and the newest row is the current status.
+
+`StateStore` has one writer method per table, listed in `StateStore.WRITERS`; positions, scans, watchlist, heartbeats and news events are upserts on their key, so a close or an acknowledgement updates the same row. `query()` accepts SELECT statements only. Each thread keeps its own connection, and writers in one process queue on a lock before `BEGIN IMMEDIATE`; other processes wait through `busy_timeout`. JSON columns (`stage_counts`, `record`, `candidate_record`, `sources`, `impact`) are stored as text with sorted keys.
 
 ### 5.5 Constitution
 
@@ -446,10 +448,10 @@ Prices and research outputs are Parquet files; everything that changes at runtim
 | SQLite | `heartbeats` | thread, last\_beat, last\_error |
 | SQLite | `quarantine` | ticker, check\_failed, detail, since |
 | SQLite | `scans` | scan\_id, asof, model\_version, stage\_counts, wait, created\_at |
-| SQLite | `candidates` | scan\_id, ticker, bucket (immediate or watchlist), full candidate record as JSON |
+| SQLite | `candidates` | scan\_id, ticker, bucket (immediate or watchlist), record (full candidate record as JSON) |
 | SQLite | `watchlist` | ticker, trigger\_level, stop, added\_at, status |
-| SQLite | `positions` | trade\_id, ticker, entry\_date, entry, stop, target, status, exit\_date, exit\_price, outcome, r\_multiple, model\_version |
-| SQLite | `learning_log` | trade\_id, candidate record as JSON, outcome, r\_multiple, days\_held, model\_version |
+| SQLite | `positions` | trade\_id, ticker, entry\_date, entry, stop, target, status (open or closed), exit\_date, exit\_price, outcome, r\_multiple, model\_version |
+| SQLite | `learning_log` | trade\_id, candidate\_record (as JSON), outcome, r\_multiple, days\_held, model\_version |
 | SQLite | `retrain_log` | run\_id, trigger, champion\_version, challenger\_version, champion\_metric, challenger\_metric, promoted, timestamp |
 | SQLite | `news_events` | id, timestamp, ticker, category, state, confidence, sources, summary, impact, acknowledged |
 | SQLite | `sentiment_log` | ticker, timestamp, source, score, model\_version |
