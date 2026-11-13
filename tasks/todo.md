@@ -68,7 +68,7 @@ One database in WAL mode with every table in TRD section 14 (no `size` column on
 ### Checkpoint 0A
 - [x] `pytest -m "not network"` is green, including `test_env_clean_install`.
 - [x] Importing `config` with one parameter removed fails loudly (shown by the test, not by hand).
-- [ ] Owner has read the reconciled PRD and TRD.
+- [x] Owner has read the reconciled PRD and TRD (owner go-ahead, 2026-11-13).
 
 ## Sub-phase 0B: Data lake
 
@@ -100,7 +100,7 @@ Five checks per ticker, a quarantine table with reasons, and a saved report.
 - **Verify:** `pytest tests/test_quality_checker.py`.
 - **Depends on:** 0.5, 0.9. **Files:** `data/quality_checker.py`, `tests/test_quality_checker.py`. **Size:** M
 
-### - [ ] Task 0.11: Full download and quality run
+### - [x] Task 0.11: Full download and quality run
 Operational task: download the whole universe from 2011, run the quality gate, review the quarantine list.
 - **Tests first:** `test_lake_covers_universe` (`slow`: every non-quarantined universe ticker has a readable Parquet file starting no later than its first available date); `test_nifty_benchmark_present`.
 - **Acceptance:** `reports/data_quality.txt` saved; every failed or quarantined ticker has a reason; the owner has reviewed the list.
@@ -114,7 +114,7 @@ The TRD held only a placeholder for the flow picture, so "docs match code" could
 - **Verify:** `pytest tests/test_docs.py`; delete one module name from the diagram and see the test fail.
 - **Depends on:** 0.11. **Files:** `docs/TRD v2 ...md`, `tests/test_docs.py`, `tasks/todo.md`. **Size:** S
 
-### - [ ] Task 0.13: Close Gate 0
+### - [x] Task 0.13: Close Gate 0
 Tick the remaining Gate 0 and Checkpoint 0A items, mark Phase 0 Complete in the PRD section 7 table, and set the tracker through the CLI.
 - **Acceptance:** every Gate 0 box ticked; `python -m tracker status` shows Phase 0 Complete with `reports/data_quality.txt` and the TRD as evidence; `test_committed_tracker_file_obeys_rules` passes.
 - **Verify:** `pytest -m "not slow and not network"`; `python -m tracker status`.
@@ -123,10 +123,10 @@ Tick the remaining Gate 0 and Checkpoint 0A items, mark Phase 0 Complete in the 
 ### GATE 0 — Foundation
 - [x] **`test_env_clean_install`**, **`test_reload_no_network`**, **`test_config_validates`** pass.
 - [x] `pytest` (everything, including `slow` and `network`) is green.
-- [ ] `reports/data_quality.txt` saved and reviewed; quarantined tickers listed with reasons.
+- [x] `reports/data_quality.txt` saved and reviewed; quarantined tickers listed with reasons (owner chose option B, D24, 2026-11-13).
 - [x] `CLAUDE.md` and `config.py` exist.
-- [ ] PRD, TRD and flow diagram match the code as built.
-- [ ] Tracker shows Phase 0 Complete with evidence linked, set through the tracker CLI.
+- [x] PRD, TRD and flow diagram match the code as built (diagram is text in TRD section 1, Task 0.12).
+- [x] Tracker shows Phase 0 Complete with evidence linked, set through the tracker CLI.
 
 ---
 

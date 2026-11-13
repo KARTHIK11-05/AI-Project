@@ -236,7 +236,7 @@ All six phases restart at Not started. None of the v1 tracker's Complete marks c
 
 | Phase | Name | Status | Evidence | Verified |
 | --- | --- | --- | --- | --- |
-| 0 | Foundation | Not started |  |  |
+| 0 | Foundation | Complete | `reports/data_quality.txt`, TRD v2 (flow diagram, section 1) | 2026-11-13 |
 | 1 | Features, trade rule, funnel and harness | Not started |  |  |
 | 2 | Model bake-off (M1) | Not started |  |  |
 | 3 | Decision engine and scanner | Not started |  |  |
