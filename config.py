@@ -57,6 +57,10 @@ CANDLE_STAR_BODY = 0.3          # a star's body is at most this share of the fir
 FVG_MIN_GAP_PCT = 0.2           # smallest fair value gap kept, as % of the middle bar's close
 OB_IMPULSE_ATR = 1.5            # an impulse candle's body is at least 1.5 x the prior ATR(14)
 OB_LOOKBACK_BARS = 5            # how far back from the impulse the order block is searched for
+SMC_RECENT_BARS = 10            # a liquidity sweep counts toward smc_status for this many bars
+SMC_EQUILIBRIUM = 0.5           # below this share of the swing range is discount, above premium
+SMC_CONFIRM_SCORE = 2           # smc_status: score at or above this confirms
+SMC_CONFLICT_SCORE = -1         # smc_status: score at or below this conflicts
 
 # --- Funnel stage 1 (TRD 7.2) ---------------------------------------------------------
 MIN_TRADED_VALUE = 10_000_000   # Rs 1 crore, 20-day average daily traded value
@@ -169,6 +173,10 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "FVG_MIN_GAP_PCT": (_num(0), "a number >= 0"),
     "OB_IMPULSE_ATR": (_num(0, lo_open=True), "a number > 0"),
     "OB_LOOKBACK_BARS": (_int(1, 50), "an int in [1, 50]"),
+    "SMC_RECENT_BARS": (_int(1, 250), "an int in [1, 250]"),
+    "SMC_EQUILIBRIUM": (_num(0, 1, lo_open=True), "a number in (0, 1]"),
+    "SMC_CONFIRM_SCORE": (_int(1, 4), "an int in [1, 4]"),
+    "SMC_CONFLICT_SCORE": (_int(-4, -1), "an int in [-4, -1]"),
     "MIN_TRADED_VALUE": (_num(0, lo_open=True), "a number > 0"),
     "MIN_VOLUME": (_int(1), "an int >= 1"),
     "MIN_PRICE": (_num(0, lo_open=True), "a number > 0"),
@@ -203,6 +211,9 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("RR_MULTIPLE", "RISK_MIN_PCT", "MIN_TARGET_PCT"),
      lambda c: c["RR_MULTIPLE"] * c["RISK_MIN_PCT"] >= c["MIN_TARGET_PCT"],
      "RR_MULTIPLE x RISK_MIN_PCT must reach MIN_TARGET_PCT, or no trade can pass the gate"),
+    (("SMC_CONFLICT_SCORE", "SMC_CONFIRM_SCORE"),
+     lambda c: c["SMC_CONFLICT_SCORE"] < c["SMC_CONFIRM_SCORE"],
+     "SMC_CONFLICT_SCORE must be below SMC_CONFIRM_SCORE"),
     (("MARKET_OPEN", "MARKET_CLOSE"),
      lambda c: c["MARKET_OPEN"] < c["MARKET_CLOSE"],
      "MARKET_OPEN must be before MARKET_CLOSE"),

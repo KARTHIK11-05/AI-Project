@@ -194,7 +194,7 @@ Zones built from confirmed swings only.
 - **Verify:** `pytest tests/test_smc_features.py`.
 - **Depends on:** 1.5. **Files:** `features/smc_features.py`, `tests/test_smc_features.py`. **Size:** S
 
-### - [ ] Task 1.9: SMC features, part 2 — sweeps, BOS/CHoCH, premium/discount
+### - [x] Task 1.9: SMC features, part 2 — sweeps, BOS/CHoCH, premium/discount
 - **Tests first:** `test_liquidity_sweep_wick_beyond_swing_then_close_back`; `test_bos_on_close_beyond_confirmed_swing`; `test_choch_on_first_break_against_trend`; `test_premium_discount_position_in_range`; truncation-invariance test.
 - **Acceptance:** an `smc_status(ticker, date)` helper returns confirm, neutral or conflict for an existing event and has no function that produces events.
 - **Verify:** `pytest tests/test_smc_features.py`.

@@ -78,6 +78,10 @@ def trend_state(ohlcv: pd.DataFrame) -> pd.Series: ...   # up | down | sideways,
 # features/smc_features.py  (TRD 7.1) — confirms or downgrades only; produces no events
 def fair_value_gaps(ohlcv: pd.DataFrame, asof=None) -> pd.DataFrame: ...   # kind, first_bar, confirmed_at, bottom, top, filled_at
 def order_blocks(ohlcv: pd.DataFrame, asof=None) -> pd.DataFrame: ...      # kind, ob_bar, confirmed_at, bottom, top, broken_at
+def liquidity_sweeps(ohlcv: pd.DataFrame, asof=None) -> pd.DataFrame: ...  # kind, swing_bar, confirmed_at, level
+def structure_breaks(ohlcv: pd.DataFrame, asof=None) -> pd.DataFrame: ...  # kind (bos|choch), direction, swing_bar, confirmed_at, level
+def premium_discount(ohlcv: pd.DataFrame) -> pd.Series: ...                # 0 at swing low, 1 at swing high
+def smc_status(ticker: str, date, *, ohlcv=None, reader=None) -> str: ... # confirm | neutral | conflict, for an existing event
 
 # models/base.py  (TRD 5.3)
 class SetupModel(Protocol):
@@ -140,7 +144,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Data | `data/quality_checker.py` | built (0.10) |
 | Data | `data/fundamentals.py` | planned (3.5) |
 | Features | `features/price_action.py` | built (1.5-1.7) |
-| Features | `features/smc_features.py` | built (1.8); planned (1.9) |
+| Features | `features/smc_features.py` | built (1.8-1.9) |
 | Features | `features/ml_features.py` | planned (1.10) |
 | Features | `features/funnel.py` | planned (1.12-1.13) |
 | Features | `features/events.py` | planned (1.14) |

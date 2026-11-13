@@ -151,6 +151,8 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `CANDLE_LONG_BODY`, `CANDLE_WICK_MULTIPLE`, `CANDLE_STAR_BODY` | 0.5 of range, 2x body, 0.3 of first body | candle patterns |
 | `FVG_MIN_GAP_PCT` | 0.2% of the middle bar's close | fair value gaps |
 | `OB_IMPULSE_ATR`, `OB_LOOKBACK_BARS` | 1.5 x ATR(14), 5 bars | order blocks |
+| `SMC_RECENT_BARS`, `SMC_EQUILIBRIUM` | 10 bars, 0.5 | `smc_status` |
+| `SMC_CONFIRM_SCORE`, `SMC_CONFLICT_SCORE` | +2, -1 | `smc_status` |
 | `MIN_TRADED_VALUE` | Rs 1 crore per day, 20-day average | funnel stage 1 |
 | `MIN_VOLUME`, `MIN_PRICE` | 50,000 shares, Rs 10 | funnel stage 1 |
 | `EVENT_COOLOFF_DAYS` | 10 trading days per ticker | event table |
@@ -175,7 +177,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `QC_MAX_MOVE_PCT` | 50% | quality gate check 5 |
 | `MARKET_OPEN`, `MARKET_CLOSE` | "09:15", "15:30" IST, both minutes included | calendar, monitors |
 
-Import raises `ConfigError` when a parameter is missing, has the wrong type or is out of range (`MAX_CANDIDATES` must be exactly 5, `RR_MULTIPLE` at least 3), and when five consistency rules fail: `RISK_MIN_PCT` ≤ `RISK_MAX_PCT`; `PURGE_DAYS` ≥ `LABEL_WINDOW_DAYS`; `HOLDOUT_START` after `DATA_START`; `MARKET_OPEN` before `MARKET_CLOSE`; `RR_MULTIPLE` × `RISK_MIN_PCT` ≥ `MIN_TARGET_PCT`. Percent parameters ending in `_PCT` are in percentage points. Paths (`LAKE_DIR`, `UNIVERSE_PATH`, `STATE_DB_PATH`, `EVENTS_PATH`, `REPORTS_DIR`, `REGISTRY_DIR`, `TRACKER_PATH`) also live in config. `config_hash()` is the SHA-256 of every parameter except the paths, and is printed on every report.
+Import raises `ConfigError` when a parameter is missing, has the wrong type or is out of range (`MAX_CANDIDATES` must be exactly 5, `RR_MULTIPLE` at least 3), and when six consistency rules fail: `RISK_MIN_PCT` ≤ `RISK_MAX_PCT`; `PURGE_DAYS` ≥ `LABEL_WINDOW_DAYS`; `HOLDOUT_START` after `DATA_START`; `MARKET_OPEN` before `MARKET_CLOSE`; `RR_MULTIPLE` × `RISK_MIN_PCT` ≥ `MIN_TARGET_PCT`; `SMC_CONFLICT_SCORE` < `SMC_CONFIRM_SCORE`. Percent parameters ending in `_PCT` are in percentage points. Paths (`LAKE_DIR`, `UNIVERSE_PATH`, `STATE_DB_PATH`, `EVENTS_PATH`, `REPORTS_DIR`, `REGISTRY_DIR`, `TRACKER_PATH`) also live in config. `config_hash()` is the SHA-256 of every parameter except the paths, and is printed on every report.
 
 ### 5.2 Trade rule
 
@@ -272,6 +274,10 @@ Definitions (D25). Each feature is dated at the bar where it becomes known.
 - **Fair value gaps** (`fair_value_gaps`). Bullish when bar i's low is above bar i-2's high, so the gap runs from that high (bottom) to that low (top); bearish mirrors it. The gap must be at least `FVG_MIN_GAP_PCT` of bar i-1's close, and is known at the close of bar i. It is filled at the first later bar that trades through it (a low at or below the bottom for a bullish gap, a high at or above the top for a bearish one); dipping into it is not a fill.
 - **Order blocks** (`order_blocks`). An impulse is a candle whose body is at least `OB_IMPULSE_ATR` x the ATR(14) of the bar before it. A bullish block is the last bearish candle within `OB_LOOKBACK_BARS` before a bullish impulse, spanning that candle's low to high, and is known at the impulse's close; bearish mirrors it. It is broken at the first later close beyond it.
 - **As-of fills and breaks.** With `asof`, a gap or block keeps its fill or break date only if that date is on or before `asof`.
+- **Liquidity sweeps** (`liquidity_sweeps`). Bullish: a bar's low goes below the latest swing low confirmed before that bar and the bar closes back above it; bearish mirrors it on swing highs. A swing can be swept only while intact: its first sweep, or the first close beyond it, uses it up.
+- **Structure breaks** (`structure_breaks`). An up break is a close above the latest swing high confirmed before that bar, a down break a close below the latest confirmed swing low; each swing is broken once. A break in the direction of the previous break (or the first break) is a BOS; the first break against it is a CHoCH.
+- **Premium/discount** (`premium_discount`): per date, the close's position from the latest confirmed swing low (0) to the latest confirmed swing high (1); below `SMC_EQUILIBRIUM` is discount.
+- **`smc_status(ticker, date)`** rates an event that already exists as confirm, neutral or conflict; nothing in `smc_features.py` produces events. It reads prices through `get_ohlcv` with asof = date. The score adds one point for each bullish item and takes one for each bearish one: the direction of the latest structure break; a sweep in the last `SMC_RECENT_BARS` bars; discount or premium; the close inside an unfilled gap or unbroken order block. A score of `SMC_CONFIRM_SCORE` or more confirms, `SMC_CONFLICT_SCORE` or less conflicts. Section 10 decides from backtest evidence whether the status moves the score at all.
 
 ### 7.2 Funnel stages
 
