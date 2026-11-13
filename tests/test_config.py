@@ -111,6 +111,8 @@ def test_config_validates_missing(tmp_path, name):
         ("MARKET_OPEN", "'9:15'", "MARKET_OPEN"),
         ("MARKET_CLOSE", "'09:00'", "MARKET_CLOSE"),
         ("TREND_SMA_SHORT", "200", "TREND_SMA_SHORT"),
+        ("FUNNEL_RSI_MIN", "80.0", "FUNNEL_RSI_MIN"),
+        ("VOLUME_SURGE_RATIO", "0.9", "VOLUME_SURGE_RATIO"),
     ],
 )
 def test_config_validates(tmp_path, name, bad_value, match):

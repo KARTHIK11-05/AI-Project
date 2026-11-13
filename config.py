@@ -95,6 +95,18 @@ LIQUIDITY_BARS = 20             # days averaged for traded value and volume
 TREND_SMA_SHORT = 50            # close > SMA(long), SMA(short) > SMA(long), trend "up"
 TREND_SMA_LONG = 200
 
+# --- Funnel stages 3 and 4 (TRD 7.2, D26) ----------------------------------------------
+RS_LOOKBACK_BARS = 126          # stage 3: about six months of trading days, stock vs NIFTY 50
+VOLUME_RISING_BARS = 5          # rising volume: mean of the last 5 days above ...
+VOLUME_AVG_BARS = 20            # ... the mean of the 20 days before them; also "average volume"
+BREAKOUT_BARS = 20              # breakout: close above the highest high of the 20 days before
+VOLUME_SURGE_RATIO = 1.5        # high volume: at least 1.5 x the 20 days before
+HEAVY_SELL_BARS = 5             # heavy selling: in the last 5 days, a close down at least ...
+HEAVY_SELL_DROP_PCT = 2.0       # ... 2% from the day before, on high volume
+FUNNEL_RSI_PERIOD = 14
+FUNNEL_RSI_MIN = 20.0           # RSI must lie in [MIN, MAX], both ends included
+FUNNEL_RSI_MAX = 80.0
+
 # --- Event table and validation (TRD 7.3, 8.1) ----------------------------------------
 EVENT_COOLOFF_DAYS = 10         # trading days per ticker between events
 PURGE_DAYS = 60                 # trading days dropped from the end of every training window
@@ -217,6 +229,16 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "LIQUIDITY_BARS": (_int(1, 250), "an int in [1, 250]"),
     "TREND_SMA_SHORT": (_int(2), "an int >= 2"),
     "TREND_SMA_LONG": (_int(2), "an int >= 2"),
+    "RS_LOOKBACK_BARS": (_int(1, 500), "an int in [1, 500]"),
+    "VOLUME_RISING_BARS": (_int(1, 50), "an int in [1, 50]"),
+    "VOLUME_AVG_BARS": (_int(1, 250), "an int in [1, 250]"),
+    "BREAKOUT_BARS": (_int(1, 250), "an int in [1, 250]"),
+    "VOLUME_SURGE_RATIO": (_num(1), "a number >= 1"),
+    "HEAVY_SELL_BARS": (_int(1, 50), "an int in [1, 50]"),
+    "HEAVY_SELL_DROP_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
+    "FUNNEL_RSI_PERIOD": (_int(2, 100), "an int in [2, 100]"),
+    "FUNNEL_RSI_MIN": (_num(0, 100), "a number in [0, 100]"),
+    "FUNNEL_RSI_MAX": (_num(0, 100), "a number in [0, 100]"),
     "EVENT_COOLOFF_DAYS": (_int(0), "an int >= 0"),
     "PURGE_DAYS": (_int(1), "an int >= 1"),
     "DATA_START": (_date, "a date"),
@@ -254,6 +276,9 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("TREND_SMA_SHORT", "TREND_SMA_LONG"),
      lambda c: c["TREND_SMA_SHORT"] < c["TREND_SMA_LONG"],
      "TREND_SMA_SHORT must be shorter than TREND_SMA_LONG"),
+    (("FUNNEL_RSI_MIN", "FUNNEL_RSI_MAX"),
+     lambda c: c["FUNNEL_RSI_MIN"] < c["FUNNEL_RSI_MAX"],
+     "FUNNEL_RSI_MIN must be below FUNNEL_RSI_MAX"),
     (("MARKET_OPEN", "MARKET_CLOSE"),
      lambda c: c["MARKET_OPEN"] < c["MARKET_CLOSE"],
      "MARKET_OPEN must be before MARKET_CLOSE"),

@@ -160,6 +160,11 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `MIN_VOLUME`, `MIN_PRICE` | 50,000 shares (20-day average), Rs 10 | funnel stage 1 |
 | `LIQUIDITY_BARS` | 20 days averaged for traded value and volume | funnel stage 1 |
 | `TREND_SMA_SHORT`, `TREND_SMA_LONG` | 50 and 200 days | funnel stage 2 |
+| `RS_LOOKBACK_BARS` | 126 trading days (about six months) | funnel stage 3 |
+| `VOLUME_RISING_BARS`, `VOLUME_AVG_BARS` | 5 days against the 20 days before them | funnel stage 4 |
+| `BREAKOUT_BARS`, `VOLUME_SURGE_RATIO` | 20 days, 1.5 x average volume | funnel stage 4 |
+| `HEAVY_SELL_BARS`, `HEAVY_SELL_DROP_PCT` | 5 days, 2% | funnel stage 4 |
+| `FUNNEL_RSI_PERIOD`, `FUNNEL_RSI_MIN`, `FUNNEL_RSI_MAX` | 14, 20, 80 (both ends pass) | funnel stage 4 |
 | `EVENT_COOLOFF_DAYS` | 10 trading days per ticker | event table |
 | `PURGE_DAYS` | 60 trading days | splitter |
 | `HOLDOUT_START` | 2025-01-01 | splitter |
@@ -182,7 +187,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `QC_MAX_MOVE_PCT` | 50% | quality gate check 5 |
 | `MARKET_OPEN`, `MARKET_CLOSE` | "09:15", "15:30" IST, both minutes included | calendar, monitors |
 
-Import raises `ConfigError` when a parameter is missing, has the wrong type or is out of range (`MAX_CANDIDATES` must be exactly 5, `RR_MULTIPLE` at least 3), and when seven consistency rules fail: `RISK_MIN_PCT` ≤ `RISK_MAX_PCT`; `PURGE_DAYS` ≥ `LABEL_WINDOW_DAYS`; `HOLDOUT_START` after `DATA_START`; `MARKET_OPEN` before `MARKET_CLOSE`; `RR_MULTIPLE` × `RISK_MIN_PCT` ≥ `MIN_TARGET_PCT`; `SMC_CONFLICT_SCORE` < `SMC_CONFIRM_SCORE`; `TREND_SMA_SHORT` < `TREND_SMA_LONG`. Percent parameters ending in `_PCT` are in percentage points. Paths (`LAKE_DIR`, `UNIVERSE_PATH`, `STATE_DB_PATH`, `EVENTS_PATH`, `REPORTS_DIR`, `REGISTRY_DIR`, `TRACKER_PATH`) also live in config. `config_hash()` is the SHA-256 of every parameter except the paths, and is printed on every report.
+Import raises `ConfigError` when a parameter is missing, has the wrong type or is out of range (`MAX_CANDIDATES` must be exactly 5, `RR_MULTIPLE` at least 3), and when eight consistency rules fail: `RISK_MIN_PCT` ≤ `RISK_MAX_PCT`; `PURGE_DAYS` ≥ `LABEL_WINDOW_DAYS`; `HOLDOUT_START` after `DATA_START`; `MARKET_OPEN` before `MARKET_CLOSE`; `RR_MULTIPLE` × `RISK_MIN_PCT` ≥ `MIN_TARGET_PCT`; `SMC_CONFLICT_SCORE` < `SMC_CONFIRM_SCORE`; `TREND_SMA_SHORT` < `TREND_SMA_LONG`; `FUNNEL_RSI_MIN` < `FUNNEL_RSI_MAX`. Percent parameters ending in `_PCT` are in percentage points. Paths (`LAKE_DIR`, `UNIVERSE_PATH`, `STATE_DB_PATH`, `EVENTS_PATH`, `REPORTS_DIR`, `REGISTRY_DIR`, `TRACKER_PATH`) also live in config. `config_hash()` is the SHA-256 of every parameter except the paths, and is printed on every report.
 
 ### 5.2 Trade rule
 
@@ -330,7 +335,7 @@ Stages 1-4 run identically in backtests and live scans. Stage 5 uses live-only d
 | 5 Vetoes | Debt-to-equity above 200 (2x, as Yahoo reports it in percent; not applied to banks, NBFCs and insurers) or P/E above 150 rejects; a critical confirmed event in the last 72 hours rejects; quality figures (growth, ROE, debt, free cash flow) are shown, not scored | No |
 | 6 Model score | Champion probability, calibrated, with SMC/ICT confirmation (section 10) | Yes |
 
-**Exact rules (D26).** `features/funnel.py` splits each stage in two: `funnel_measures` computes the numbers a stage looks at, per date, from data up to that date; `funnel_stages` applies the thresholds from `config.py`. Every stage is judged on its own and returns pass or fail plus a reason: the comma-separated codes of the checks it failed, or `no_history` when a number it needs is not yet defined. `failed_stage` is the first stage that failed (0 when all pass) and `reason` repeats that stage's reason. `funnel_frame` returns both, one row per date.
+**Exact rules (D26).** `features/funnel.py` splits each stage in two: `funnel_measures(ohlcv, benchmark)` computes the numbers a stage looks at, per date, from data up to that date (the NIFTY 50 close is aligned to the stock's dates by taking its last close on or before each date, never a later one); `funnel_stages` applies the thresholds from `config.py`. Every stage is judged on its own and returns pass or fail plus a reason: the comma-separated codes of the checks it failed, or `no_history` when a number it needs is not yet defined. `failed_stage` is the first stage that failed (0 when all pass) and `reason` repeats that stage's reason. `funnel_frame` returns both, one row per date.
 
 | Stage | Check (passes when) | Reason code when it fails |
 | --- | --- | --- |
@@ -340,6 +345,12 @@ Stages 1-4 run identically in backtests and live scans. Stage 5 uses live-only d
 | 2 | close > SMA(`TREND_SMA_LONG`) | `below_sma_long` |
 | 2 | SMA(`TREND_SMA_SHORT`) > SMA(`TREND_SMA_LONG`) | `sma_short_not_above_long` |
 | 2 | higher highs and higher lows: `price_action.trend_state` is "up" | `no_hh_hl` |
+| 3 | the stock's return over `RS_LOOKBACK_BARS` trading days > NIFTY 50's over the same two dates | `weak_relative_strength` |
+| 4 | rising volume (mean volume of the last `VOLUME_RISING_BARS` days > mean of the `VOLUME_AVG_BARS` days before them) or a breakout on high volume (close > the highest high of the `BREAKOUT_BARS` days before today, on volume ≥ `VOLUME_SURGE_RATIO` x the mean of the `VOLUME_AVG_BARS` days before today) | `no_volume_signal` |
+| 4 | no heavy selling: no day in the last `HEAVY_SELL_BARS` closed `HEAVY_SELL_DROP_PCT` or more below the day before on high volume (as defined above, for that day) | `heavy_selling` |
+| 4 | `FUNNEL_RSI_MIN` ≤ RSI(`FUNNEL_RSI_PERIOD`) ≤ `FUNNEL_RSI_MAX`, the same RSI as the `rsi_n` feature columns | `rsi_out_of_band` |
+
+`run_funnel(asof, tickers=None, *, reader=None) -> FunnelResult` judges every ticker on one date (default: the whole lake except the benchmark), reading prices through `get_ohlcv` with that as-of date. A quarantined ticker, or one missing from the lake, is excluded rather than judged; a ticker with no bar on the date fails stage 1 with `no_bar_on_asof`. `FunnelResult` holds `asof`, the sorted `survivors`, `stage_counts` (`input`, `excluded`, the count rejected at each of `stage1`-`stage4`, and `passed`; they add up to `input`), `verdicts` (each judged ticker's row) and `excluded` (ticker and why).
 
 ### 7.3 Event table
 

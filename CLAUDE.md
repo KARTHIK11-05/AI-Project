@@ -84,9 +84,11 @@ def premium_discount(ohlcv: pd.DataFrame) -> pd.Series: ...                # 0 a
 def smc_status(ticker: str, date, *, ohlcv=None, reader=None) -> str: ... # confirm | neutral | conflict, for an existing event
 
 # features/funnel.py  (TRD 7.2, D26) — measures per date, then thresholds from config
-def funnel_measures(ohlcv: pd.DataFrame) -> pd.DataFrame: ...
+def funnel_measures(ohlcv: pd.DataFrame, benchmark: pd.DataFrame) -> pd.DataFrame: ...
 def funnel_stages(measures: pd.DataFrame) -> pd.DataFrame: ...   # stageN, stageN_reason, passed, failed_stage, reason
-def funnel_frame(ohlcv: pd.DataFrame) -> pd.DataFrame: ...       # measures joined with stages
+def funnel_frame(ohlcv: pd.DataFrame, benchmark: pd.DataFrame) -> pd.DataFrame: ...   # measures joined with stages
+def run_funnel(asof, tickers: list[str] | None = None, *, reader=None) -> FunnelResult: ...
+# FunnelResult: asof, survivors, stage_counts (input, excluded, stage1-4 rejected, passed), verdicts, excluded
 
 # features/__init__.py — every public feature function is registered: name -> (function, "frame" | "asof")
 FEATURE_FUNCTIONS: dict[str, tuple[Callable, str]]
@@ -161,7 +163,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Features | `features/price_action.py` | built (1.5-1.7) |
 | Features | `features/smc_features.py` | built (1.8-1.9) |
 | Features | `features/ml_features.py` | built (1.10) |
-| Features | `features/funnel.py` | built: stages 1-2 (1.12); planned: stages 3-4 (1.13) |
+| Features | `features/funnel.py` | built (1.12-1.13) |
 | Features | `features/events.py` | planned (1.14) |
 | Models | `models/base.py` | planned (1.16) |
 | Models | `models/volatility.py` | built (1.10) |

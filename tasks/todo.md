@@ -227,7 +227,7 @@ Liquidity and trend filters, computed for any historical date.
 - **Verify:** `pytest tests/test_funnel.py`.
 - **Depends on:** 1.7. **Files:** `features/funnel.py`, `tests/test_funnel.py`. **Size:** S
 
-### - [ ] Task 1.13: Funnel stages 3 and 4
+### - [x] Task 1.13: Funnel stages 3 and 4
 Relative strength against NIFTY 50, and the volume and RSI rules.
 - **Tests first:** `test_stage3_six_month_return_vs_nifty_boundary`; `test_stage4_rising_volume_passes`; `test_stage4_breakout_on_high_volume_passes`; `test_stage4_heavy_selling_fails`; `test_stage4_rsi_band_boundaries` (19.9 fails, 20 passes, 80 passes, 80.1 fails); `test_stage_counts_reported`.
 - **Acceptance:** `run_funnel(asof)` returns survivors and the count rejected at each stage; "rising volume" and "heavy selling" have exact definitions in config and the TRD.
