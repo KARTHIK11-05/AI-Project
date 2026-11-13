@@ -82,7 +82,8 @@ def test_unmodified_config_imports(tmp_path):
 
 def test_no_allocator_parameters():
     names = [n for n in dir(config) if n.isupper()]
-    assert not [n for n in names if "ALLOC" in n or "SIZE" in n or "CAPITAL" in n]
+    sizing = re.compile(r"ALLOC|CAPITAL|POSITION_SIZE|SIZING|LOT_SIZE|KELLY")   # D17
+    assert not [n for n in names if sizing.search(n)]
 
 
 @pytest.mark.phase0
