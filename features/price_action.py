@@ -250,3 +250,26 @@ def trend_state(ohlcv: pd.DataFrame) -> pd.Series:
     trend[(highs > 0) & (lows > 0)] = "up"
     trend[(highs < 0) & (lows < 0)] = "down"
     return trend
+
+
+# --- The event trigger (TRD 7.3, D26) ---------------------------------------------------
+
+def support_bounce(ohlcv: pd.DataFrame) -> pd.Series:
+    """True on the bar that confirms a bounce off support: the price-action trigger.
+
+    On day t, with the nearest known support zone below the close (`zone_features`):
+    - touch: a low in the last TRIGGER_TOUCH_BARS bars, t included, came within
+      ZONE_TOLERANCE_PCT above the zone's top (or went below it);
+    - held: no close in those bars fell below the zone's bottom;
+    - confirmed: t closed above its open, above the day before's close and above the zone.
+    The uptrend comes from funnel stage 2, so it is not repeated here.
+    """
+    zones = zone_features(ohlcv)
+    bars = config.TRIGGER_TOUCH_BARS
+    close = ohlcv["close"]
+    touched = (ohlcv["low"].rolling(bars, min_periods=bars).min()
+               <= zones["support_high"] * (1 + config.ZONE_TOLERANCE_PCT / 100))
+    held = close.rolling(bars, min_periods=bars).min() >= zones["support_low"]
+    confirmed = ((close > ohlcv["open"]) & (close > close.shift(1))
+                 & (close > zones["support_high"]))
+    return (touched & held & confirmed).astype(bool).rename("support_bounce")

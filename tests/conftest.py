@@ -5,7 +5,8 @@
 - `fake_yahoo`: a stand-in for the Yahoo download function that counts its calls (0.8).
 - `repo_python_files`: the project's .py files, for source-scan tests.
 
-Task 1.1 adds the hand-built trade-rule price paths.
+Task 1.1 adds the hand-built trade-rule price paths; 1.13 adds `FakeReader`, a stand-in
+for `data.db.get_ohlcv`.
 """
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ from typing import Iterator
 import numpy as np
 import pandas as pd
 import pytest
+
+from data.db import QuarantinedTickerError, UnknownTickerError
 
 
 def synthetic_ohlcv(n: int = 500, seed: int = 0, start: str = "2015-01-01",
@@ -145,6 +148,24 @@ def zigzag(pivots, leg: int = 5) -> np.ndarray:
     for a, b in zip(pivots[:-1], pivots[1:]):
         out.extend(np.linspace(a, b, leg + 1)[1:])
     return np.array(out)
+
+
+class FakeReader:
+    """Stands in for `data.db.get_ohlcv`: serves frames by ticker and refuses reads past
+    asof, like the real reader."""
+
+    def __init__(self, frames: dict, quarantined=()):
+        self.frames, self.quarantined = frames, set(quarantined)
+        self.calls = []
+
+    def __call__(self, ticker, start, end, asof):
+        self.calls.append((ticker, end, asof))
+        assert pd.Timestamp(end) <= pd.Timestamp(asof)
+        if ticker in self.quarantined:
+            raise QuarantinedTickerError(ticker)
+        if ticker not in self.frames:
+            raise UnknownTickerError(ticker)
+        return self.frames[ticker].loc[:pd.Timestamp(end)].copy()
 
 
 class FakeYahoo:

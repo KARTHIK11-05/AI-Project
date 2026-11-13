@@ -303,3 +303,85 @@ def test_star_needs_a_small_middle_body():
 
 def test_hammer_needs_a_short_upper_wick():
     assert "hammer" not in _fired(_bars([(100.0, 101.0, 97.0, 100.2)]))   # upper 0.8 > body 0.2
+
+
+# --- Task 1.14: the event trigger, a confirmed support bounce ---------------------------
+
+# Swing lows at 100 and 100.5 (bar lows 99.8 and 100.3) make a support zone; a high at 120
+# follows, then a fall to `low_close` and one more bar closing at `last_close`.
+def _bounce(low_close: float = 101.0, last_close: float = 102.5) -> pd.DataFrame:
+    closes = list(zigzag([110, 100, 115, 100.5, 120, low_close])) + [last_close]
+    return bars_from_closes(closes)
+
+
+def test_support_bounce_fires_on_the_confirming_bar():
+    """It fires on the last bar, and also on the day the zone becomes known: the bar after
+    the second swing low opened at that low, inside the touch window, and the day the zone
+    is confirmed closed bullish above it (a confirmed double bottom). Never before."""
+    df = _bounce()
+    fired = pa.support_bounce(df)
+    assert fired.name == "support_bounce" and fired.dtype == bool
+    assert fired.index.equals(df.index)
+    known = pa.find_zones(df)["known_at"].iloc[0]
+    assert list(fired.index[fired]) == [known, df.index[-1]]
+    zone = pa.zone_features(df).iloc[-1]
+    assert (zone["support_low"], zone["support_high"]) == (99.8, 100.3)
+
+
+def test_support_bounce_needs_a_bullish_close_above_the_zone():
+    assert not pa.support_bounce(_bounce(last_close=100.9)).iloc[-1]   # close below open
+    df = _bounce()
+    df.iloc[-1, df.columns.get_loc("open")] = 102.6                   # open above close
+    assert not pa.support_bounce(df).iloc[-1]
+
+
+def test_support_bounce_needs_a_touch_within_tolerance():
+    top = 100.3 * (1 + config.ZONE_TOLERANCE_PCT / 100)
+    near = _bounce(low_close=top + 0.19)            # bar low top - 0.01: a touch
+    far = _bounce(low_close=top + 0.21)             # bar low top + 0.01: no touch
+    assert pa.support_bounce(near).iloc[-1]
+    assert not pa.support_bounce(far).iloc[-1]
+
+
+def test_support_bounce_touch_counts_for_trigger_bars_only():
+    """The touch may be up to TRIGGER_TOUCH_BARS - 1 bars before the confirming bar."""
+    n = config.TRIGGER_TOUCH_BARS
+    base = list(zigzag([110, 100, 115, 100.5, 120, 101]))       # last bar touches (low 100.8)
+    for extra, expected in [(n - 2, True), (n - 1, False)]:
+        df = bars_from_closes(base + [103.0] * extra + [104.0])
+        # Flat bars at 103 that stay well above the zone, then a bullish bar 103 -> 104.
+        df.iloc[len(base):, :4] = [[103.0, 103.2, 102.8, 103.0]] * extra + [[103.0, 104.2,
+                                                                            102.8, 104.0]]
+        assert pa.support_bounce(df).iloc[-1] == expected, extra
+
+
+def test_support_bounce_fails_when_a_close_breaks_the_zone():
+    assert not pa.support_bounce(_bounce(low_close=99.7, last_close=101.5)).iloc[-1]
+
+
+def test_support_bounce_truncation_invariance():
+    df = synthetic_ohlcv(n=500, seed=17)
+    assert pa.support_bounce(df).any()
+    assert_frame_invariant(pa.support_bounce, df, sample_dates(df))
+
+
+def test_support_bounce_touch_boundary_is_inclusive():
+    df = _bounce()
+    top = pa.zone_features(df)["support_high"].iloc[-1] * (1 + config.ZONE_TOLERANCE_PCT / 100)
+    low = df.columns.get_loc("low")
+    df.iloc[-2:, low] = top                                     # touch bar and last bar
+    assert pa.support_bounce(df).iloc[-1]
+    df.iloc[-2:, low] = np.nextafter(top, np.inf)
+    assert not pa.support_bounce(df).iloc[-1]
+
+
+def test_support_bounce_needs_a_close_above_the_day_before():
+    df = _bounce(last_close=100.95)                             # below the touch bar's 101
+    df.iloc[-1, :3] = [100.85, 101.15, 100.65]                  # opened lower: bullish body
+    assert not pa.support_bounce(df).iloc[-1]
+
+
+def test_support_bounce_needs_a_close_above_the_zone_top():
+    df = _bounce(low_close=99.85, last_close=100.1)             # zone is 99.8 - 100.3
+    assert not pa.support_bounce(df).iloc[-1]
+    assert pa.support_bounce(_bounce(low_close=99.85, last_close=100.4)).iloc[-1]

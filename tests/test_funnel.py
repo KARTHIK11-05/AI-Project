@@ -9,8 +9,8 @@ import pandas as pd
 import pytest
 
 import config
-from conftest import assert_frame_invariant, bars_from_closes, sample_dates, synthetic_ohlcv
-from data.db import QuarantinedTickerError, UnknownTickerError
+from conftest import (FakeReader, assert_frame_invariant, bars_from_closes, sample_dates,
+                      synthetic_ohlcv)
 from features import funnel
 from features.ml_features import indicator_vector
 from features.price_action import trend_state
@@ -340,24 +340,6 @@ def test_funnel_point_in_time():
 
 
 # --- run_funnel -------------------------------------------------------------------------
-
-class FakeReader:
-    """Stands in for `data.db.get_ohlcv`: serves frames by ticker and refuses reads past
-    asof, like the real reader."""
-
-    def __init__(self, frames: dict, quarantined=()):
-        self.frames, self.quarantined = frames, set(quarantined)
-        self.calls = []
-
-    def __call__(self, ticker, start, end, asof):
-        self.calls.append((ticker, end, asof))
-        assert pd.Timestamp(end) <= pd.Timestamp(asof)
-        if ticker in self.quarantined:
-            raise QuarantinedTickerError(ticker)
-        if ticker not in self.frames:
-            raise UnknownTickerError(ticker)
-        return self.frames[ticker].loc[:pd.Timestamp(end)].copy()
-
 
 def _universe():
     up = bars_from_closes(_zigzag_trend(50, +1), volume=500_000)

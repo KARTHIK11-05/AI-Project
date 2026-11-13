@@ -21,6 +21,7 @@ FEATURE_FUNCTIONS = {
     "price_action.zone_features": (price_action.zone_features, FRAME),
     "price_action.candle_patterns": (price_action.candle_patterns, FRAME),
     "price_action.trend_state": (price_action.trend_state, FRAME),
+    "price_action.support_bounce": (price_action.support_bounce, FRAME),
     "smc_features.fair_value_gaps": (smc_features.fair_value_gaps, ASOF),
     "smc_features.order_blocks": (smc_features.order_blocks, ASOF),
     "smc_features.liquidity_sweeps": (smc_features.liquidity_sweeps, ASOF),
@@ -40,4 +41,6 @@ NOT_FEATURES = {
 OTHER_MODULES: dict[str, str] = {
     "funnel": "stage verdicts per date, built on the registered features; "
               "tests/test_funnel.py::test_funnel_point_in_time checks them",
+    "events": "the event table: funnel pass plus trigger per date, labels from the trade "
+              "rule; tests/test_events.py checks features against data cut at the date",
 }

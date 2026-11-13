@@ -108,10 +108,20 @@ FUNNEL_RSI_MIN = 20.0           # RSI must lie in [MIN, MAX], both ends included
 FUNNEL_RSI_MAX = 80.0
 
 # --- Event table and validation (TRD 7.3, 8.1) ----------------------------------------
-EVENT_COOLOFF_DAYS = 10         # trading days per ticker between events
+TRIGGER_TOUCH_BARS = 3          # support bounce: the zone touch is within the last 3 bars
+EVENT_COOLOFF_DAYS = 10         # after an event, the ticker's next 10 trading days are blocked
 PURGE_DAYS = 60                 # trading days dropped from the end of every training window
 DATA_START = date(2011, 1, 1)   # first date downloaded into the lake
 HOLDOUT_START = date(2025, 1, 1)  # locked holdout, scored once (D19)
+# Regime of an event = the last regime starting on or before its signal date (TRD 8.1).
+REGIMES = (
+    ("2011-16", date(2011, 1, 1)),    # training only, in every fold
+    ("2017-18", date(2017, 1, 1)),    # fold 1 test: 2018 correction
+    ("2019-20", date(2019, 1, 1)),    # fold 2 test: 2020 crash and recovery
+    ("2021-22", date(2021, 1, 1)),    # fold 3 test: 2022 drawdown
+    ("2023-24", date(2023, 1, 1)),    # fold 4 test: 2023-24 bull run
+    ("holdout", date(2025, 1, 1)),    # scored once
+)
 
 # --- Bake-off (TRD 9.3) ---------------------------------------------------------------
 TUNING_TRIALS = 50              # per model per fold, or TUNING_HOURS, whichever ends first
@@ -181,6 +191,14 @@ def _str(v: object) -> bool:
     return isinstance(v, str) and bool(v.strip())
 
 
+def _regimes(v: object) -> bool:
+    if not (isinstance(v, tuple) and v and all(
+            isinstance(r, tuple) and len(r) == 2 and _str(r[0]) and _date(r[1]) for r in v)):
+        return False
+    starts = [r[1] for r in v]
+    return starts == sorted(set(starts)) and len({r[0] for r in v}) == len(v)
+
+
 def _hhmm(v: object) -> bool:
     if not isinstance(v, str) or len(v) != 5 or v[2] != ":":
         return False
@@ -239,10 +257,12 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "FUNNEL_RSI_PERIOD": (_int(2, 100), "an int in [2, 100]"),
     "FUNNEL_RSI_MIN": (_num(0, 100), "a number in [0, 100]"),
     "FUNNEL_RSI_MAX": (_num(0, 100), "a number in [0, 100]"),
+    "TRIGGER_TOUCH_BARS": (_int(1, 20), "an int in [1, 20]"),
     "EVENT_COOLOFF_DAYS": (_int(0), "an int >= 0"),
     "PURGE_DAYS": (_int(1), "an int >= 1"),
     "DATA_START": (_date, "a date"),
     "HOLDOUT_START": (_date, "a date"),
+    "REGIMES": (_regimes, "a tuple of (unique name, date) pairs with rising dates"),
     "TUNING_TRIALS": (_int(1), "an int >= 1"),
     "TUNING_HOURS": (_num(0, lo_open=True), "a number > 0"),
     "MAX_CANDIDATES": (_int(5, 5), "exactly 5 (D14)"),
@@ -279,6 +299,10 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("FUNNEL_RSI_MIN", "FUNNEL_RSI_MAX"),
      lambda c: c["FUNNEL_RSI_MIN"] < c["FUNNEL_RSI_MAX"],
      "FUNNEL_RSI_MIN must be below FUNNEL_RSI_MAX"),
+    (("REGIMES", "DATA_START", "HOLDOUT_START"),
+     lambda c: c["REGIMES"][0][1] == c["DATA_START"]
+     and c["REGIMES"][-1] == ("holdout", c["HOLDOUT_START"]),
+     "REGIMES must start at DATA_START and end with ('holdout', HOLDOUT_START)"),
     (("MARKET_OPEN", "MARKET_CLOSE"),
      lambda c: c["MARKET_OPEN"] < c["MARKET_CLOSE"],
      "MARKET_OPEN must be before MARKET_CLOSE"),
@@ -305,12 +329,17 @@ def parameters() -> dict[str, object]:
     return {name: globals()[name] for name in PARAMETER_SPEC}
 
 
+def _iso(v: object) -> str:
+    if isinstance(v, date):
+        return v.isoformat()
+    raise TypeError(f"cannot hash a {type(v).__name__} parameter")
+
+
 def config_hash(params: Mapping[str, object] | None = None) -> str:
     """SHA-256 of the parameters, printed on every report to tie results to a config."""
     params = parameters() if params is None else params
-    canonical = json.dumps(
-        {k: (v.isoformat() if isinstance(v, date) else v) for k, v in sorted(params.items())},
-        sort_keys=True, separators=(",", ":"))
+    canonical = json.dumps(dict(sorted(params.items())), sort_keys=True,
+                           separators=(",", ":"), default=_iso)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 

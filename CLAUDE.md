@@ -74,6 +74,7 @@ def find_zones(ohlcv: pd.DataFrame, asof=None) -> pd.DataFrame: ...   # kind, lo
 def zone_features(ohlcv: pd.DataFrame) -> pd.DataFrame: ...   # per date: nearest support and resistance
 def candle_patterns(ohlcv: pd.DataFrame) -> pd.DataFrame: ...   # 0/1 per name in CANDLE_PATTERNS
 def trend_state(ohlcv: pd.DataFrame) -> pd.Series: ...   # up | down | sideways, from confirmed swings
+def support_bounce(ohlcv: pd.DataFrame) -> pd.Series: ...   # the event trigger (TRD 7.3, D26)
 
 # features/smc_features.py  (TRD 7.1) — confirms or downgrades only; produces no events
 def fair_value_gaps(ohlcv: pd.DataFrame, asof=None) -> pd.DataFrame: ...   # kind, first_bar, confirmed_at, bottom, top, filled_at
@@ -89,6 +90,15 @@ def funnel_stages(measures: pd.DataFrame) -> pd.DataFrame: ...   # stageN, stage
 def funnel_frame(ohlcv: pd.DataFrame, benchmark: pd.DataFrame) -> pd.DataFrame: ...   # measures joined with stages
 def run_funnel(asof, tickers: list[str] | None = None, *, reader=None) -> FunnelResult: ...
 # FunnelResult: asof, survivors, stage_counts (input, excluded, stage1-4 rejected, passed), verdicts, excluded
+
+# features/events.py  (TRD 7.3, 14) — event = funnel pass + support_bounce, cool-off, label from simulate_trade
+def build_event_table(tickers: list[str] | None = None, *, asof=None, reader=None, vol_forecast=None) -> pd.DataFrame: ...
+def ticker_events(ticker: str, ohlcv: pd.DataFrame, benchmark: pd.DataFrame, *, vol_forecast=None) -> pd.DataFrame: ...
+def select_events(passed: pd.Series, trigger: pd.Series) -> pd.DatetimeIndex: ...
+def regime_of(dates) -> np.ndarray: ...
+def event_table_hash(events: pd.DataFrame) -> str: ...
+def save_event_table(events: pd.DataFrame, path: Path | None = None) -> str: ...   # Parquet + hash in metadata
+def load_event_table(path: Path | None = None) -> tuple[pd.DataFrame, str]: ...   # raises EventTableError on mismatch
 
 # features/__init__.py — every public feature function is registered: name -> (function, "frame" | "asof")
 FEATURE_FUNCTIONS: dict[str, tuple[Callable, str]]
@@ -160,11 +170,11 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Data | `data/quality_checker.py` | built (0.10) |
 | Data | `data/fundamentals.py` | planned (3.5) |
 | Features | `features/__init__.py` | built (1.11): `FEATURE_FUNCTIONS` registry for the lookahead suite |
-| Features | `features/price_action.py` | built (1.5-1.7) |
+| Features | `features/price_action.py` | built (1.5-1.7, trigger 1.14) |
 | Features | `features/smc_features.py` | built (1.8-1.9) |
 | Features | `features/ml_features.py` | built (1.10) |
 | Features | `features/funnel.py` | built (1.12-1.13) |
-| Features | `features/events.py` | planned (1.14) |
+| Features | `features/events.py` | built (1.14) |
 | Models | `models/base.py` | planned (1.16) |
 | Models | `models/volatility.py` | built (1.10) |
 | Models | `models/path_sim.py` | planned (2.6) |

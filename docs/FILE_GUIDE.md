@@ -57,7 +57,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `features/smc_features.py` | Finds fair value gaps, order blocks, liquidity sweeps and structure breaks. Used only to confirm a setup. | Exists |
 | `features/ml_features.py` | Calculates the 60 indicators (RSI, MACD, ATR and others) the models learn from. | Exists |
 | `features/funnel.py` | Screening stages 1 to 4: liquidity, trend, relative strength and volume. Says which stage a stock failed and why. | Exists |
-| `features/events.py` | Builds the table of every past setup with its features and whether it won or lost. | Planned (1.14) |
+| `features/events.py` | Builds the table of every past setup with its features and whether it won or lost, and saves it with a fingerprint (hash). | Exists |
 
 ## `models/` — the prediction models
 
@@ -132,7 +132,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 
 | File | What it does | Status |
 | --- | --- | --- |
-| `tests/conftest.py` | Shared test helpers: fake price data, a fake Yahoo that counts its calls, a file walker for the source-scan tests, hand-built trade paths and the feature lookahead checks. | Exists |
+| `tests/conftest.py` | Shared test helpers: fake price data, a fake Yahoo that counts its calls, a file walker for the source-scan tests, hand-built trade paths, the feature lookahead checks and a fake price reader. | Exists |
 | `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Exists (grows every task) |
 | `tests/test_feature_invariance.py` | Checks that no feature uses data from after its own date, on fake data and on 20 real stocks. | Exists |
 | `tests/fixtures/` | Small fixed data files used by tests: sample NSE and BSE lists now, the hand-labelled news set later (4.1). | Exists |

@@ -165,7 +165,9 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `BREAKOUT_BARS`, `VOLUME_SURGE_RATIO` | 20 days, 1.5 x average volume | funnel stage 4 |
 | `HEAVY_SELL_BARS`, `HEAVY_SELL_DROP_PCT` | 5 days, 2% | funnel stage 4 |
 | `FUNNEL_RSI_PERIOD`, `FUNNEL_RSI_MIN`, `FUNNEL_RSI_MAX` | 14, 20, 80 (both ends pass) | funnel stage 4 |
+| `TRIGGER_TOUCH_BARS` | 3 bars | event trigger (support bounce) |
 | `EVENT_COOLOFF_DAYS` | 10 trading days per ticker | event table |
+| `REGIMES` | 2011-16, 2017-18, 2019-20, 2021-22, 2023-24, holdout (from 2025-01-01) | event table, harness reports |
 | `PURGE_DAYS` | 60 trading days | splitter |
 | `HOLDOUT_START` | 2025-01-01 | splitter |
 | `TUNING_TRIALS`, `TUNING_HOURS` | 50, 2 | bake-off |
@@ -187,7 +189,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `QC_MAX_MOVE_PCT` | 50% | quality gate check 5 |
 | `MARKET_OPEN`, `MARKET_CLOSE` | "09:15", "15:30" IST, both minutes included | calendar, monitors |
 
-Import raises `ConfigError` when a parameter is missing, has the wrong type or is out of range (`MAX_CANDIDATES` must be exactly 5, `RR_MULTIPLE` at least 3), and when eight consistency rules fail: `RISK_MIN_PCT` ≤ `RISK_MAX_PCT`; `PURGE_DAYS` ≥ `LABEL_WINDOW_DAYS`; `HOLDOUT_START` after `DATA_START`; `MARKET_OPEN` before `MARKET_CLOSE`; `RR_MULTIPLE` × `RISK_MIN_PCT` ≥ `MIN_TARGET_PCT`; `SMC_CONFLICT_SCORE` < `SMC_CONFIRM_SCORE`; `TREND_SMA_SHORT` < `TREND_SMA_LONG`; `FUNNEL_RSI_MIN` < `FUNNEL_RSI_MAX`. Percent parameters ending in `_PCT` are in percentage points. Paths (`LAKE_DIR`, `UNIVERSE_PATH`, `STATE_DB_PATH`, `EVENTS_PATH`, `REPORTS_DIR`, `REGISTRY_DIR`, `TRACKER_PATH`) also live in config. `config_hash()` is the SHA-256 of every parameter except the paths, and is printed on every report.
+Import raises `ConfigError` when a parameter is missing, has the wrong type or is out of range (`MAX_CANDIDATES` must be exactly 5, `RR_MULTIPLE` at least 3), and when nine consistency rules fail: `RISK_MIN_PCT` ≤ `RISK_MAX_PCT`; `PURGE_DAYS` ≥ `LABEL_WINDOW_DAYS`; `HOLDOUT_START` after `DATA_START`; `MARKET_OPEN` before `MARKET_CLOSE`; `RR_MULTIPLE` × `RISK_MIN_PCT` ≥ `MIN_TARGET_PCT`; `SMC_CONFLICT_SCORE` < `SMC_CONFIRM_SCORE`; `TREND_SMA_SHORT` < `TREND_SMA_LONG`; `FUNNEL_RSI_MIN` < `FUNNEL_RSI_MAX`; `REGIMES` starts at `DATA_START` and ends with the holdout at `HOLDOUT_START`. Percent parameters ending in `_PCT` are in percentage points. Paths (`LAKE_DIR`, `UNIVERSE_PATH`, `STATE_DB_PATH`, `EVENTS_PATH`, `REPORTS_DIR`, `REGISTRY_DIR`, `TRACKER_PATH`) also live in config. `config_hash()` is the SHA-256 of every parameter except the paths, and is printed on every report.
 
 ### 5.2 Trade rule
 
@@ -271,7 +273,7 @@ Features are computed per ticker per date using only data up to that date, and t
 
 | Module | Output | Point-in-time note |
 | --- | --- | --- |
-| `price_action.py` | Swing highs and lows, support/resistance zones, candlestick patterns, trend state | A swing is only known k bars after it forms. The feature is dated at confirmation, not at the swing bar. This is the most common hidden lookahead in price-action code. |
+| `price_action.py` | Swing highs and lows, support/resistance zones, candlestick patterns, trend state, the event trigger (support bounce) | A swing is only known k bars after it forms. The feature is dated at confirmation, not at the swing bar. This is the most common hidden lookahead in price-action code. |
 | `smc_features.py` | Fair value gaps, order blocks, liquidity sweeps, BOS/CHoCH, premium/discount position | Same confirmation-date rule. |
 | `ml_features.py` | 60 indicator columns (RSI, MACD, Bollinger, ADX, ATR, volume ratios and others) including a GARCH(1,1) 20-day volatility forecast | Rolling windows end at the signal date. The GARCH feature is refitted on a trailing window, never on the full series. The fit lives in `models/volatility.py` and is passed in as a function, so `features/` never imports `arch`. |
 
@@ -356,8 +358,14 @@ Stages 1-4 run identically in backtests and live scans. Stage 5 uses live-only d
 
 An event is a ticker-date that passes Stages 1-4 and shows a price-action trigger. `features/events.py` builds one row per event with its features and its label from the trade rule.
 
+- **Trigger (D26): a confirmed support bounce,** `price_action.support_bounce`, true on day t when, with the nearest known support zone below the close (`zone_features`): a low in the last `TRIGGER_TOUCH_BARS` bars (t included) is at or below the zone's top plus `ZONE_TOLERANCE_PCT`; no close in those bars is below the zone's bottom; and t closes above its open, above the day before's close and above the zone's top. The uptrend comes from Stage 2. On the day a zone becomes known the bar after its second swing low is still in the window, so a confirmed double bottom can fire. It is registered in the lookahead suite like every other feature.
+- **Regime** is the last entry of `REGIMES` starting on or before the signal date. A date before `DATA_START` raises.
+- Columns, in order: `event_id` (ticker:YYYY-MM-DD), `ticker`, `signal_date`, `regime`, the `FEATURE_COLUMNS` (the indicator vector at the signal date, GARCH included when the caller passes the fit), then from `simulate_trade`: `label` (1 only on target), `r_multiple`, `days_held`, `outcome`, `entry_date`, `exit_date`, `risk_pct`, `return_pct`. Rows are sorted by signal date, then ticker.
+- Only resolved trades (target, stop or timeout) enter the table. An event whose trade is still open at the as-of date is left out until more data resolves it; it still starts a cool-off, so the event dates do not depend on how much later data exists.
+- Quarantined tickers and tickers missing from the lake are skipped; trimmed tickers start at their `usable_from` date (D24), all through `get_ohlcv`.
+- The content hash is the SHA-256 of the column names, dtypes and every value in row order. `save_event_table` writes it and `config_hash()` into the Parquet metadata; `load_event_table` recomputes it and raises `EventTableError` on a mismatch.
+
 - After an event, the same ticker cannot produce another for 10 trading days. Consecutive-day events on one stock are near-duplicates and would inflate the sample.
-- Each row carries `event_id`, `ticker`, `signal_date`, `regime`, the feature columns, `label`, `r_multiple` and `days_held`.
 - The table is saved as Parquet with a content hash, so a bake-off result can always be tied to the exact events it used.
 
 ## 8. Backtest harness and validation protocol
@@ -568,7 +576,7 @@ Prices and research outputs are Parquet files; everything that changes at runtim
 | Store | Name | Key fields |
 | --- | --- | --- |
 | Parquet | `data/lake/<ticker>.parquet` | date, open, high, low, close, volume |
-| Parquet | `events.parquet` | event\_id, ticker, signal\_date, regime, feature columns, label, r\_multiple, days\_held |
+| Parquet | `events.parquet` | event\_id, ticker, signal\_date, regime, feature columns, label, r\_multiple, days\_held, outcome, entry\_date, exit\_date, risk\_pct, return\_pct; metadata: event\_table\_hash, config\_hash |
 | Parquet | `reports/bakeoff_results.parquet` | event\_id, model, fold, proba, label, r\_multiple |
 | File | `models/registry/champion.json` | model\_name, version, model\_path, calibration\_path, threshold, quadrant medians, trained\_through, event\_table\_hash |
 | SQLite | `system_status` | status, updated\_at, detail |

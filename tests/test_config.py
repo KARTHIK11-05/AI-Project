@@ -119,6 +119,22 @@ def test_config_validates(tmp_path, name, bad_value, match):
     _assert_config_error(tmp_path, _replace_assignment(name, bad_value), match)
 
 
+@pytest.mark.parametrize("value", [
+    "(('a', date(2011, 1, 1)), ('holdout', date(2024, 1, 1)))",     # holdout date differs
+    "(('a', date(2012, 1, 1)), ('holdout', date(2025, 1, 1)))",     # starts after DATA_START
+    "(('a', date(2011, 1, 1)), ('a', date(2012, 1, 1)), ('holdout', date(2025, 1, 1)))",
+    "(('a', date(2011, 1, 1)), ('b', date(2011, 1, 1)), ('holdout', date(2025, 1, 1)))",
+    "(('a', date(2011, 1, 1)), ('end', date(2025, 1, 1)))",          # last is not 'holdout'
+    "('a', date(2011, 1, 1))",
+])
+def test_regimes_validated(tmp_path, value):
+    """REGIMES spans several lines, so the bad value is assigned again just before
+    validation runs."""
+    source = SOURCE.replace("\nvalidate(globals())", f"\nREGIMES = {value}\nvalidate(globals())")
+    assert source != SOURCE
+    _assert_config_error(tmp_path, source, "REGIMES")
+
+
 def test_every_parameter_is_validated():
     """A new parameter cannot be added to config.py without a validation rule."""
     params = {n for n in dir(config) if n.isupper() and not n.endswith(("_DIR", "_PATH"))}

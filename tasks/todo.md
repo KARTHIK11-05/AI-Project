@@ -234,7 +234,7 @@ Relative strength against NIFTY 50, and the volume and RSI rules.
 - **Verify:** `pytest tests/test_funnel.py`.
 - **Depends on:** 1.12, 1.10. **Files:** `features/funnel.py`, `tests/test_funnel.py`, `config.py`. **Size:** M
 
-### - [ ] Task 1.14: `features/events.py` event table
+### - [x] Task 1.14: `features/events.py` event table
 One row per funnel-pass ticker-date with a price-action trigger, its features, regime and label from the trade rule.
 - **Tests first:** `test_event_requires_funnel_pass_and_trigger`; `test_cooloff_blocks_events_within_10_trading_days`; `test_label_comes_from_simulate_trade` (row values equal a direct call); `test_unresolved_events_excluded_from_labelled_table`; `test_regime_assigned_by_signal_date`; `test_content_hash_stable_and_sensitive`; `test_quarantined_tickers_excluded`.
 - **Acceptance:** columns match TRD section 14; the table is saved as Parquet with its hash; the trigger definition (confirmed support bounce in an uptrend) is exact and documented.
