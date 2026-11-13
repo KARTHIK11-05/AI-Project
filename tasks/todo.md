@@ -242,8 +242,8 @@ One row per funnel-pass ticker-date with a price-action trigger, its features, r
 - **Depends on:** 1.4, 1.11, 1.13. **Files:** `features/events.py`, `tests/test_events.py`. **Size:** M
 
 ### Checkpoint 1C
-- [ ] `pytest -m "not network"` is green.
-- [ ] A 50-ticker event table builds twice with the same hash.
+- [x] `pytest -m "not network"` is green (426 passed, 2026-11-13).
+- [x] A 50-ticker event table builds twice with the same hash (50 seeded tickers, 205 events, hash 278b1610730c04d4, 2026-11-13).
 - [ ] Event counts per year look plausible to the owner (no year empty, no year dominating).
 
 ## Sub-phase 1D: Harness and baseline
