@@ -110,6 +110,7 @@ def test_config_validates_missing(tmp_path, name):
         ("EVENT_COOLOFF_DAYS", "True", "EVENT_COOLOFF_DAYS"),
         ("MARKET_OPEN", "'9:15'", "MARKET_OPEN"),
         ("MARKET_CLOSE", "'09:00'", "MARKET_CLOSE"),
+        ("TREND_SMA_SHORT", "200", "TREND_SMA_SHORT"),
     ],
 )
 def test_config_validates(tmp_path, name, bad_value, match):

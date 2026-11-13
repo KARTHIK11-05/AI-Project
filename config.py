@@ -89,6 +89,11 @@ GARCH_WINDOW = 500              # trailing daily log returns per GARCH(1,1) fit 
 MIN_TRADED_VALUE = 10_000_000   # Rs 1 crore, 20-day average daily traded value
 MIN_VOLUME = 50_000             # shares
 MIN_PRICE = 10.0                # rupees
+LIQUIDITY_BARS = 20             # days averaged for traded value and volume
+
+# --- Funnel stage 2 (TRD 7.2) ---------------------------------------------------------
+TREND_SMA_SHORT = 50            # close > SMA(long), SMA(short) > SMA(long), trend "up"
+TREND_SMA_LONG = 200
 
 # --- Event table and validation (TRD 7.3, 8.1) ----------------------------------------
 EVENT_COOLOFF_DAYS = 10         # trading days per ticker between events
@@ -209,6 +214,9 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "MIN_TRADED_VALUE": (_num(0, lo_open=True), "a number > 0"),
     "MIN_VOLUME": (_int(1), "an int >= 1"),
     "MIN_PRICE": (_num(0, lo_open=True), "a number > 0"),
+    "LIQUIDITY_BARS": (_int(1, 250), "an int in [1, 250]"),
+    "TREND_SMA_SHORT": (_int(2), "an int >= 2"),
+    "TREND_SMA_LONG": (_int(2), "an int >= 2"),
     "EVENT_COOLOFF_DAYS": (_int(0), "an int >= 0"),
     "PURGE_DAYS": (_int(1), "an int >= 1"),
     "DATA_START": (_date, "a date"),
@@ -243,6 +251,9 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("SMC_CONFLICT_SCORE", "SMC_CONFIRM_SCORE"),
      lambda c: c["SMC_CONFLICT_SCORE"] < c["SMC_CONFIRM_SCORE"],
      "SMC_CONFLICT_SCORE must be below SMC_CONFIRM_SCORE"),
+    (("TREND_SMA_SHORT", "TREND_SMA_LONG"),
+     lambda c: c["TREND_SMA_SHORT"] < c["TREND_SMA_LONG"],
+     "TREND_SMA_SHORT must be shorter than TREND_SMA_LONG"),
     (("MARKET_OPEN", "MARKET_CLOSE"),
      lambda c: c["MARKET_OPEN"] < c["MARKET_CLOSE"],
      "MARKET_OPEN must be before MARKET_CLOSE"),

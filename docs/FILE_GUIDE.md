@@ -4,7 +4,7 @@ What each file in this repository does, in short simple words.
 
 **Status** is either **Exists** (the file is in the repository now) or **Planned** (it will be created by the task shown in `tasks/todo.md`). Any task that adds, renames or removes a file updates this guide in the same commit.
 
-Last updated: 2026-11-13 (Phase 1, sub-phase 1B).
+Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 
 ## Documents and plan
 
@@ -56,7 +56,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1B).
 | `features/price_action.py` | Finds swing highs and lows, support and resistance zones, candle patterns and the trend. Each is dated on the day it becomes known. | Exists |
 | `features/smc_features.py` | Finds fair value gaps, order blocks, liquidity sweeps and structure breaks. Used only to confirm a setup. | Exists |
 | `features/ml_features.py` | Calculates the 60 indicators (RSI, MACD, ATR and others) the models learn from. | Exists |
-| `features/funnel.py` | Screening stages 1 to 4: liquidity, trend, relative strength and volume. | Planned (1.12-1.13) |
+| `features/funnel.py` | Screening stages 1 to 4: liquidity, trend, relative strength and volume. Says which stage a stock failed and why. | Exists (stages 1-2; 3-4 in 1.13) |
 | `features/events.py` | Builds the table of every past setup with its features and whether it won or lost. | Planned (1.14) |
 
 ## `models/` — the prediction models

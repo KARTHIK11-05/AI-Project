@@ -220,7 +220,7 @@ One parametrised test that runs every public feature function through the lookah
 
 ## Sub-phase 1C: Funnel and event table
 
-### - [ ] Task 1.12: Funnel stages 1 and 2
+### - [x] Task 1.12: Funnel stages 1 and 2
 Liquidity and trend filters, computed for any historical date.
 - **Tests first:** boundary tests just above and below each threshold (`test_stage1_traded_value_boundary`, `test_stage1_volume_boundary`, `test_stage1_price_boundary`); `test_stage2_requires_close_above_sma200`; `test_stage2_requires_sma50_above_sma200`; `test_stage2_requires_hh_hl`; `test_funnel_point_in_time`.
 - **Acceptance:** each stage returns pass or fail plus the reason; thresholds come from config.

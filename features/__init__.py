@@ -37,4 +37,7 @@ NOT_FEATURES = {
 }
 
 # Modules in features/ that are not feature modules; each adds its own point-in-time tests.
-OTHER_MODULES: dict[str, str] = {}
+OTHER_MODULES: dict[str, str] = {
+    "funnel": "stage verdicts per date, built on the registered features; "
+              "tests/test_funnel.py::test_funnel_point_in_time checks them",
+}
