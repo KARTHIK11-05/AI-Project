@@ -87,3 +87,17 @@ def test_prd_salvage_and_phase4_gate_have_no_v1_assets():
     assert "Salvaged from v1**" not in PRD
     gate4 = PRD.split("### Phase 4", 1)[1].split("### Phase 5", 1)[0]
     assert "v1" not in gate4
+
+
+def test_trd_flow_diagram_names_every_module():
+    """PRD section 12, rule 4: the flow diagram is redrawn whenever a module is added."""
+    section1 = TRD.split("## 1.", 1)[1].split("## 2.", 1)[0]
+    diagram = section1.split("```text", 1)[1].split("```", 1)[0]
+    def shown(module: str) -> bool:
+        folder, _, name = module.rpartition("/")
+        if name in ("__init__.py", "__main__.py"):     # a package is drawn as its folder
+            return f"{folder}/" in diagram
+        return re.search(r"\b" + re.escape(name) + r"\b", diagram) is not None
+
+    missing = sorted(m for m in _planned_modules() if not shown(m))
+    assert missing == []

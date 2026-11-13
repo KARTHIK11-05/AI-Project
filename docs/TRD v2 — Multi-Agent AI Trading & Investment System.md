@@ -4,9 +4,36 @@ Nov 12, 2026 · @KARTHIK K PRASAD
 
 ## 1. Architecture and system flow
 
-The system is seven lanes that feed downward, with one loop back. It keeps the v1 flow and adds a Research lane that owns the model; the scanner only reads the champion that lane publishes. This TRD replaces the July 2026 TRD (v1.0) and is the companion to PRD v2.
+The system is seven lanes that feed downward, with one loop back. The diagram below is kept as text so it lives beside the code; a test fails if any module in `docs/FILE_GUIDE.md` is missing from it. It keeps the v1 flow and adds a Research lane that owns the model; the scanner only reads the champion that lane publishes. This TRD replaces the July 2026 TRD (v1.0) and is the companion to PRD v2.
 
-&#91;embedded content: system flow · 7 lanes, 28 modules, 1 retrain loop\]
+```text
+CORE, used by every lane:  config.py · trade_rule.py · state.py (SQLite) · calendar.py · tracker/
+
+1 DATA       build_universe.py ──► downloader.py ──► data/lake/ ──► db.py: get_ohlcv() with as-of guard
+             (NSE list + BSE bhavcopies)               (Parquet)       ▲   refuses quarantined tickers,
+             fundamentals.py (live only)        quality_checker.py ────┘   starts trimmed ones late (D24)
+                                                                                   │
+2 FEATURES   price_action.py ──► smc_features.py        ml_features.py (+ volatility.py)
+             funnel.py (stages 1-4) ──► events.py (event table; labels from trade_rule.py)
+                                                                                   │
+3 RESEARCH   base.py (SetupModel) · contenders: rule_baseline.py xgb.py lstm.py arima.py ets.py garch.py
+             (path_sim.py) ──► harness.py ──► bakeoff.py · tuning.py · native_metrics.py · selection.py
+             holdout.py ──► report.py ──► calibration.py ──► models/registry/champion.json
+                                                                                   │
+4 SCANNER    vetoes.py (stage 5) ──► champion score (stage 6) ──► smc_confirm.py ──► gate.py
+             ──► analogs.py ──► scanner.py: up to 5 candidates, watchlist, or Wait
+                                                                                   │
+5 DASHBOARD  app.py · pages_scan.py · pages_monitor.py · chat.py · component.py (chart)
+             reasoning.py (local LLM explanation, number check)
+                                                                                   │
+6 MONITORS   position_monitor.py · watchlist_monitor.py · maintenance.py · garbage_collector.py
+             news: news_agent.py · source_verifier.py · event_classifier.py · impact_assessor.py
+                   news_eval.py · sentiment.py ──► alerts, and the stage 5 event veto in lane 4
+             ops: system_controller.py · selftest.py
+                                                                                   │
+7 LEARNING   learning.py (log, drift, retrain) · paper_report.py
+             └── challenger ──► back to lane 3; it must beat the champion to replace it
+```
 
 Read it top to bottom: data becomes features, Research turns features into a calibrated champion, and an on-demand scan uses that champion to fill the dashboard. Monitors watch what the user took, and Learning sends a challenger back to Research, where it must beat the champion to replace it.
 

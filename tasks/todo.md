@@ -107,6 +107,19 @@ Operational task: download the whole universe from 2011, run the quality gate, r
 - **Verify:** `pytest -m "phase0 and slow"`; read the report.
 - **Depends on:** 0.8, 0.9, 0.10. **Files:** `data/lake/` (not committed), `reports/data_quality.txt`. **Size:** S (long-running)
 
+### - [x] Task 0.12: Flow diagram as text in TRD section 1
+The TRD held only a placeholder for the flow picture, so "docs match code" could not be checked. Draw the seven lanes as a text diagram and test it (owner chose option B, 2026-11-13).
+- **Tests first:** `test_trd_flow_diagram_names_every_module` (every module in `docs/FILE_GUIDE.md` appears in the diagram; a package counts by its folder).
+- **Acceptance:** placeholder replaced; removing any module from the diagram fails the test.
+- **Verify:** `pytest tests/test_docs.py`; delete one module name from the diagram and see the test fail.
+- **Depends on:** 0.11. **Files:** `docs/TRD v2 ...md`, `tests/test_docs.py`, `tasks/todo.md`. **Size:** S
+
+### - [ ] Task 0.13: Close Gate 0
+Tick the remaining Gate 0 and Checkpoint 0A items, mark Phase 0 Complete in the PRD section 7 table, and set the tracker through the CLI.
+- **Acceptance:** every Gate 0 box ticked; `python -m tracker status` shows Phase 0 Complete with `reports/data_quality.txt` and the TRD as evidence; `test_committed_tracker_file_obeys_rules` passes.
+- **Verify:** `pytest -m "not slow and not network"`; `python -m tracker status`.
+- **Depends on:** 0.12 and the owner's go-ahead. **Files:** `tasks/todo.md`, `tracker/phase_status.json`, `docs/PRD v2 ...md`. **Size:** S
+
 ### GATE 0 — Foundation
 - [x] **`test_env_clean_install`**, **`test_reload_no_network`**, **`test_config_validates`** pass.
 - [x] `pytest` (everything, including `slow` and `network`) is green.
