@@ -169,7 +169,7 @@ Prove the rule gives the same answer whether it is run once on full data or day 
 
 ## Sub-phase 1B: Features
 
-### - [ ] Task 1.5: Swings with confirmation dating
+### - [x] Task 1.5: Swings with confirmation dating
 Swing highs and lows, dated at the bar where they are confirmed.
 - **Tests first:** **`test_swing_confirmation_date`** (a swing at bar i with k confirmation bars first appears at bar i+k); `test_no_swing_in_monotonic_series`; `test_swing_truncation_invariance`.
 - **Acceptance:** output has both `swing_bar` and `confirmed_at`; nothing downstream may use `swing_bar` as an availability date.

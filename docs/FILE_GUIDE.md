@@ -4,7 +4,7 @@ What each file in this repository does, in short simple words.
 
 **Status** is either **Exists** (the file is in the repository now) or **Planned** (it will be created by the task shown in `tasks/todo.md`). Any task that adds, renames or removes a file updates this guide in the same commit.
 
-Last updated: 2026-11-13 (Phase 0, sub-phase 0B; Gate 0 waiting on the owner's quarantine review).
+Last updated: 2026-11-13 (Phase 1, sub-phase 1B).
 
 ## Documents and plan
 
@@ -52,7 +52,7 @@ Last updated: 2026-11-13 (Phase 0, sub-phase 0B; Gate 0 waiting on the owner's q
 
 | File | What it does | Status |
 | --- | --- | --- |
-| `features/price_action.py` | Finds swing highs and lows, support and resistance zones, candle patterns and the trend. | Planned (1.5-1.7) |
+| `features/price_action.py` | Finds swing highs and lows, support and resistance zones, candle patterns and the trend. Each is dated on the day it becomes known. | Exists (swings, 1.5); zones, patterns and trend planned (1.6-1.7) |
 | `features/smc_features.py` | Finds fair value gaps, order blocks, liquidity sweeps and structure breaks. Used only to confirm a setup. | Planned (1.8-1.9) |
 | `features/ml_features.py` | Calculates about 60 indicators (RSI, MACD, ATR and others) for the models. | Planned (1.10) |
 | `features/funnel.py` | Screening stages 1 to 4: liquidity, trend, relative strength and volume. | Planned (1.12-1.13) |
@@ -131,7 +131,7 @@ Last updated: 2026-11-13 (Phase 0, sub-phase 0B; Gate 0 waiting on the owner's q
 
 | File | What it does | Status |
 | --- | --- | --- |
-| `tests/conftest.py` | Shared test helpers: fake price data, a fake Yahoo that counts its calls, and a file walker for the source-scan tests. | Exists (grows in 1.1) |
+| `tests/conftest.py` | Shared test helpers: fake price data, a fake Yahoo that counts its calls, a file walker for the source-scan tests, hand-built trade paths and the feature lookahead checks. | Exists |
 | `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Planned (every task) |
 | `tests/fixtures/` | Small fixed data files used by tests: sample NSE and BSE lists now, the hand-labelled news set later (4.1). | Exists |
 | `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Exists |

@@ -67,6 +67,10 @@ def replay_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResult:
 def wilder_atr(ohlcv: pd.DataFrame, period: int | None = None) -> pd.Series: ...
 # TradeResult.outcome: target | stop | timeout | open | no_trade; .label is 1 only on target
 
+# features/price_action.py  (TRD 7.1) — list functions take asof; it filters the full result
+def find_swings(ohlcv: pd.DataFrame, asof=None, bars: int | None = None) -> pd.DataFrame: ...
+# columns kind, swing_bar, confirmed_at, price; known at confirmed_at = swing_bar + SWING_BARS bars
+
 # models/base.py  (TRD 5.3)
 class SetupModel(Protocol):
     name: str
@@ -127,7 +131,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Data | `data/db.py` | built (0.9) |
 | Data | `data/quality_checker.py` | built (0.10) |
 | Data | `data/fundamentals.py` | planned (3.5) |
-| Features | `features/price_action.py` | planned (1.5-1.7) |
+| Features | `features/price_action.py` | built (1.5); planned (1.6-1.7) |
 | Features | `features/smc_features.py` | planned (1.8-1.9) |
 | Features | `features/ml_features.py` | planned (1.10) |
 | Features | `features/funnel.py` | planned (1.12-1.13) |

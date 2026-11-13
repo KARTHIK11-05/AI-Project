@@ -145,6 +145,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `RR_MULTIPLE` | 3 | trade rule, gate |
 | `ATR_PERIOD` | 14 (Wilder smoothing) | trade rule |
 | `COST_PER_SIDE_PCT` | 0.20% including slippage | trade rule |
+| `SWING_BARS` | 3 bars each side; a swing is known 3 bars after it forms | price-action and SMC features |
 | `MIN_TRADED_VALUE` | Rs 1 crore per day, 20-day average | funnel stage 1 |
 | `MIN_VOLUME`, `MIN_PRICE` | 50,000 shares, Rs 10 | funnel stage 1 |
 | `EVENT_COOLOFF_DAYS` | 10 trading days per ticker | event table |
@@ -256,6 +257,10 @@ Features are computed per ticker per date using only data up to that date, and t
 | `price_action.py` | Swing highs and lows, support/resistance zones, candlestick patterns, trend state | A swing is only known k bars after it forms. The feature is dated at confirmation, not at the swing bar. This is the most common hidden lookahead in price-action code. |
 | `smc_features.py` | Fair value gaps, order blocks, liquidity sweeps, BOS/CHoCH, premium/discount position | Same confirmation-date rule. |
 | `ml_features.py` | About 60 indicators (RSI, MACD, Bollinger, ADX, ATR, volume ratios) plus a GARCH(1,1) 20-day volatility forecast | Rolling windows end at the signal date. The GARCH feature is refitted on a trailing window, never on the full series. |
+
+Definitions (D25). Each feature is dated at the bar where it becomes known.
+
+- **Swings** (`find_swings`). A swing high at bar i has a high above each of the `SWING_BARS` (k) bars before it and at least as high as each of the k bars after it, so a flat double top gives one swing, at its first bar; swing lows mirror this. Each row has `kind`, `swing_bar`, `confirmed_at` (bar i + k) and `price`. Nothing downstream may treat `swing_bar` as the date the swing was known.
 
 ### 7.2 Funnel stages
 

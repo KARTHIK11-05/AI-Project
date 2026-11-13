@@ -94,6 +94,59 @@ def trade_path():
     return build_trade_path
 
 
+# --- Feature lookahead checks (Tasks 1.5-1.11) -----------------------------------------
+# Two shapes of feature function exist. A "frame" function returns one row per input date;
+# its rows up to t must not change when the data after t is removed. An "asof" function
+# returns a list (swings, zones, gaps...) known at the end of the data, and takes an `asof`
+# date that filters the full-series result; run on data ending at t it must give exactly
+# what the full series gives with asof=t.
+
+def assert_frame_invariant(func, ohlcv: pd.DataFrame, dates) -> None:
+    full = func(ohlcv)
+    full = full.to_frame() if isinstance(full, pd.Series) else full
+    for t in dates:
+        part = func(ohlcv.loc[:t])
+        part = part.to_frame() if isinstance(part, pd.Series) else part
+        pd.testing.assert_frame_equal(part, full.loc[:t], check_exact=False, rtol=1e-9,
+                                      obj=f"{getattr(func, '__name__', func)} at {t.date()}")
+
+
+def assert_asof_invariant(func, ohlcv: pd.DataFrame, dates) -> None:
+    for t in dates:
+        pd.testing.assert_frame_equal(func(ohlcv.loc[:t]), func(ohlcv, asof=t),
+                                      check_exact=False, rtol=1e-9,
+                                      obj=f"{getattr(func, '__name__', func)} at {t.date()}")
+
+
+def sample_dates(ohlcv: pd.DataFrame, n: int = 8, skip: int = 30) -> list[pd.Timestamp]:
+    """n evenly spaced dates after the first `skip` rows, always including the last one."""
+    idx = np.linspace(skip, len(ohlcv) - 1, n).astype(int)
+    return [ohlcv.index[i] for i in sorted(set(idx))]
+
+
+def bars_from_closes(closes, *, spread: float = 0.2, start: str = "2024-01-01",
+                     volume: int = 100_000) -> pd.DataFrame:
+    """Bars whose open is the previous close and whose high and low sit `spread` outside
+    the body, for hand-built price-action paths."""
+    closes = np.asarray(closes, dtype=float)
+    opens = np.concatenate([[closes[0]], closes[:-1]])
+    df = pd.DataFrame({"open": opens,
+                       "high": np.maximum(opens, closes) + spread,
+                       "low": np.minimum(opens, closes) - spread,
+                       "close": closes},
+                      index=pd.bdate_range(start, periods=len(closes), name="date"))
+    df["volume"] = volume
+    return df
+
+
+def zigzag(pivots, leg: int = 5) -> np.ndarray:
+    """Closes that move in straight lines between the pivot prices, `leg` bars per leg."""
+    out = [pivots[0]]
+    for a, b in zip(pivots[:-1], pivots[1:]):
+        out.extend(np.linspace(a, b, leg + 1)[1:])
+    return np.array(out)
+
+
 class FakeYahoo:
     """Stands in for `data.downloader.yahoo_download`: same signature, no network.
 
