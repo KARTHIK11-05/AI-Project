@@ -163,9 +163,9 @@ Prove the rule gives the same answer whether it is run once on full data or day 
 - **Depends on:** 1.3. **Files:** `core/trade_rule.py`, `tests/test_trade_rule.py`. **Size:** S
 
 ### Checkpoint 1A
-- [ ] `pytest -m "not network"` is green.
-- [ ] Every numbered rule in TRD section 5.2 has at least one named test.
-- [ ] `core/trade_rule.py` reads no data itself and imports only `config` and pandas/numpy.
+- [x] `pytest -m "not network"` is green.
+- [x] Every numbered rule in TRD section 5.2 has at least one named test.
+- [x] `core/trade_rule.py` reads no data itself and imports only `config` and pandas/numpy.
 
 ## Sub-phase 1B: Features
 
