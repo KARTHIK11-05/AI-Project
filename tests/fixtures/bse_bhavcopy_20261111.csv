@@ -1,0 +1,3 @@
+TradDt,BizDt,Sgmt,Src,FinInstrmTp,FinInstrmId,ISIN,TckrSymb,SctySrs,XpryDt,FininstrmActlXpryDt,StrkPric,OptnTp,FinInstrmNm,OpnPric,HghPric,LwPric,ClsPric,LastPric,PrvsClsgPric,UndrlygPric,SttlmPric,OpnIntrst,ChngInOpnIntrst,TtlTradgVol,TtlTrfVal,TtlNbOfTxsExctd,SsnId,NewBrdLotQty,Rmks,Rsvd1,Rsvd2,Rsvd3,Rsvd4
+2026-11-11,2026-11-11,CM,BSE,STK,500325,INE002A01018,RELIANCE,A,,,,,RELIANCE INDUSTRIES LTD.,10,11,9,10,10,10,,10,,,1000,10000,10,F1,1,,,,,
+2026-11-11,2026-11-11,CM,BSE,STK,519477,INE222T01014,CIANAGRO,B,,,,,CIAN AGRO INDUSTRIES,10,11,9,10,10,10,,10,,,1000,10000,10,F1,1,,,,,

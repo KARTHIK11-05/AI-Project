@@ -164,7 +164,7 @@ Most of the plan is a chain, but these groups are independent once their inputs 
 
 None of these block Phase 0. Each names the task where it must be settled.
 
-1. **Universe size.** The documents say 5,366 companies, which was the v1 count. A fresh build will give a different number. I plan to accept whatever the build produces and update the documents (Task 0.7).
+1. **Universe size.** Settled in Task 0.7 (D23): the first build on 2026-11-13 gave 4,340 companies against v1's 5,366, and the documents now use the real figure.
 2. **GARCH feature and the import rule.** TRD section 7.1 puts the GARCH volatility feature in `features/ml_features.py`, but TRD section 5.3 forbids `arch` outside `models/`. I plan to keep the fit in `models/volatility.py` and pass it into the feature builder as a function, so `features/` never imports `arch` (Task 1.10). The TRD needs one line to say so.
 3. **Minimum hold of 5 days.** PRD section 3 states a 5-day minimum hold, but the trade rule in TRD section 5.2 lets the target be hit on day 1. I plan to follow the TRD and treat "5 days" as a description of intent, not an enforced rule (Task 1.2).
 4. **News categories.** The TRD lists seven categories and says to copy an eighth from `archive/v1`, which no longer exists. I plan to ship seven plus "other" (Task 4.1).

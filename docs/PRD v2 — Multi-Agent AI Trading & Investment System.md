@@ -42,7 +42,7 @@ These hold in every phase. "Carried" means unchanged from v1 and its decision lo
 
 | Constraint | Detail | Status |
 | --- | --- | --- |
-| Market | NSE + BSE cash equities only. Universe is 5,366 companies, one row per ISIN. | Carried (D2) |
+| Market | NSE + BSE main-board cash equities only. Universe built 2026-11-13: 4,340 companies, one row per ISIN (2,631 with an NSE listing, 1,709 BSE-only). | Revised (D2, D23) |
 | Holding period | No intraday. Minimum hold 5 days. One label window of 60 trading days. | Revised (D8) |
 | Signal priority | Price action originates every signal. SMC/ICT may only confirm or downgrade a candidate that already exists. | Carried |
 | Risk-reward | Minimum 1:3. Stop is ATR-based and clipped to 4-5% of entry; target is 3x that risk (12-15%). | Revised (D1, D11) |
@@ -293,7 +293,7 @@ The cuts remove work that one person cannot verify properly. No v1 assets are av
 | Survivorship bias: the universe is today's listings, so delisted losers are missing and backtests look better than reality. | 0-2 | Stated on every report. Liquidity filter applied point-in-time. Adding NSE bhavcopy archives is a later option. |
 | Bake-off is unfair because the favourite model gets more tuning. | 2 | Equal budget rule; selection rule fixed before results. |
 | Holdout is reused until something looks good. | 2 | Scored once; the run is logged; a second run needs a decision-log entry. |
-| Classical models are too slow across 5,366 tickers. | 2 | They are fitted only on setup events, on a capped sample with a fixed seed shared by all models. |
+| Classical models are too slow across about 4,300 tickers. | 2 | They are fitted only on setup events, on a capped sample with a fixed seed shared by all models. |
 | Yahoo data gaps, rate limits or bad BSE-only tickers. | 0 | Batched download with retry, quality gate, quarantine list. |
 | Sentiment or fundamentals leak future information. | 3-4 | Live-only use; snapshots stored with fetch time. |
 | News agent floods the user or misses a real event. | 4-5 | Verification states, rate limit, labelled-set review, alerts never instruct a trade. |
@@ -308,6 +308,7 @@ Newest first. D1-D5 are carried from v1; D6-D20 were made on 12 Nov 2026 with th
 
 | ID | Date | Decision | Reason |
 | --- | --- | --- | --- |
+| D23 | 2026-11-13 | Universe rules: equity shares only (ISIN `INE` with security type `01`); NSE series EQ, BE and BZ; SME boards on both exchanges left out; BSE names taken from the last 5 daily bhavcopies. First build: 4,340 companies, not v1's 5,366. | BSE's scrip-list API refuses scripted access, but its bhavcopy files download. The ISIN rule removes ETFs, DVR classes, rights entitlements, InvITs and bonds. NSE's main list already leaves out its SME board, so BSE's is left out too; SME stocks rarely pass the liquidity filter. |
 | D22 | 2026-11-13 | Reopening a phase also reopens every later phase that was started, and clears their evidence. | Later phases are built on the flawed one (for example, bake-off results on a reopened harness), so their evidence must be produced again. |
 | D21 | 2026-11-13 | Technical indicators are hand-coded in `features/ml_features.py`; no indicator library is used. | `ta` 0.11 no longer builds on current setuptools and pandas-ta is unmaintained. Hand-coded formulas are checked against hand-worked reference values (Task 1.10). |
 | D20 | 2026-11-12 | No v1 assets are salvaged: the universe, the price lake and the labelled news set are all rebuilt, and the repository has no v1 archive folder. | Owner's call (plan decision P2): no v1 assets are available. |

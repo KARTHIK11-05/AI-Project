@@ -130,6 +130,9 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `DRIFT_MIN_TRADES` | 30 | learning |
 | `DATA_START` | 2011-01-01 | downloader, splitter |
 | `SEED` | 42 | every seeded draw (bootstrap, samples, model fits) |
+| `NSE_EQUITY_SERIES` | EQ, BE, BZ | universe |
+| `BSE_EXCLUDED_GROUPS` | M, MT, MS (SME board) | universe |
+| `BSE_BHAVCOPY_DAYS` | 5 | universe |
 | `MARKET_OPEN`, `MARKET_CLOSE` | "09:15", "15:30" IST, both minutes included | calendar, monitors |
 
 Import raises `ConfigError` when a parameter is missing, has the wrong type or is out of range (`MAX_CANDIDATES` must be exactly 5, `RR_MULTIPLE` at least 3), and when five consistency rules fail: `RISK_MIN_PCT` ≤ `RISK_MAX_PCT`; `PURGE_DAYS` ≥ `LABEL_WINDOW_DAYS`; `HOLDOUT_START` after `DATA_START`; `MARKET_OPEN` before `MARKET_CLOSE`; `RR_MULTIPLE` × `RISK_MIN_PCT` ≥ `MIN_TARGET_PCT`. Percent parameters ending in `_PCT` are in percentage points. Paths (`LAKE_DIR`, `UNIVERSE_PATH`, `STATE_DB_PATH`, `EVENTS_PATH`, `REPORTS_DIR`, `REGISTRY_DIR`, `TRACKER_PATH`) also live in config. `config_hash()` is the SHA-256 of every parameter except the paths, and is printed on every report.
@@ -187,7 +190,7 @@ class SetupModel(Protocol):
 
 All price data is daily OHLCV from Yahoo Finance, stored once in a Parquet lake and read through a single guarded function.
 
-- **Universe.** `build_universe.py` merges the NSE equity list with the BSE active list into `universe.csv`: 5,366 companies, one row per ISIN, `.NS` where listed on NSE and `.BO` for BSE-only names.
+- **Universe.** `build_universe.py` merges NSE's `EQUITY_L.csv` with the union of the last `BSE_BHAVCOPY_DAYS` (5) BSE daily bhavcopies into `universe.csv`, one row per ISIN: `SYMBOL.NS` where listed on NSE and `SYMBOL.BO` (the BSE symbol, not the scrip code, which Yahoo does not resolve) for BSE-only names. Only equity shares are kept: ISIN starting `INE` with security type `01`, NSE series in `NSE_EQUITY_SERIES` (EQ, BE, BZ), BSE stock instruments outside the SME groups in `BSE_EXCLUDED_GROUPS` (D23). Columns: isin, ticker, exchange, listed\_on, nse\_symbol, bse\_symbol, bse\_code, name, as\_of. First build, 2026-11-13: 4,340 companies.
 - **Download.** `downloader.py` fetches in batches of 200 with `auto_adjust=True`, retries a failed ticker on the other exchange suffix, and writes one Parquet file per ticker. NIFTY 50 (`^NSEI`) is downloaded as the benchmark.
 - **Read path.** `get_ohlcv(ticker, start, end, asof)` is the only way to read prices. It raises if `end` is later than `asof`. In the harness `asof` is the simulated date; in live code it is today.
 - **Quality gate.** Five checks per ticker: date range and row count, nulls, gaps longer than 7 days, OHLC sanity (high below low and similar), and daily moves above 50%. Failing tickers go to a quarantine table with the reason and are excluded from the event table until cleared.
