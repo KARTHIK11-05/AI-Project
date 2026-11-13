@@ -28,6 +28,13 @@ BENCHMARK_TICKER = "^NSEI"     # NIFTY 50, downloaded with every sync
 DOWNLOAD_BATCH_SIZE = 200       # tickers per Yahoo request
 DOWNLOAD_PAUSE_SECONDS = 2.0    # pause between batches, to stay under Yahoo's rate limit
 
+# --- Quality gate (TRD 6) ------------------------------------------------------------
+QC_MIN_ROWS = 250               # check 1: at least about a year of daily rows
+QC_STALE_DAYS = 10              # check 1: last row at most this many days before the run
+QC_MAX_GAP_DAYS = 7             # check 3: calendar days allowed between consecutive rows
+QC_OHLC_TOLERANCE_PCT = 0.5     # check 4: rounding allowed outside the high-low range
+QC_MAX_MOVE_PCT = 50.0          # check 5: largest believable close-to-close move
+
 # --- Trade rule (TRD 5.2) -------------------------------------------------------------
 LABEL_WINDOW_DAYS = 60          # trading days until timeout
 RISK_MIN_PCT = 4.0              # ATR(14)/entry is clipped to [RISK_MIN_PCT, RISK_MAX_PCT]
@@ -125,6 +132,11 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "BENCHMARK_TICKER": (_str, "a non-empty string"),
     "DOWNLOAD_BATCH_SIZE": (_int(1, 1000), "an int in [1, 1000]"),
     "DOWNLOAD_PAUSE_SECONDS": (_num(0), "a number >= 0"),
+    "QC_MIN_ROWS": (_int(1), "an int >= 1"),
+    "QC_STALE_DAYS": (_int(1), "an int >= 1"),
+    "QC_MAX_GAP_DAYS": (_int(1), "an int >= 1"),
+    "QC_OHLC_TOLERANCE_PCT": (_num(0, 5), "a number in [0, 5]"),
+    "QC_MAX_MOVE_PCT": (_num(0, lo_open=True), "a number > 0"),
     "LABEL_WINDOW_DAYS": (_int(1), "an int >= 1"),
     "RISK_MIN_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
     "RISK_MAX_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
