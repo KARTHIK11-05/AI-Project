@@ -69,6 +69,31 @@ def make_ohlcv():
     return synthetic_ohlcv
 
 
+def build_trade_path(after: list[tuple[float, float, float, float]], *, atr_pct: float = 4.5,
+                     warmup: int = 20, price: float = 100.0,
+                     start: str = "2024-01-01") -> tuple[pd.DataFrame, pd.Timestamp]:
+    """A hand-built path for trade-rule tests (Task 1.1).
+
+    `warmup` flat bars plus the signal bar, each with a true range of exactly `atr_pct`% of
+    `price` (so ATR = atr_pct at the signal), followed by `after` bars given as
+    (open, high, low, close). Returns the frame and the signal date.
+    """
+    half = price * atr_pct / 200
+    rows = [(price, price + half, price - half, price)] * (warmup + 1) + list(after)
+    index = pd.bdate_range(start, periods=len(rows), name="date")
+    df = pd.DataFrame(rows, columns=["open", "high", "low", "close"], index=index)
+    df["volume"] = 100_000
+    return df, index[warmup]
+
+
+QUIET = (100.0, 100.5, 99.5, 100.0)      # a bar that touches neither stop nor target
+
+
+@pytest.fixture
+def trade_path():
+    return build_trade_path
+
+
 class FakeYahoo:
     """Stands in for `data.downloader.yahoo_download`: same signature, no network.
 

@@ -143,6 +143,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `LABEL_WINDOW_DAYS` | 60 trading days | trade rule, purge, analogs |
 | `RISK_MIN_PCT`, `RISK_MAX_PCT` | 4%, 5% | trade rule |
 | `RR_MULTIPLE` | 3 | trade rule, gate |
+| `ATR_PERIOD` | 14 (Wilder smoothing) | trade rule |
 | `COST_PER_SIDE_PCT` | 0.20% including slippage | trade rule |
 | `MIN_TRADED_VALUE` | Rs 1 crore per day, 20-day average | funnel stage 1 |
 | `MIN_VOLUME`, `MIN_PRICE` | 50,000 shares, Rs 10 | funnel stage 1 |
@@ -187,6 +188,11 @@ Import raises `ConfigError` when a parameter is missing, has the wrong type or i
 def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResult:
     """Returns entry, stop, target, exit_date, exit_price, outcome, r_multiple, days_held."""
 ```
+
+- **ATR** is Wilder's: true range is max(high - low, |high - previous close|, |low - previous close|); the first ATR is the mean of the first 14 true ranges, then ATR = (previous x 13 + TR) / 14. It is hand-coded in `core/trade_rule.wilder_atr` (D21) and reused by the features.
+- **`TradeResult`** holds signal\_date, outcome, entry\_date, entry, risk\_pct, stop, target, exit\_date, exit\_price, return\_pct, r\_multiple, days\_held, and `label` (1 only on target).
+- **Outcomes:** target, stop, timeout, `open` (the data ends before the trade resolves, including a signal whose next-day open is not known yet), and `no_trade` (fewer than 14 bars of history at the signal, so ATR does not exist).
+- `entry` is the raw open of t+1; the cost of both sides is applied to the return (section 5.2, rule 2, and Task 1.3).
 
 ### 5.3 Model interface
 

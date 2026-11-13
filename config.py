@@ -41,6 +41,7 @@ RISK_MIN_PCT = 4.0              # ATR(14)/entry is clipped to [RISK_MIN_PCT, RIS
 RISK_MAX_PCT = 5.0
 RR_MULTIPLE = 3                 # target = entry x (1 + RR_MULTIPLE x risk)
 COST_PER_SIDE_PCT = 0.20        # brokerage, taxes and slippage, per side (D19)
+ATR_PERIOD = 14                 # Wilder ATR used for risk = ATR / entry
 
 # --- Funnel stage 1 (TRD 7.2) ---------------------------------------------------------
 MIN_TRADED_VALUE = 10_000_000   # Rs 1 crore, 20-day average daily traded value
@@ -138,6 +139,7 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "QC_OHLC_TOLERANCE_PCT": (_num(0, 5), "a number in [0, 5]"),
     "QC_MAX_MOVE_PCT": (_num(0, lo_open=True), "a number > 0"),
     "LABEL_WINDOW_DAYS": (_int(1), "an int >= 1"),
+    "ATR_PERIOD": (_int(2, 100), "an int in [2, 100]"),
     "RISK_MIN_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
     "RISK_MAX_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
     "RR_MULTIPLE": (_num(3), "a number >= 3 (PRD: minimum risk-reward 1:3)"),

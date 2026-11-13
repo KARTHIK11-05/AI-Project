@@ -115,7 +115,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Config | `config.py` | built (0.2) |
 | Core | `core/calendar.py` | built (0.4) |
 | Core | `core/state.py` | built (0.5) |
-| Core | `core/trade_rule.py` | planned (1.1-1.4) |
+| Core | `core/trade_rule.py` | in progress (1.1 built; 1.2-1.4 planned) |
 | Tracker | `tracker/__init__.py` | built (0.6) |
 | Tracker | `tracker/__main__.py` | built (0.6) |
 | Data | `data/build_universe.py` | built (0.7) |

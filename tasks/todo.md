@@ -136,7 +136,7 @@ Tick the remaining Gate 0 and Checkpoint 0A items, mark Phase 0 Complete in the 
 
 ### - [ ] Task 1.1: Trade-rule fixtures and entry, stop, target
 `TradeResult`, plus entry at the next open, risk as ATR(14)/entry clipped to 4-5%, stop and target.
-- **Tests first:** `test_entry_is_next_day_open`; `test_risk_clipped_low` (ATR 2% gives 4%); `test_risk_clipped_high` (ATR 9% gives 5%); `test_risk_unclipped_inside_band`; `test_target_is_three_times_risk`; `test_no_next_day_returns_no_trade`.
+- **Tests first:** `test_entry_is_next_day_open`; `test_risk_clipped_low` (ATR 2% gives 4%); `test_risk_clipped_high` (ATR 9% gives 5%); `test_risk_unclipped_inside_band`; `test_target_is_three_times_risk`; `test_no_next_day_is_open_and_not_entered` (renamed from `test_no_next_day_returns_no_trade`: with no next-day bar the trade is pending, outcome `open`, which Task 1.4's replay needs; `no_trade` means too little history for ATR).
 - **Acceptance:** hand-built price paths for every case in TRD section 5.2 are added to `tests/conftest.py` for reuse by later tasks.
 - **Verify:** `pytest tests/test_trade_rule.py`.
 - **Depends on:** Gate 0. **Files:** `core/trade_rule.py`, `tests/test_trade_rule.py`, `tests/conftest.py`. **Size:** S
