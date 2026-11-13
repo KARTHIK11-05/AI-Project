@@ -23,42 +23,42 @@ Sizes: S = 1-2 files, M = 3-5 files. Test names in **bold** are the gate tests n
 
 ## Sub-phase 0A: Skeleton and contracts
 
-### - [ ] Task 0.1: Repository skeleton and pinned environment
+### - [x] Task 0.1: Repository skeleton and pinned environment
 Create the folder layout from TRD section 4 (without `archive/v1/` and `capital_allocator.py`), a Python 3.11 virtual environment, `requirements.txt` with exact versions, and the pytest configuration with the markers from the plan.
 - **Tests first:** `test_markers_registered` (pytest runs with `--strict-markers`); **`test_env_clean_install`** (`slow`: builds a fresh venv from `requirements.txt` and imports every pinned package).
 - **Acceptance:** every pinned library in TRD section 3 installs on Python 3.11 on this machine; `pytest` collects with zero errors; `tests/conftest.py` holds the seeded synthetic OHLCV generator.
 - **Verify:** `pytest -m "not network"`; `pip check` reports no conflicts.
 - **Depends on:** none. **Files:** `requirements.txt`, `pyproject.toml`, `tests/conftest.py`, `.gitignore`, package `__init__.py` files. **Size:** M
 
-### - [ ] Task 0.2: `config.py` with import-time validation
+### - [x] Task 0.2: `config.py` with import-time validation
 Every parameter from TRD section 5.1 at its final default, plus seeds and paths. Validation runs on import.
 - **Tests first:** **`test_config_validates`** (a missing parameter raises on import; an out-of-range one raises, for example `RISK_MIN_PCT > RISK_MAX_PCT`, `RR_MULTIPLE < 3`, `MAX_CANDIDATES != 5`); `test_config_hash_stable` (same values give the same hash, a changed value changes it).
 - **Acceptance:** all TRD 5.1 parameters present with `VETO_DE = 200`, `HOLDOUT_START = 2025-01-01`, `COST_PER_SIDE_PCT = 0.20`; no allocator parameters; `config_hash()` exists for reports.
 - **Verify:** `pytest tests/test_config.py`.
 - **Depends on:** 0.1. **Files:** `config.py`, `tests/test_config.py`. **Size:** S
 
-### - [ ] Task 0.3: `CLAUDE.md` and document reconciliation
+### - [x] Task 0.3: `CLAUDE.md` and document reconciliation
 Write the constitution (TRD section 5.5) and bring the PRD and TRD in line with decisions P1-P4 in the plan.
 - **Tests first:** `test_claude_md_lists_modules` (every module in the repo layout appears in `CLAUDE.md`; every non-reversible rule from TRD 5.5 is present).
 - **Acceptance:** PRD decision log gains D19 (TRD defaults final) and D20 (no v1 salvage, full rebuild); the PRD open-decisions list is closed except the two mentor confirmations; PRD section 9 "Salvaged from v1" and the Phase 4 gate wording no longer refer to v1 assets; TRD "(confirm)" markers and `archive/v1/` are removed.
 - **Verify:** `pytest tests/test_docs.py`; owner reads the diff of both documents.
 - **Depends on:** 0.2. **Files:** `CLAUDE.md`, `docs/PRD v2 ...md`, `docs/TRD v2 ...md`, `tests/test_docs.py`. **Size:** M
 
-### - [ ] Task 0.4: `core/calendar.py`
+### - [x] Task 0.4: `core/calendar.py`
 NSE trading-day arithmetic and market hours (09:15-15:30 IST).
 - **Tests first:** `test_add_trading_days_skips_weekends_and_holidays`; `test_is_market_open_boundaries` (09:14 closed, 09:15 open, 15:30 open, 15:31 closed, Saturday closed); `test_trading_days_between`.
 - **Acceptance:** trading days come from a supplied date index (the NIFTY series once the lake exists) plus a holiday list for future dates; all times are timezone-aware IST.
 - **Verify:** `pytest tests/test_calendar.py`.
 - **Depends on:** 0.2. **Files:** `core/calendar.py`, `tests/test_calendar.py`. **Size:** S
 
-### - [ ] Task 0.5: `core/state.py` SQLite store
+### - [x] Task 0.5: `core/state.py` SQLite store
 One database in WAL mode with every table in TRD section 14 (no `size` column on `positions`) and one writer function per table.
 - **Tests first:** `test_schema_matches_trd` (tables and columns); `test_wal_mode_enabled`; `test_concurrent_writers_no_corruption` (four threads, 500 writes each, all rows present); `test_system_status_values` (only RUNNING, SHUTDOWN, DOWNLOADING, MAINTENANCE accepted); `test_single_writer_per_table` (source scan: no SQL write statement outside `core/state.py`).
 - **Acceptance:** readers never block on a writer; a write of an invalid status raises; the database path comes from config.
 - **Verify:** `pytest tests/test_state.py`.
 - **Depends on:** 0.2. **Files:** `core/state.py`, `tests/test_state.py`. **Size:** M
 
-### - [ ] Task 0.6: Phase tracker
+### - [x] Task 0.6: Phase tracker
 `tracker/phase_status.json` written only by code, with the status rules from PRD section 7.
 - **Tests first:** `test_tracker_initial_state` (six phases, all "Not started"); `test_cannot_complete_without_evidence`; `test_cannot_start_phase_before_previous_complete`; `test_reopen_blocks_later_phases`.
 - **Acceptance:** a small CLI (`python -m tracker`) sets status and attaches evidence paths; hand-edits that break the rules are detected by a test.
@@ -66,8 +66,8 @@ One database in WAL mode with every table in TRD section 14 (no `size` column on
 - **Depends on:** 0.2. **Files:** `tracker/__init__.py`, `tracker/__main__.py`, `tracker/phase_status.json`, `tests/test_tracker.py`. **Size:** S
 
 ### Checkpoint 0A
-- [ ] `pytest -m "not network"` is green, including `test_env_clean_install`.
-- [ ] Importing `config` with one parameter removed fails loudly (shown by the test, not by hand).
+- [x] `pytest -m "not network"` is green, including `test_env_clean_install`.
+- [x] Importing `config` with one parameter removed fails loudly (shown by the test, not by hand).
 - [ ] Owner has read the reconciled PRD and TRD.
 
 ## Sub-phase 0B: Data lake
