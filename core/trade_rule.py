@@ -7,6 +7,17 @@ The label generator, the backtest harness and the live position monitor all call
 2. Entry is the open of day t+1.
 3. Risk is ATR(`ATR_PERIOD`) at t divided by entry, clipped to [RISK_MIN_PCT, RISK_MAX_PCT].
    Stop = entry x (1 - risk); target = entry x (1 + RR_MULTIPLE x risk).
+4. Target: hit when a day's high reaches it; exit at the target, or at the open if the day
+   opens above it. The entry day counts.
+5. Stop: hit when a day's close is at or below it; exit at the next day's open, so a gap can
+   lose more than 1R.
+6. Same day: the target is checked before the stop.
+7. Timeout: still held after `LABEL_WINDOW_DAYS` trading days (the entry day is day 1);
+   exit at the next day's open.
+8. Label: 1 only when the target is hit first.
+
+When the data ends before an exit can be priced, the outcome is "open"; a later call with
+more data continues from there, which is what lets the monitor replay it day by day.
 """
 from __future__ import annotations
 
@@ -83,5 +94,28 @@ def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResul
     risk_pct = float(np.clip(atr / entry * 100, config.RISK_MIN_PCT, config.RISK_MAX_PCT))
     stop = entry * (1 - risk_pct / 100)
     target = entry * (1 + config.RR_MULTIPLE * risk_pct / 100)
-    return TradeResult(signal_date, OPEN, entry_date=entry_date, entry=entry,
-                       risk_pct=risk_pct, stop=stop, target=target)
+    base = dict(entry_date=entry_date, entry=entry, risk_pct=risk_pct, stop=stop, target=target)
+
+    opens = ohlcv["open"].to_numpy(dtype=float)
+    highs = ohlcv["high"].to_numpy(dtype=float)
+    closes = ohlcv["close"].to_numpy(dtype=float)
+    n = len(ohlcv)
+    last_day = t + config.LABEL_WINDOW_DAYS              # bar index of trading day 60
+
+    def exit_at(k: int, price: float, outcome: str) -> TradeResult:
+        return TradeResult(signal_date, outcome, exit_date=ohlcv.index[k], exit_price=price,
+                           days_held=k - (t + 1), **base)
+
+    for k in range(t + 1, min(last_day, n - 1) + 1):
+        # 4 and 6: the target is checked first, because a day's high comes before its close.
+        if highs[k] >= target:
+            return exit_at(k, max(opens[k], target), "target")
+        # 5: a close at or below the stop exits at the next open, whatever that open is.
+        if closes[k] <= stop:
+            if k + 1 >= n:
+                return TradeResult(signal_date, OPEN, **base)
+            return exit_at(k + 1, opens[k + 1], "stop")
+    # 7: still held after trading day 60: exit at the next open.
+    if last_day + 1 < n:
+        return exit_at(last_day + 1, opens[last_day + 1], "timeout")
+    return TradeResult(signal_date, OPEN, **base)

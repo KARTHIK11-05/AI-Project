@@ -193,6 +193,8 @@ def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResul
 - **`TradeResult`** holds signal\_date, outcome, entry\_date, entry, risk\_pct, stop, target, exit\_date, exit\_price, return\_pct, r\_multiple, days\_held, and `label` (1 only on target).
 - **Outcomes:** target, stop, timeout, `open` (the data ends before the trade resolves, including a signal whose next-day open is not known yet), and `no_trade` (fewer than 14 bars of history at the signal, so ATR does not exist).
 - `entry` is the raw open of t+1; the cost of both sides is applied to the return (section 5.2, rule 2, and Task 1.3).
+- **Counting days:** the entry day is trading day 1, and it can hit the target. Timeout means no exit by the close of day 60; the exit is the open of day 61.
+- **Waiting for a price:** a stop triggered on the last available close, or a timeout reached on the last available bar, stays `open` until the next open exists. This is what the live monitor sees, and it keeps a day-by-day replay identical to one run on the full series.
 
 ### 5.3 Model interface
 
