@@ -13,7 +13,7 @@
     {
       "phase": 1,
       "name": "Features, trade rule, funnel and harness",
-      "status": "Not started",
+      "status": "In progress",
       "evidence": [],
       "verified": null
     },
@@ -64,6 +64,12 @@
       "phase": 0,
       "action": "complete",
       "detail": "docs/TRD v2 \u2014 Multi-Agent AI Trading & Investment System.md"
+    },
+    {
+      "date": "2026-11-13",
+      "phase": 1,
+      "action": "start",
+      "detail": ""
     }
   ]
 }
