@@ -54,7 +54,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1B).
 | --- | --- | --- |
 | `features/price_action.py` | Finds swing highs and lows, support and resistance zones, candle patterns and the trend. Each is dated on the day it becomes known. | Exists |
 | `features/smc_features.py` | Finds fair value gaps, order blocks, liquidity sweeps and structure breaks. Used only to confirm a setup. | Exists |
-| `features/ml_features.py` | Calculates about 60 indicators (RSI, MACD, ATR and others) for the models. | Planned (1.10) |
+| `features/ml_features.py` | Calculates the 60 indicators (RSI, MACD, ATR and others) the models learn from. | Exists |
 | `features/funnel.py` | Screening stages 1 to 4: liquidity, trend, relative strength and volume. | Planned (1.12-1.13) |
 | `features/events.py` | Builds the table of every past setup with its features and whether it won or lost. | Planned (1.14) |
 
@@ -63,7 +63,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1B).
 | File | What it does | Status |
 | --- | --- | --- |
 | `models/base.py` | The shape every model must have, so any model can be swapped in. | Planned (1.16) |
-| `models/volatility.py` | Fits the GARCH volatility forecast used as a feature. | Planned (1.10) |
+| `models/volatility.py` | Fits the GARCH volatility forecast used as a feature. | Exists |
 | `models/path_sim.py` | Simulates future price paths to estimate the chance of hitting the target before the stop. | Planned (2.6) |
 | `models/contenders/rule_baseline.py` | The simple rule-based model that sets the floor every other model must beat. | Planned (1.20) |
 | `models/contenders/xgb.py` | The XGBoost model. | Planned (2.5) |

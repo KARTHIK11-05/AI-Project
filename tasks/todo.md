@@ -200,7 +200,7 @@ Zones built from confirmed swings only.
 - **Verify:** `pytest tests/test_smc_features.py`.
 - **Depends on:** 1.8. **Files:** `features/smc_features.py`, `tests/test_smc_features.py`. **Size:** S
 
-### - [ ] Task 1.10: Indicator vector and GARCH volatility feature
+### - [x] Task 1.10: Indicator vector and GARCH volatility feature
 About 60 indicators, plus a 20-day GARCH(1,1) volatility forecast supplied by `models/volatility.py` and passed in as a function.
 - **Tests first:** `test_rsi_matches_reference_values`, `test_atr_matches_reference_values`, `test_macd_matches_reference_values` (hand-checked numbers); `test_feature_columns_fixed_and_ordered`; `test_garch_feature_uses_trailing_window_only`; `test_features_package_does_not_import_arch`; `test_indicator_truncation_invariance`.
 - **Acceptance:** the feature column list is frozen in `config.py`; warm-up rows are NaN, never forward-filled from the future.

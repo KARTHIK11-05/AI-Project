@@ -83,6 +83,12 @@ def structure_breaks(ohlcv: pd.DataFrame, asof=None) -> pd.DataFrame: ...  # kin
 def premium_discount(ohlcv: pd.DataFrame) -> pd.Series: ...                # 0 at swing low, 1 at swing high
 def smc_status(ticker: str, date, *, ohlcv=None, reader=None) -> str: ... # confirm | neutral | conflict, for an existing event
 
+# features/ml_features.py  (TRD 7.1) — columns are config.FEATURE_COLUMNS, in order
+def indicator_vector(ohlcv: pd.DataFrame, vol_forecast=None, garch_dates=None) -> pd.DataFrame: ...
+
+# models/volatility.py — passed into indicator_vector as vol_forecast; features/ never imports arch
+def garch_vol_forecast(log_returns: pd.Series, horizon: int) -> float: ...   # % over horizon days
+
 # models/base.py  (TRD 5.3)
 class SetupModel(Protocol):
     name: str
@@ -145,11 +151,11 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Data | `data/fundamentals.py` | planned (3.5) |
 | Features | `features/price_action.py` | built (1.5-1.7) |
 | Features | `features/smc_features.py` | built (1.8-1.9) |
-| Features | `features/ml_features.py` | planned (1.10) |
+| Features | `features/ml_features.py` | built (1.10) |
 | Features | `features/funnel.py` | planned (1.12-1.13) |
 | Features | `features/events.py` | planned (1.14) |
 | Models | `models/base.py` | planned (1.16) |
-| Models | `models/volatility.py` | planned (1.10) |
+| Models | `models/volatility.py` | built (1.10) |
 | Models | `models/path_sim.py` | planned (2.6) |
 | Models | `models/calibration.py` | planned (3.1) |
 | Models | `models/contenders/rule_baseline.py` | planned (1.20) |

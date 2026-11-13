@@ -153,6 +153,8 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `OB_IMPULSE_ATR`, `OB_LOOKBACK_BARS` | 1.5 x ATR(14), 5 bars | order blocks |
 | `SMC_RECENT_BARS`, `SMC_EQUILIBRIUM` | 10 bars, 0.5 | `smc_status` |
 | `SMC_CONFIRM_SCORE`, `SMC_CONFLICT_SCORE` | +2, -1 | `smc_status` |
+| `FEATURE_COLUMNS` | the 60 indicator columns below, in order | model feature vector |
+| `GARCH_WINDOW` | 500 daily log returns | GARCH feature and contender |
 | `MIN_TRADED_VALUE` | Rs 1 crore per day, 20-day average | funnel stage 1 |
 | `MIN_VOLUME`, `MIN_PRICE` | 50,000 shares, Rs 10 | funnel stage 1 |
 | `EVENT_COOLOFF_DAYS` | 10 trading days per ticker | event table |
@@ -263,7 +265,7 @@ Features are computed per ticker per date using only data up to that date, and t
 | --- | --- | --- |
 | `price_action.py` | Swing highs and lows, support/resistance zones, candlestick patterns, trend state | A swing is only known k bars after it forms. The feature is dated at confirmation, not at the swing bar. This is the most common hidden lookahead in price-action code. |
 | `smc_features.py` | Fair value gaps, order blocks, liquidity sweeps, BOS/CHoCH, premium/discount position | Same confirmation-date rule. |
-| `ml_features.py` | About 60 indicators (RSI, MACD, Bollinger, ADX, ATR, volume ratios) plus a GARCH(1,1) 20-day volatility forecast | Rolling windows end at the signal date. The GARCH feature is refitted on a trailing window, never on the full series. |
+| `ml_features.py` | 60 indicator columns (RSI, MACD, Bollinger, ADX, ATR, volume ratios and others) including a GARCH(1,1) 20-day volatility forecast | Rolling windows end at the signal date. The GARCH feature is refitted on a trailing window, never on the full series. The fit lives in `models/volatility.py` and is passed in as a function, so `features/` never imports `arch`. |
 
 Definitions (D25). Each feature is dated at the bar where it becomes known.
 
@@ -278,6 +280,37 @@ Definitions (D25). Each feature is dated at the bar where it becomes known.
 - **Structure breaks** (`structure_breaks`). An up break is a close above the latest swing high confirmed before that bar, a down break a close below the latest confirmed swing low; each swing is broken once. A break in the direction of the previous break (or the first break) is a BOS; the first break against it is a CHoCH.
 - **Premium/discount** (`premium_discount`): per date, the close's position from the latest confirmed swing low (0) to the latest confirmed swing high (1); below `SMC_EQUILIBRIUM` is discount.
 - **`smc_status(ticker, date)`** rates an event that already exists as confirm, neutral or conflict; nothing in `smc_features.py` produces events. It reads prices through `get_ohlcv` with asof = date. The score adds one point for each bullish item and takes one for each bearish one: the direction of the latest structure break; a sweep in the last `SMC_RECENT_BARS` bars; discount or premium; the close inside an unfilled gap or unbroken order block. A score of `SMC_CONFIRM_SCORE` or more confirms, `SMC_CONFLICT_SCORE` or less conflicts. Section 10 decides from backtest evidence whether the status moves the score at all.
+- **Indicator vector** (`indicator_vector`). The model feature columns are exactly `FEATURE_COLUMNS`, in order. Price action and SMC are not model inputs: they define the trigger (Task 1.14), the rule baseline and the confirmation step. Each name carries its own periods, and warm-up rows are NaN, never filled. A division by zero gives NaN. In the list below, c, o, h, l and v are close, open, high, low and volume; SMA and EMA are simple and exponential averages (EMA alpha 2/(n+1), started at the first value); Wilder means the ATR-style smoothing seeded with a plain mean; HH(n) and LL(n) are the highest high and lowest low of the last n bars including today.
+
+| Column | Definition |
+| --- | --- |
+| `ret_n` | (c / c n bars ago - 1) x 100 |
+| `close_sma_n`, `close_ema_n` | (c / SMA(n) or EMA(n) - 1) x 100 |
+| `sma_ratio_a_b` | (SMA(a) / SMA(b) - 1) x 100 |
+| `sma_slope_n_m` | (SMA(n) / SMA(n) m bars ago - 1) x 100 |
+| `rsi_n` | 100 - 100 / (1 + Wilder(gains) / Wilder(losses)); 100 when there are no losses |
+| `macd_line_f_s`, `macd_signal_f_s_g`, `macd_hist_f_s_g` | EMA(f) - EMA(s); its EMA(g); their difference; each in % of c |
+| `bb_pctb_n_k`, `bb_width_n_k` | position of c in SMA(n) ± k x SD(n), population SD; band width in % of SMA(n) |
+| `atr_pct_n` | `wilder_atr(n)` / c x 100 |
+| `adx_n`, `plus_di_n`, `minus_di_n` | Wilder's directional movement: DI = 100 x Wilder(DM) / Wilder(TR); ADX = Wilder(DX) |
+| `stoch_k_n`, `stoch_d_n_m` | 100 x (c - LL(n)) / (HH(n) - LL(n)); its SMA(m) |
+| `willr_n` | -100 x (HH(n) - c) / (HH(n) - LL(n)) |
+| `mfi_n` | money flow index on typical price (h + l + c) / 3 over n bars |
+| `cmf_n` | sum of ((c - l) - (h - c)) / (h - l) x v over n bars, divided by the sum of v |
+| `obv_ratio_n` | sum of sign(c change) x v over n bars, divided by the sum of v (-1 to 1) |
+| `volume_ratio_n`, `volume_trend_a_b` | v / SMA(v, n); SMA(v, a) / SMA(v, b) |
+| `log_traded_value_n` | log10 of the n-day average of c x v |
+| `realized_vol_n` | standard deviation of daily log returns over n bars, x 100 |
+| `range_pos_n` | (c - LL(n)) / (HH(n) - LL(n)) |
+| `dist_high_n`, `dist_low_n` | (c / HH(n) - 1) x 100; (c / LL(n) - 1) x 100 |
+| `body_pct`, `upper_wick_pct`, `lower_wick_pct` | signed body, upper wick and lower wick as % of h - l |
+| `gap_pct` | (o / previous c - 1) x 100 |
+| `breakout_n` | 1 when c is above the highest high of the n bars before today, else 0 |
+| `up_days_n` | share of the last n closes that were above the close before |
+| `aroon_up_n`, `aroon_down_n` | 100 x (n - bars since HH or LL of the last n + 1 bars) / n |
+| `zscore_n` | (c - SMA(n)) / population SD(n) |
+| `er_n` | efficiency ratio: abs(c - c n bars ago) / sum of abs daily changes over n bars |
+| `garch_vol_h` | `models.volatility.garch_vol_forecast`: GARCH(1,1), constant mean, normal errors, fitted on the `GARCH_WINDOW` log returns ending at the date; square root of the summed h-day variance forecast, in %. Computed only for the dates asked for (event dates), because each value is a model fit. |
 
 ### 7.2 Funnel stages
 

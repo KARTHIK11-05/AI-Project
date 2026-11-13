@@ -62,6 +62,29 @@ SMC_EQUILIBRIUM = 0.5           # below this share of the swing range is discoun
 SMC_CONFIRM_SCORE = 2           # smc_status: score at or above this confirms
 SMC_CONFLICT_SCORE = -1         # smc_status: score at or below this conflicts
 
+# --- Indicator vector for the models (TRD 7.1, D25) -----------------------------------
+# The model feature columns, in order. Each name carries its own periods (rsi_14 is RSI over
+# 14 days, sma_ratio_50_200 compares the 50- and 200-day averages); TRD 7.1 defines each.
+FEATURE_COLUMNS = (
+    "ret_1", "ret_5", "ret_10", "ret_20", "ret_60", "ret_120", "ret_250",
+    "close_sma_10", "close_sma_20", "close_sma_50", "close_sma_100", "close_sma_200",
+    "close_ema_12", "close_ema_26", "sma_ratio_20_50", "sma_ratio_50_200",
+    "sma_slope_20_5", "sma_slope_50_10",
+    "rsi_7", "rsi_14", "rsi_21",
+    "macd_line_12_26", "macd_signal_12_26_9", "macd_hist_12_26_9",
+    "bb_pctb_20_2", "bb_width_20_2", "atr_pct_7", "atr_pct_14",
+    "adx_14", "plus_di_14", "minus_di_14",
+    "stoch_k_14", "stoch_d_14_3", "willr_14", "mfi_14", "cmf_20", "obv_ratio_20",
+    "volume_ratio_20", "volume_ratio_50", "volume_trend_5_50", "log_traded_value_20",
+    "realized_vol_20", "realized_vol_60",
+    "range_pos_20", "range_pos_60", "range_pos_250", "dist_high_250", "dist_low_250",
+    "body_pct", "upper_wick_pct", "lower_wick_pct", "gap_pct",
+    "breakout_20", "breakout_55", "up_days_20", "aroon_up_25", "aroon_down_25",
+    "zscore_20", "er_10",
+    "garch_vol_20",
+)
+GARCH_WINDOW = 500              # trailing daily log returns per GARCH(1,1) fit (TRD 9.1)
+
 # --- Funnel stage 1 (TRD 7.2) ---------------------------------------------------------
 MIN_TRADED_VALUE = 10_000_000   # Rs 1 crore, 20-day average daily traded value
 MIN_VOLUME = 50_000             # shares
@@ -133,6 +156,10 @@ def _str_tuple(v: object) -> bool:
     return isinstance(v, tuple) and len(v) > 0 and all(isinstance(x, str) and x for x in v)
 
 
+def _unique_names(v: object) -> bool:
+    return _str_tuple(v) and len(set(v)) == len(v)
+
+
 def _str(v: object) -> bool:
     return isinstance(v, str) and bool(v.strip())
 
@@ -177,6 +204,8 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "SMC_EQUILIBRIUM": (_num(0, 1, lo_open=True), "a number in (0, 1]"),
     "SMC_CONFIRM_SCORE": (_int(1, 4), "an int in [1, 4]"),
     "SMC_CONFLICT_SCORE": (_int(-4, -1), "an int in [-4, -1]"),
+    "FEATURE_COLUMNS": (_unique_names, "a non-empty tuple of unique column names"),
+    "GARCH_WINDOW": (_int(50), "an int >= 50"),
     "MIN_TRADED_VALUE": (_num(0, lo_open=True), "a number > 0"),
     "MIN_VOLUME": (_int(1), "an int >= 1"),
     "MIN_PRICE": (_num(0, lo_open=True), "a number > 0"),
