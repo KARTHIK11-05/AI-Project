@@ -135,6 +135,15 @@ def test_hand_edits_that_break_rules_are_detected(edit):
         validate(state)
 
 
+def test_validate_with_root_detects_missing_evidence(tmp_path):
+    state = initial_state()
+    state["phases"][0].update(status="Complete", evidence=["reports/gone.txt"],
+                              verified="2026-11-13")
+    validate(state)                     # the rules hold without checking files
+    with pytest.raises(TrackerError, match="does not exist"):
+        validate(state, root=tmp_path)
+
+
 def test_committed_tracker_file_obeys_rules():
     with open(config.TRACKER_PATH, encoding="utf-8") as fh:
         state = json.load(fh)

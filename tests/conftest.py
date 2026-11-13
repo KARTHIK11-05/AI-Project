@@ -8,6 +8,10 @@ Yahoo download function that counts its calls (0.8).
 """
 from __future__ import annotations
 
+import os
+from pathlib import Path
+from typing import Iterator
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -36,6 +40,26 @@ def synthetic_ohlcv(n: int = 500, seed: int = 0, start: str = "2015-01-01",
         {"open": open_, "high": high, "low": low, "close": close, "volume": volume},
         index=dates,
     )
+
+
+ROOT = Path(__file__).resolve().parents[1]
+_NOT_SOURCE = {".venv", ".git", "__pycache__", "lake"}
+
+
+def repo_python_files(exclude: tuple[str, ...] = ()) -> Iterator[tuple[str, Path]]:
+    """(repo-relative posix path, Path) for every project .py file, skipping .venv and .git.
+
+    Used by the source-scan tests. Directories are pruned while walking, so the scan does
+    not descend into the virtual environment.
+    """
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        dirnames[:] = sorted(d for d in dirnames if d not in _NOT_SOURCE)
+        for name in sorted(filenames):
+            if name.endswith(".py"):
+                path = Path(dirpath) / name
+                rel = path.relative_to(ROOT).as_posix()
+                if not rel.startswith(exclude):
+                    yield rel, path
 
 
 @pytest.fixture

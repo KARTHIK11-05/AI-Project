@@ -2,14 +2,14 @@
 import re
 from pathlib import Path
 
+from conftest import repo_python_files
+
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 CLAUDE_MD = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 FILE_GUIDE = (DOCS / "FILE_GUIDE.md").read_text(encoding="utf-8")
 PRD = next(DOCS.glob("PRD v2*.md")).read_text(encoding="utf-8")
 TRD = next(DOCS.glob("TRD v2*.md")).read_text(encoding="utf-8")
-
-SKIP_DIRS = (".venv/", "tests/", ".git/")
 
 # TRD section 5.5: rules that must not be reversed.
 FIXED_RULES = [
@@ -37,13 +37,8 @@ def _planned_modules() -> set[str]:
 
 
 def _existing_modules() -> set[str]:
-    found = set()
-    for path in ROOT.rglob("*.py"):
-        rel = path.relative_to(ROOT).as_posix()
-        if rel.startswith(SKIP_DIRS) or path.name == "__init__.py":
-            continue
-        found.add(rel)
-    return found
+    return {rel for rel, path in repo_python_files(exclude=("tests/",))
+            if path.name != "__init__.py"}
 
 
 def test_claude_md_lists_modules():

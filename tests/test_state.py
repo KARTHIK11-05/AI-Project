@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 import config
+from conftest import repo_python_files
 from core.state import StateError, StateStore, SystemStatus
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,6 +162,24 @@ def test_query_is_read_only(store):
         store.query("DELETE FROM positions")
 
 
+def test_query_cannot_write_through_a_cte(store):
+    store.write_heartbeat("news")
+    with pytest.raises(StateError):
+        store.query("WITH t AS (SELECT 1) DELETE FROM heartbeats")
+    assert len(store.query("SELECT * FROM heartbeats")) == 1
+
+
+def test_rejected_write_rolls_back_and_store_stays_usable(store):
+    store.write_scan(dict(scan_id="s1", asof="2026-11-13", model_version="v1",
+                          stage_counts={}, wait=False))
+    store.write_candidates("s1", [("AAA.NS", "immediate", {})])
+    with pytest.raises(StateError):   # deletes the old rows, then fails on the bad bucket
+        store.write_candidates("s1", [("BBB.NS", "maybe", {})])
+    assert [r["ticker"] for r in store.query("SELECT ticker FROM candidates")] == ["AAA.NS"]
+    store.write_heartbeat("news")     # the same thread's connection is not left mid-transaction
+    assert store.query("SELECT thread FROM heartbeats") == [{"thread": "news"}]
+
+
 def test_every_table_has_a_writer(store):
     assert set(StateStore.WRITERS) == set(TRD_TABLES)
     for table, method in StateStore.WRITERS.items():
@@ -216,11 +235,6 @@ WRITE_SQL = re.compile(
 
 def test_single_writer_per_table():
     """No SQL write statement exists anywhere except core/state.py."""
-    offenders = []
-    for path in ROOT.rglob("*.py"):
-        rel = path.relative_to(ROOT).as_posix()
-        if rel.startswith((".venv/", "tests/")) or rel == "core/state.py":
-            continue
-        if WRITE_SQL.search(path.read_text(encoding="utf-8", errors="ignore")):
-            offenders.append(rel)
+    offenders = [rel for rel, path in repo_python_files(exclude=("tests/",))
+                 if rel != "core/state.py" and WRITE_SQL.search(path.read_text(encoding="utf-8"))]
     assert offenders == []

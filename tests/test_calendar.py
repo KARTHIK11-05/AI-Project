@@ -40,6 +40,11 @@ def test_add_trading_days_before_history_raises(cal):
         cal.add_trading_days(date(2024, 1, 2), -5)
 
 
+def test_trading_days_between_before_history_raises(cal):
+    with pytest.raises(ValueError):
+        cal.trading_days_between(date(2023, 12, 1), date(2024, 1, 5))
+
+
 def test_trading_days_between(cal):
     days = cal.trading_days_between(date(2024, 1, 8), date(2024, 1, 16))
     assert days == [date(2024, 1, d) for d in (8, 9, 11, 12, 15)]

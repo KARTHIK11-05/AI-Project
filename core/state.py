@@ -219,14 +219,13 @@ class StateStore:
             conn.execute("BEGIN IMMEDIATE")
             try:
                 yield conn
-            except sqlite3.IntegrityError as exc:
-                conn.execute("ROLLBACK")
-                raise StateError(str(exc)) from exc
-            except BaseException:
-                conn.execute("ROLLBACK")
-                raise
-            else:
                 conn.execute("COMMIT")
+            except BaseException as exc:
+                if conn.in_transaction:      # also covers a COMMIT that failed
+                    conn.execute("ROLLBACK")
+                if isinstance(exc, sqlite3.IntegrityError):
+                    raise StateError(str(exc)) from exc
+                raise
 
     # -- reads ------------------------------------------------------------------------
     def query(self, sql: str, params: Sequence[Any] = ()) -> list[dict]:
@@ -234,9 +233,11 @@ class StateStore:
         if not _READ_ONLY_SQL.match(sql):
             raise StateError("query() accepts SELECT statements only; use a writer method")
         conn = self._conn()
-        conn.execute("PRAGMA query_only = ON")
+        conn.execute("PRAGMA query_only = ON")   # also stops writes hidden behind WITH
         try:
             return [dict(row) for row in conn.execute(sql, params)]
+        except sqlite3.OperationalError as exc:
+            raise StateError(f"query failed: {exc}") from exc
         finally:
             conn.execute("PRAGMA query_only = OFF")
 

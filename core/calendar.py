@@ -63,11 +63,13 @@ class NSECalendar:
         return current
 
     def trading_days_between(self, start: date, end: date) -> list[date]:
-        """Every trading day d with start <= d <= end."""
+        """Every trading day d with start <= d <= end. Raises if start is before the history."""
         start, end = _to_date(start), _to_date(end)
         if start > end:
             raise ValueError(f"start {start} is after end {end}")
-        lo = bisect.bisect_left(self._history, max(start, self._first))
+        if start < self._first:
+            raise ValueError(f"{start} is before the calendar's first known day {self._first}")
+        lo = bisect.bisect_left(self._history, start)
         hi = bisect.bisect_right(self._history, end)
         days = self._history[lo:hi]
         current = max(start, self._last + timedelta(days=1))
