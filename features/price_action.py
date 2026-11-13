@@ -154,3 +154,99 @@ def zone_features(ohlcv: pd.DataFrame) -> pd.DataFrame:
             j = above[np.argmin(mids[above])]
             out[i, 3:6] = lows[j], highs[j], touches[j]
     return pd.DataFrame(out, index=ohlcv.index, columns=ZONE_FEATURE_COLUMNS)
+
+
+# --- Candlestick patterns ---------------------------------------------------------------
+
+def _anatomy(ohlcv: pd.DataFrame) -> dict[str, pd.Series]:
+    o, h, l, c = (ohlcv[col].astype(float) for col in ("open", "high", "low", "close"))
+    body = (c - o).abs()
+    rng = h - l
+    return {"o": o, "c": c, "body": body, "bull": c > o, "bear": c < o,
+            "upper": h - np.maximum(o, c), "lower": np.minimum(o, c) - l,
+            "long": (rng > 0) & (body >= config.CANDLE_LONG_BODY * rng)}
+
+
+def _hammer(a):
+    return (a["body"] > 0) & (a["lower"] >= config.CANDLE_WICK_MULTIPLE * a["body"]) & (a["upper"] <= a["body"])
+
+
+def _shooting_star(a):
+    return (a["body"] > 0) & (a["upper"] >= config.CANDLE_WICK_MULTIPLE * a["body"]) & (a["lower"] <= a["body"])
+
+
+def _engulfing(a, bullish: bool):
+    o, c, body = a["o"], a["c"], a["body"]
+    o1, c1, body1 = o.shift(1), c.shift(1), body.shift(1)
+    if bullish:
+        covers = (o <= c1) & (c >= o1)
+        turn = a["bear"].shift(1, fill_value=False) & a["bull"]
+    else:
+        covers = (o >= c1) & (c <= o1)
+        turn = a["bull"].shift(1, fill_value=False) & a["bear"]
+    return turn & a["long"] & covers & (body > body1)
+
+
+def _star(a, bullish: bool):
+    o2, c2, body2 = a["o"].shift(2), a["c"].shift(2), a["body"].shift(2)
+    first = (a["bear"] if bullish else a["bull"]).shift(2, fill_value=False)
+    first &= a["long"].shift(2, fill_value=False)
+    small = a["body"].shift(1) <= config.CANDLE_STAR_BODY * body2
+    third = (a["bull"] if bullish else a["bear"]) & a["long"]
+    past_mid = a["c"] > (o2 + c2) / 2 if bullish else a["c"] < (o2 + c2) / 2
+    return first & small & third & past_mid
+
+
+_PATTERNS = {
+    "hammer": _hammer,
+    "shooting_star": _shooting_star,
+    "bullish_engulfing": lambda a: _engulfing(a, True),
+    "bearish_engulfing": lambda a: _engulfing(a, False),
+    "morning_star": lambda a: _star(a, True),
+    "evening_star": lambda a: _star(a, False),
+}
+
+
+def candle_patterns(ohlcv: pd.DataFrame) -> pd.DataFrame:
+    """One 0/1 column per pattern in config.CANDLE_PATTERNS, flagged on the pattern's last bar.
+
+    Body = |close - open|, range = high - low; a "long" candle has body >= CANDLE_LONG_BODY
+    x range.
+    - hammer: lower wick >= CANDLE_WICK_MULTIPLE x body, upper wick <= body, body > 0.
+      shooting_star mirrors it.
+    - bullish_engulfing: a bearish candle, then a long bullish one whose body covers it
+      (open <= previous close, close >= previous open) and is larger. bearish mirrors it.
+    - morning_star: a long bearish candle, a star whose body is at most CANDLE_STAR_BODY of
+      the first body, then a long bullish candle closing above the first body's midpoint.
+      evening_star mirrors it.
+    """
+    unknown = set(config.CANDLE_PATTERNS) - set(_PATTERNS)
+    if unknown:
+        raise ValueError(f"no detector for pattern(s): {sorted(unknown)}")
+    a = _anatomy(ohlcv)
+    return pd.DataFrame({name: _PATTERNS[name](a).fillna(False).astype("int8")
+                         for name in config.CANDLE_PATTERNS}, index=ohlcv.index)
+
+
+# --- Trend state ------------------------------------------------------------------------
+
+TREND_STATES = ("up", "down", "sideways")
+
+
+def trend_state(ohlcv: pd.DataFrame) -> pd.Series:
+    """"up", "down" or "sideways" per date, from the last two confirmed swing highs and lows.
+
+    Up needs a higher high and a higher low; down needs a lower high and a lower low;
+    anything else, including fewer than two confirmed swings of either kind, is sideways.
+    """
+    swings = find_swings(ohlcv)
+
+    def step(kind: str) -> pd.Series:
+        prices = swings[swings["kind"] == kind].set_index("confirmed_at")["price"]
+        return np.sign(prices.diff()).reindex(ohlcv.index).ffill()
+
+    highs, lows = step("high"), step("low")
+    trend = pd.Series("sideways", index=ohlcv.index, name="trend", dtype=object)
+    trend[(highs > 0) & (lows > 0)] = "up"
+    trend[(highs < 0) & (lows < 0)] = "down"
+    return trend

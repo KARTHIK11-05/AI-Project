@@ -183,7 +183,7 @@ Zones built from confirmed swings only.
 - **Verify:** `pytest tests/test_price_action.py`.
 - **Depends on:** 1.5. **Files:** `features/price_action.py`, `tests/test_price_action.py`. **Size:** S
 
-### - [ ] Task 1.7: Candlestick patterns and trend state
+### - [x] Task 1.7: Candlestick patterns and trend state
 - **Tests first:** one hand-built fixture per pattern (`test_detects_hammer`, `test_detects_bullish_engulfing`, and so on for the chosen set); `test_no_pattern_on_doji_noise`; `test_trend_up_requires_higher_highs_and_higher_lows`; `test_trend_truncation_invariance`.
 - **Acceptance:** the pattern list is fixed in `config.py`; trend state is one of up, down, sideways.
 - **Verify:** `pytest tests/test_price_action.py`.

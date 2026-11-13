@@ -170,3 +170,134 @@ def test_zone_features_nearest_support_and_resistance():
 def test_zone_features_truncation_invariance():
     df = synthetic_ohlcv(n=500, seed=21)
     assert_frame_invariant(pa.zone_features, df, sample_dates(df))
+
+
+# --- Task 1.7: candle patterns and trend state --------------------------------------------
+
+QUIET_BAR = (100.0, 100.5, 99.5, 100.0)           # zero body: no pattern
+
+PATTERN_BARS = {
+    "hammer": [(100.0, 100.3, 97.0, 100.2)],
+    "shooting_star": [(100.0, 103.0, 99.7, 99.8)],
+    "bullish_engulfing": [(101.0, 101.2, 99.8, 100.0), (99.8, 102.2, 99.7, 102.0)],
+    "bearish_engulfing": [(100.0, 101.2, 99.8, 101.0), (101.2, 101.3, 98.8, 99.0)],
+    "morning_star": [(104.0, 104.2, 99.8, 100.0), (99.5, 99.9, 99.0, 99.6),
+                     (99.8, 103.2, 99.7, 103.0)],
+    "evening_star": [(100.0, 104.2, 99.8, 104.0), (104.5, 105.0, 104.1, 104.4),
+                     (104.2, 104.3, 100.8, 101.0)],
+}
+
+
+def _bars(rows, quiet: int = 5) -> pd.DataFrame:
+    rows = [QUIET_BAR] * quiet + list(rows)
+    df = pd.DataFrame(rows, columns=["open", "high", "low", "close"],
+                      index=pd.bdate_range("2024-01-01", periods=len(rows), name="date"))
+    df["volume"] = 100_000
+    return df
+
+
+def _fired(df) -> set[str]:
+    last = pa.candle_patterns(df).iloc[-1]
+    return {name for name, flag in last.items() if flag}
+
+
+def test_pattern_list_fixed_in_config():
+    assert set(PATTERN_BARS) == set(config.CANDLE_PATTERNS)
+    df = synthetic_ohlcv(n=50)
+    assert list(pa.candle_patterns(df).columns) == list(config.CANDLE_PATTERNS)
+
+
+def test_detects_hammer():
+    assert _fired(_bars(PATTERN_BARS["hammer"])) == {"hammer"}
+
+
+def test_detects_shooting_star():
+    assert _fired(_bars(PATTERN_BARS["shooting_star"])) == {"shooting_star"}
+
+
+def test_detects_bullish_engulfing():
+    assert _fired(_bars(PATTERN_BARS["bullish_engulfing"])) == {"bullish_engulfing"}
+
+
+def test_detects_bearish_engulfing():
+    assert _fired(_bars(PATTERN_BARS["bearish_engulfing"])) == {"bearish_engulfing"}
+
+
+def test_detects_morning_star():
+    assert _fired(_bars(PATTERN_BARS["morning_star"])) == {"morning_star"}
+
+
+def test_detects_evening_star():
+    assert _fired(_bars(PATTERN_BARS["evening_star"])) == {"evening_star"}
+
+
+def test_engulfing_needs_the_whole_body_covered():
+    prev, cur = PATTERN_BARS["bullish_engulfing"]
+    short = (cur[0], cur[1], cur[2], 100.9)            # closes below the prior open (101)
+    assert "bullish_engulfing" not in _fired(_bars([prev, short]))
+
+
+def test_morning_star_needs_close_past_the_midpoint():
+    first, star, third = PATTERN_BARS["morning_star"]
+    weak = (99.8, 101.9, 99.7, 101.8)                  # midpoint of the first body is 102
+    assert "morning_star" not in _fired(_bars([first, star, weak]))
+
+
+def test_no_pattern_on_doji_noise():
+    rng = np.random.default_rng(config.SEED)
+    rows = []
+    for _ in range(300):
+        mid = 100 + rng.normal(0, 0.2)
+        body = rng.uniform(0, 0.02)
+        o, c = (mid - body / 2, mid + body / 2) if rng.random() < 0.5 else (mid + body / 2, mid - body / 2)
+        rows.append((o, max(o, c) + rng.uniform(0.3, 0.7), min(o, c) - rng.uniform(0.3, 0.7), c))
+    flags = pa.candle_patterns(_bars(rows, quiet=0))
+    assert int(flags.to_numpy().sum()) == 0
+
+
+def test_pattern_truncation_invariance():
+    df = synthetic_ohlcv(n=300, seed=8)
+    assert pa.candle_patterns(df).to_numpy().sum() > 0
+    assert_frame_invariant(pa.candle_patterns, df, sample_dates(df))
+
+
+def _trend_at_end(pivots):
+    return pa.trend_state(bars_from_closes(zigzag(pivots))).iloc[-1]
+
+
+def test_trend_up_requires_higher_highs_and_higher_lows():
+    assert _trend_at_end([100, 110, 104, 116, 108, 122, 115]) == "up"
+    assert _trend_at_end([100, 110, 104, 116, 100, 122, 95]) == "sideways"   # lower low
+    assert _trend_at_end([100, 110, 104, 108, 106, 106.5, 95]) == "sideways"  # lower high
+
+
+def test_trend_down_requires_lower_highs_and_lower_lows():
+    assert _trend_at_end([130, 120, 126, 114, 120, 108, 115]) == "down"
+
+
+def test_trend_is_sideways_until_two_swings_of_each_kind():
+    df = bars_from_closes(zigzag([100, 110, 104, 116, 108, 122, 115]))
+    trend = pa.trend_state(df)
+    assert set(trend.unique()) <= {"up", "down", "sideways"}
+    second_low = pa.find_swings(df).query("kind == 'low'")["confirmed_at"].iloc[1]
+    assert (trend.loc[: second_low - pd.Timedelta(days=1)] == "sideways").all()
+    assert trend.loc[second_low] == "up"
+
+
+def test_trend_truncation_invariance():
+    df = synthetic_ohlcv(n=400, seed=13)
+    assert {"up", "down"} <= set(pa.trend_state(df).unique())
+    assert_frame_invariant(pa.trend_state, df, sample_dates(df))
+
+
+def test_star_needs_a_small_middle_body():
+    first, _, third = PATTERN_BARS["morning_star"]
+    big_middle = (99.5, 101.5, 99.0, 101.0)          # body 1.5 > 0.3 x the first body (4)
+    assert "morning_star" not in _fired(_bars([first, big_middle, third]))
+    first, _, third = PATTERN_BARS["evening_star"]
+    big_middle = (104.5, 105.0, 102.9, 103.0)
+    assert "evening_star" not in _fired(_bars([first, big_middle, third]))
+
+
+def test_hammer_needs_a_short_upper_wick():
+    assert "hammer" not in _fired(_bars([(100.0, 101.0, 97.0, 100.2)]))   # upper 0.8 > body 0.2

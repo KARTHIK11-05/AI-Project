@@ -72,6 +72,8 @@ def find_swings(ohlcv: pd.DataFrame, asof=None, bars: int | None = None) -> pd.D
 # columns kind, swing_bar, confirmed_at, price; known at confirmed_at = swing_bar + SWING_BARS bars
 def find_zones(ohlcv: pd.DataFrame, asof=None) -> pd.DataFrame: ...   # kind, low, high, touches, known_at, last_touch_at
 def zone_features(ohlcv: pd.DataFrame) -> pd.DataFrame: ...   # per date: nearest support and resistance
+def candle_patterns(ohlcv: pd.DataFrame) -> pd.DataFrame: ...   # 0/1 per name in CANDLE_PATTERNS
+def trend_state(ohlcv: pd.DataFrame) -> pd.Series: ...   # up | down | sideways, from confirmed swings
 
 # models/base.py  (TRD 5.3)
 class SetupModel(Protocol):
@@ -133,7 +135,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Data | `data/db.py` | built (0.9) |
 | Data | `data/quality_checker.py` | built (0.10) |
 | Data | `data/fundamentals.py` | planned (3.5) |
-| Features | `features/price_action.py` | built (1.5-1.6); planned (1.7) |
+| Features | `features/price_action.py` | built (1.5-1.7) |
 | Features | `features/smc_features.py` | planned (1.8-1.9) |
 | Features | `features/ml_features.py` | planned (1.10) |
 | Features | `features/funnel.py` | planned (1.12-1.13) |
