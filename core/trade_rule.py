@@ -22,6 +22,7 @@ more data continues from there, which is what lets the monitor replay it day by 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Iterator
 
 import numpy as np
 import pandas as pd
@@ -64,12 +65,15 @@ def wilder_atr(ohlcv: pd.DataFrame, period: int | None = None) -> pd.Series:
     high, low, close = (ohlcv[c].to_numpy(dtype=float) for c in ("high", "low", "close"))
     prev_close = np.concatenate([[np.nan], close[:-1]])
     tr = np.fmax(high - low, np.fmax(np.abs(high - prev_close), np.abs(low - prev_close)))
-    atr = np.full(len(tr), np.nan)
+    seeded = np.full(len(tr), np.nan)
     if len(tr) >= period:
-        atr[period - 1] = tr[:period].mean()
-        for i in range(period, len(tr)):
-            atr[i] = (atr[i - 1] * (period - 1) + tr[i]) / period
-    return pd.Series(atr, index=ohlcv.index, name="atr")
+        seeded[period - 1] = tr[:period].mean()
+        seeded[period:] = tr[period:]
+    # An exponential average with alpha = 1/period that starts from the seed is exactly the
+    # Wilder recursion above, computed in C rather than a Python loop.
+    atr = pd.Series(seeded).ewm(alpha=1 / period, adjust=False, ignore_na=True).mean()
+    atr[np.isnan(seeded)] = np.nan
+    return pd.Series(atr.to_numpy(), index=ohlcv.index, name="atr")
 
 
 def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResult:
@@ -123,3 +127,25 @@ def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResul
     if last_day + 1 < n:
         return exit_at(last_day + 1, opens[last_day + 1], "timeout")
     return TradeResult(signal_date, OPEN, **base)
+
+
+def iter_replay(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> Iterator[TradeResult]:
+    """Yields simulate_trade on the data up to each day from the signal date onward, as the
+    live position monitor sees it, and stops at the first result that is no longer open."""
+    signal_date = pd.Timestamp(signal_date)
+    if signal_date not in ohlcv.index:
+        raise ValueError(f"signal date {signal_date.date()} is not in the data")
+    t = ohlcv.index.get_loc(signal_date)
+    for end in range(t, len(ohlcv)):
+        result = simulate_trade(ohlcv.iloc[: end + 1], signal_date)
+        yield result
+        if result.outcome != OPEN:
+            return
+
+
+def replay_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResult:
+    """The result a day-by-day monitor ends with; equal to simulate_trade on the full data."""
+    result = None
+    for result in iter_replay(ohlcv, signal_date):
+        pass
+    return result

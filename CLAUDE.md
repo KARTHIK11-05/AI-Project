@@ -60,8 +60,12 @@ Signatures fixed by the TRD. Changing one is an interface change (see Working ru
 def parameters() -> dict[str, object]: ...
 def config_hash(params: Mapping[str, object] | None = None) -> str: ...
 
-# core/trade_rule.py  (TRD 5.2)
+# core/trade_rule.py  (TRD 5.2) — imports only config, pandas, numpy
 def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResult: ...
+def iter_replay(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> Iterator[TradeResult]: ...
+def replay_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResult: ...
+def wilder_atr(ohlcv: pd.DataFrame, period: int | None = None) -> pd.Series: ...
+# TradeResult.outcome: target | stop | timeout | open | no_trade; .label is 1 only on target
 
 # models/base.py  (TRD 5.3)
 class SetupModel(Protocol):
@@ -115,7 +119,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Config | `config.py` | built (0.2) |
 | Core | `core/calendar.py` | built (0.4) |
 | Core | `core/state.py` | built (0.5) |
-| Core | `core/trade_rule.py` | in progress (1.1-1.3 built; 1.4 planned) |
+| Core | `core/trade_rule.py` | built (1.1-1.4) |
 | Tracker | `tracker/__init__.py` | built (0.6) |
 | Tracker | `tracker/__main__.py` | built (0.6) |
 | Data | `data/build_universe.py` | built (0.7) |

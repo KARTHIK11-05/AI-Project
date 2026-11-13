@@ -254,3 +254,91 @@ def test_costs_come_from_config(trade_path, monkeypatch):
 def test_open_trade_has_no_return_yet(trade_path):
     r = simulate_trade(*trade_path([QUIET] * 3))
     assert r.return_pct is None and r.r_multiple is None and r.days_held is None
+
+
+# -- Task 1.4: replay equivalence --------------------------------------------------------------
+from collections import Counter
+
+from conftest import synthetic_ohlcv
+from core.trade_rule import iter_replay, replay_trade
+
+
+def _random_case(seed: int):
+    rng = np.random.default_rng(seed)
+    n = int(rng.integers(40, 160))
+    df = synthetic_ohlcv(n=n, seed=seed, vol=float(rng.uniform(0.003, 0.04)),
+                         drift=float(rng.normal(0, 0.002)))
+    signal = df.index[int(rng.integers(config.ATR_PERIOD - 3, n))]   # some too early for ATR
+    return df, signal
+
+
+@pytest.mark.phase1
+def test_replay_matches_full_run():
+    """Feeding data one day at a time ends in the same TradeResult as one call on the full
+    series, and every earlier call returns open (500 seeded paths)."""
+    outcomes = Counter()
+    for seed in range(500):
+        df, signal = _random_case(seed)
+        full = simulate_trade(df, signal)
+        steps = list(iter_replay(df, signal))
+        assert steps[-1] == full, seed
+        if full.outcome == "no_trade":
+            assert all(s.outcome == "no_trade" for s in steps), seed
+        else:
+            assert all(s.outcome == "open" for s in steps[:-1]), seed
+            # the replay stops on the day the exit price first becomes known
+            if full.outcome != "open":
+                assert len(steps) == df.index.get_loc(full.exit_date) - df.index.get_loc(signal) + 1
+        assert replay_trade(df, signal) == full, seed
+        outcomes[full.outcome] += 1
+    assert set(outcomes) == {"target", "stop", "timeout", "open", "no_trade"}, outcomes
+
+
+def test_replay_of_unresolved_trade_ends_open(trade_path):
+    df, signal = trade_path([QUIET] * 5)
+    steps = list(iter_replay(df, signal))
+    assert len(steps) == 6 and all(s.outcome == "open" for s in steps)
+
+
+# -- Checkpoint 1A -----------------------------------------------------------------------------
+import ast
+import sys
+from pathlib import Path
+
+# Every numbered rule in TRD section 5.2 and the tests that pin it down.
+RULE_TESTS = {
+    "1 signal on the close of day t": ["test_entry_is_next_day_open", "test_risk_uses_atr_at_signal_over_entry"],
+    "2 entry at the next open, plus cost": ["test_entry_is_next_day_open", "test_cost_sanity"],
+    "3 risk = ATR/entry clipped 4-5%, stop, 3x target": [
+        "test_risk_clipped_low", "test_risk_clipped_high", "test_risk_unclipped_inside_band",
+        "test_target_is_three_times_risk", "test_atr_matches_hand_worked_wilder_values"],
+    "4 target on the high, gap exits at the open": [
+        "test_target_hit_exits_at_target", "test_gap_above_target_exits_at_open",
+        "test_high_exactly_at_target_hits"],
+    "5 stop on the close, exit next open": [
+        "test_close_below_stop_exits_next_open", "test_close_exactly_at_stop_triggers",
+        "test_intraday_low_below_stop_but_close_above_does_not_exit",
+        "test_gap_down_after_stop_loses_more_than_1R"],
+    "6 same day: target first": ["test_same_day_target_checked_before_stop"],
+    "7 timeout after 60 days at the next open": [
+        "test_timeout_exits_next_open_after_60_days", "test_timeout_r_is_realised"],
+    "8 label is 1 only on target": ["test_label_is_1_only_on_target"],
+}
+
+
+def test_every_trade_rule_has_a_named_test():
+    here = sys.modules[__name__]
+    for rule, names in RULE_TESTS.items():
+        for name in names:
+            assert callable(getattr(here, name, None)), f"rule {rule}: {name} missing"
+
+
+def test_trade_rule_imports_only_config_pandas_numpy():
+    tree = ast.parse(Path(sys.modules["core.trade_rule"].__file__).read_text(encoding="utf-8"))
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported |= {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            imported.add(node.module.split(".")[0])
+    assert imported <= {"__future__", "dataclasses", "typing", "numpy", "pandas", "config"}

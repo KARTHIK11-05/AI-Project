@@ -195,6 +195,7 @@ def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResul
 - **Costs and R:** `entry` is the raw open of t+1. The cost is taken off the return on both sides: `return_pct` = (exit / entry - 1) x 100 - 2 x `COST_PER_SIDE_PCT`, so a round trip at an unchanged price loses exactly two costs (0.40%). `r_multiple` = `return_pct` / `risk_pct`, so a clean target is 3 - 0.40 / risk (about +2.91R at 4.5% risk) and a stop filled exactly at the stop is -1 - 0.40 / risk. `days_held` is the number of trading days from entry to exit (0 for a target on the entry day, 60 for a timeout).
 - **Counting days:** the entry day is trading day 1, and it can hit the target. Timeout means no exit by the close of day 60; the exit is the open of day 61.
 - **Waiting for a price:** a stop triggered on the last available close, or a timeout reached on the last available bar, stays `open` until the next open exists. This is what the live monitor sees, and it keeps a day-by-day replay identical to one run on the full series.
+- **Replay:** `iter_replay(ohlcv, signal_date)` yields `simulate_trade` on the data up to each day from the signal onward and stops at the first result that is not `open`; `replay_trade` returns its last result. A property test over 500 seeded paths checks that it always equals one call on the full series, with every earlier day `open`. The position monitor (5.1) and the three-way agreement test (1.22) use it.
 
 ### 5.3 Model interface
 

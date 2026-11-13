@@ -134,28 +134,28 @@ Tick the remaining Gate 0 and Checkpoint 0A items, mark Phase 0 Complete in the 
 
 ## Sub-phase 1A: Trade rule
 
-### - [ ] Task 1.1: Trade-rule fixtures and entry, stop, target
+### - [x] Task 1.1: Trade-rule fixtures and entry, stop, target
 `TradeResult`, plus entry at the next open, risk as ATR(14)/entry clipped to 4-5%, stop and target.
 - **Tests first:** `test_entry_is_next_day_open`; `test_risk_clipped_low` (ATR 2% gives 4%); `test_risk_clipped_high` (ATR 9% gives 5%); `test_risk_unclipped_inside_band`; `test_target_is_three_times_risk`; `test_no_next_day_is_open_and_not_entered` (renamed from `test_no_next_day_returns_no_trade`: with no next-day bar the trade is pending, outcome `open`, which Task 1.4's replay needs; `no_trade` means too little history for ATR).
 - **Acceptance:** hand-built price paths for every case in TRD section 5.2 are added to `tests/conftest.py` for reuse by later tasks.
 - **Verify:** `pytest tests/test_trade_rule.py`.
 - **Depends on:** Gate 0. **Files:** `core/trade_rule.py`, `tests/test_trade_rule.py`, `tests/conftest.py`. **Size:** S
 
-### - [ ] Task 1.2: Exit logic
+### - [x] Task 1.2: Exit logic
 Target on the high, stop on the close with exit at the next open, same-day ordering, timeout at 60 trading days, and outcome `open` when data ends first.
 - **Tests first:** `test_target_hit_exits_at_target`; `test_gap_above_target_exits_at_open`; `test_close_below_stop_exits_next_open`; `test_intraday_low_below_stop_but_close_above_does_not_exit`; `test_gap_down_after_stop_loses_more_than_1R`; `test_same_day_target_checked_before_stop`; `test_timeout_exits_next_open_after_60_days`; `test_data_ends_before_resolution_is_open`; `test_label_is_1_only_on_target`.
 - **Acceptance:** `simulate_trade(ohlcv, signal_date)` matches the TRD signature; no minimum hold is enforced (Open question 3).
 - **Verify:** `pytest tests/test_trade_rule.py`.
 - **Depends on:** 1.1. **Files:** `core/trade_rule.py`, `tests/test_trade_rule.py`. **Size:** S
 
-### - [ ] Task 1.3: Costs and R-multiple
+### - [x] Task 1.3: Costs and R-multiple
 Cost on both sides, realised R and `days_held`.
 - **Tests first:** `test_cost_sanity` (buy and sell at the same price loses exactly two costs); `test_winner_r_is_3_minus_costs`; `test_loser_r_is_minus_1_minus_costs`; `test_timeout_r_is_realised`; `test_days_held_counts_trading_days`.
 - **Acceptance:** all cost figures come from `config.COST_PER_SIDE_PCT`.
 - **Verify:** `pytest tests/test_trade_rule.py`.
 - **Depends on:** 1.2. **Files:** `core/trade_rule.py`, `tests/test_trade_rule.py`. **Size:** S
 
-### - [ ] Task 1.4: Replay equivalence
+### - [x] Task 1.4: Replay equivalence
 Prove the rule gives the same answer whether it is run once on full data or day by day as the monitor will.
 - **Tests first:** `test_replay_matches_full_run` (property test over 500 seeded synthetic paths: feeding data one day at a time ends in the same `TradeResult` as one call on the full series, and every earlier call returns `open`).
 - **Acceptance:** a `replay_trade` helper exists for the monitor and for Task 1.22.
