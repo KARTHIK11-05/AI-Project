@@ -72,28 +72,28 @@ One database in WAL mode with every table in TRD section 14 (no `size` column on
 
 ## Sub-phase 0B: Data lake
 
-### - [ ] Task 0.7: `data/build_universe.py`
+### - [x] Task 0.7: `data/build_universe.py`
 Merge the NSE equity list and the BSE active list into `data/universe.csv`, one row per ISIN, `.NS` preferred, `.BO` for BSE-only names.
 - **Tests first:** `test_one_row_per_isin`; `test_nse_suffix_preferred_when_dual_listed`; `test_bse_only_gets_bo_suffix`; `test_non_equity_series_excluded` (all on small fixture lists).
 - **Acceptance:** the real build runs and writes `universe.csv` with the build date; the row count is recorded and the documents are updated to it (Open question 1).
 - **Verify:** `pytest tests/test_build_universe.py`; run the build once and inspect the count.
 - **Depends on:** 0.2. **Files:** `data/build_universe.py`, `tests/test_build_universe.py`, `tests/fixtures/`. **Size:** M
 
-### - [ ] Task 0.8: `data/downloader.py`
+### - [x] Task 0.8: `data/downloader.py`
 Batched Yahoo download (200 per batch, `auto_adjust=True`), retry on the other exchange suffix, one Parquet file per ticker, NIFTY 50 as benchmark. The Yahoo call is an injectable function.
 - **Tests first:** `test_batches_of_200`; `test_failed_ticker_retried_on_other_suffix`; `test_writes_one_parquet_per_ticker_with_schema`; `test_resume_skips_completed_tickers`; `test_sets_downloading_status_then_restores`; `test_sync_report_counts` (all with the fake download function).
 - **Acceptance:** `sync_universe_data(tickers, full)` returns a `SyncReport` (downloaded, retried, failed); an interrupted run can be restarted without re-downloading finished tickers; a failed ticker never leaves a partial file.
 - **Verify:** `pytest tests/test_downloader.py`; one `network` test downloads three real tickers.
 - **Depends on:** 0.5, 0.7. **Files:** `data/downloader.py`, `tests/test_downloader.py`. **Size:** M
 
-### - [ ] Task 0.9: `data/db.py` guarded read path
+### - [x] Task 0.9: `data/db.py` guarded read path
 `get_ohlcv(ticker, start, end, asof)` is the only way to read prices.
 - **Tests first:** `test_raises_when_end_after_asof` (`LookaheadError`); `test_returns_only_rows_up_to_end`; **`test_reload_no_network`** (a second call for the same ticker makes zero calls to the download function); `test_unknown_ticker_raises`; `test_only_db_reads_lake` (source scan: no `read_parquet` on the lake outside `data/db.py`).
 - **Acceptance:** rows are sorted by date with no duplicates; quarantined tickers raise unless explicitly allowed.
 - **Verify:** `pytest tests/test_db.py`.
 - **Depends on:** 0.8. **Files:** `data/db.py`, `tests/test_db.py`. **Size:** S
 
-### - [ ] Task 0.10: `data/quality_checker.py`
+### - [x] Task 0.10: `data/quality_checker.py`
 Five checks per ticker, a quarantine table with reasons, and a saved report.
 - **Tests first:** one test per check on a deliberately broken synthetic series: `test_flags_short_history`, `test_flags_nulls`, `test_flags_gap_over_7_days`, `test_flags_high_below_low`, `test_flags_move_over_50pct`; `test_clean_ticker_passes`; `test_quarantine_row_has_reason`; `test_report_is_deterministic`.
 - **Acceptance:** `run_quality_gate()` returns a `QualityReport` and writes `reports/data_quality.txt` with the universe date and one line per quarantined ticker.

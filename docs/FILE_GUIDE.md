@@ -4,7 +4,7 @@ What each file in this repository does, in short simple words.
 
 **Status** is either **Exists** (the file is in the repository now) or **Planned** (it will be created by the task shown in `tasks/todo.md`). Any task that adds, renames or removes a file updates this guide in the same commit.
 
-Last updated: 2026-11-13 (Phase 0, sub-phase 0A in progress).
+Last updated: 2026-11-13 (Phase 0, sub-phase 0B; Gate 0 waiting on the owner's quarantine review).
 
 ## Documents and plan
 
@@ -46,7 +46,7 @@ Last updated: 2026-11-13 (Phase 0, sub-phase 0A in progress).
 | `data/db.py` | The only way to read prices. Blocks any read of data from after the date being simulated. | Exists |
 | `data/quality_checker.py` | Runs five checks on each stock's data and sets aside the bad ones (`python -m data.quality_checker`). | Exists |
 | `data/fundamentals.py` | Fetches company figures such as debt and P/E and stores them with the date fetched. | Planned (3.5) |
-| `data/lake/` | The stored price files. Not kept in git. | Planned (0.11) |
+| `data/lake/` | The stored price files, one per stock plus NIFTY 50 (4,340 files, about 420 MB on 2026-11-13). Not kept in git. | Exists |
 
 ## `features/` — turning prices into signals
 
@@ -137,4 +137,5 @@ Last updated: 2026-11-13 (Phase 0, sub-phase 0A in progress).
 | `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Exists |
 | `tracker/__init__.py` | The tracker's rules: what each status change needs, and a check that finds a broken file. | Exists |
 | `tracker/__main__.py` | The command that updates the phase tracker (`python -m tracker status`). | Exists |
-| `reports/` | Saved evidence produced by code: data quality, backtests, the bake-off, calibration and more. Never edited by hand. | Planned (from 0.10) |
+| `reports/` | Saved evidence produced by code: data quality, backtests, the bake-off, calibration and more. Never edited by hand. | Exists |
+| `reports/data_quality.txt` | The quality gate's result: counts per check and one line per quarantined or missing stock. | Exists |
