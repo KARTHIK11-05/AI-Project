@@ -103,7 +103,11 @@ def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResul
     last_day = t + config.LABEL_WINDOW_DAYS              # bar index of trading day 60
 
     def exit_at(k: int, price: float, outcome: str) -> TradeResult:
+        # Costs: COST_PER_SIDE_PCT on the buy and again on the sell, taken off the return,
+        # so a round trip at an unchanged price loses exactly two costs.
+        return_pct = (price / entry - 1) * 100 - 2 * config.COST_PER_SIDE_PCT
         return TradeResult(signal_date, outcome, exit_date=ohlcv.index[k], exit_price=price,
+                           return_pct=return_pct, r_multiple=return_pct / risk_pct,
                            days_held=k - (t + 1), **base)
 
     for k in range(t + 1, min(last_day, n - 1) + 1):

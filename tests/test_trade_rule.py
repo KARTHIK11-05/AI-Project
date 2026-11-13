@@ -196,3 +196,61 @@ def test_label_is_1_only_on_target(trade_path, after, label):
 def test_high_exactly_at_target_hits(trade_path):
     df, signal = trade_path([QUIET, (100.0, TARGET, 99.0, 101.0)])
     assert simulate_trade(df, signal).outcome == "target"
+
+
+# -- Task 1.3: costs, R-multiple, days held --------------------------------------------------------
+COSTS = 2 * config.COST_PER_SIDE_PCT          # percentage points lost on a round trip
+
+
+@pytest.mark.phase1
+def test_cost_sanity(trade_path):
+    """Buying and selling at the same price loses exactly two costs (TRD 8.4)."""
+    df, signal = trade_path([QUIET] * config.LABEL_WINDOW_DAYS + [QUIET])  # exits at 100
+    r = simulate_trade(df, signal)
+    assert r.outcome == "timeout" and r.exit_price == r.entry
+    assert r.return_pct == pytest.approx(-COSTS)
+    assert r.r_multiple == pytest.approx(-COSTS / r.risk_pct)
+
+
+def test_winner_r_is_3_minus_costs(trade_path):
+    df, signal = trade_path([QUIET, (100.0, 114.0, 99.0, 101.0)])
+    r = simulate_trade(df, signal)
+    assert r.return_pct == pytest.approx(3 * 4.5 - COSTS)
+    assert r.r_multiple == pytest.approx(3 - COSTS / 4.5)
+
+
+def test_loser_r_is_minus_1_minus_costs(trade_path):
+    df, signal = trade_path([QUIET, (100.0, 100.0, 95.0, 95.0), (STOP, 96.0, 95.0, 95.5)])
+    r = simulate_trade(df, signal)
+    assert r.outcome == "stop" and r.exit_price == STOP
+    assert r.r_multiple == pytest.approx(-1 - COSTS / 4.5)
+
+
+def test_timeout_r_is_realised(trade_path):
+    df, signal = trade_path([QUIET] * config.LABEL_WINDOW_DAYS + [(102.0, 103.0, 101.0, 102.0)])
+    r = simulate_trade(df, signal)
+    assert r.outcome == "timeout"
+    assert r.r_multiple == pytest.approx((2.0 - COSTS) / 4.5)
+    assert 0 < r.r_multiple < 1
+
+
+@pytest.mark.parametrize("after,days", [
+    ([(100.0, 114.0, 99.0, 101.0)], 0),                                     # target on entry day
+    ([QUIET, (100.0, 114.0, 99.0, 101.0)], 1),
+    ([QUIET, (100.0, 100.0, 95.0, 95.0), QUIET], 2),                        # stop: next open
+    ([QUIET] * 60 + [QUIET], 60),                                           # timeout
+])
+def test_days_held_counts_trading_days(trade_path, after, days):
+    df, signal = trade_path(after)
+    assert simulate_trade(df, signal).days_held == days
+
+
+def test_costs_come_from_config(trade_path, monkeypatch):
+    df, signal = trade_path([QUIET] * config.LABEL_WINDOW_DAYS + [QUIET])
+    monkeypatch.setattr(config, "COST_PER_SIDE_PCT", 0.5)
+    assert simulate_trade(df, signal).return_pct == pytest.approx(-1.0)
+
+
+def test_open_trade_has_no_return_yet(trade_path):
+    r = simulate_trade(*trade_path([QUIET] * 3))
+    assert r.return_pct is None and r.r_multiple is None and r.days_held is None
