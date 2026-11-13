@@ -113,7 +113,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Lane | Module | Status |
 | --- | --- | --- |
 | Config | `config.py` | built (0.2) |
-| Core | `core/calendar.py` | planned (0.4) |
+| Core | `core/calendar.py` | built (0.4) |
 | Core | `core/state.py` | planned (0.5) |
 | Core | `core/trade_rule.py` | planned (1.1-1.4) |
 | Tracker | `tracker/__main__.py` | planned (0.6) |

@@ -34,7 +34,7 @@ Last updated: 2026-11-13 (Phase 0, sub-phase 0A in progress).
 | --- | --- | --- |
 | `core/trade_rule.py` | The one place that defines a trade: entry, stop, target, timeout and costs. Labels, backtests and the live monitor all use it. | Planned (1.1-1.4) |
 | `core/state.py` | Reads and writes the SQLite database that holds all live state. | Planned (0.5) |
-| `core/calendar.py` | Knows NSE trading days and market hours. | Planned (0.4) |
+| `core/calendar.py` | Knows NSE trading days and market hours. | Exists |
 
 ## `data/` — prices in, checked and stored
 

@@ -34,6 +34,8 @@ TRD_DEFAULTS = {
     "DRIFT_MIN_TRADES": 30,
 }
 
+MARKET_HOURS = {"MARKET_OPEN": "09:15", "MARKET_CLOSE": "15:30"}
+
 
 def _exec_variant(tmp_path: Path, source: str):
     """Imports a modified copy of config.py as a fresh module."""
@@ -65,6 +67,11 @@ def _assert_config_error(tmp_path, source, match):
 
 @pytest.mark.parametrize("name,value", TRD_DEFAULTS.items())
 def test_trd_defaults(name, value):
+    assert getattr(config, name) == value
+
+
+@pytest.mark.parametrize("name,value", MARKET_HOURS.items())
+def test_market_hours(name, value):
     assert getattr(config, name) == value
 
 
@@ -100,6 +107,8 @@ def test_config_validates_missing(tmp_path, name):
         ("HOLDOUT_START", "date(2010, 1, 1)", "HOLDOUT_START"),
         ("VETO_DE", "'200'", "VETO_DE"),
         ("EVENT_COOLOFF_DAYS", "True", "EVENT_COOLOFF_DAYS"),
+        ("MARKET_OPEN", "'9:15'", "MARKET_OPEN"),
+        ("MARKET_CLOSE", "'09:00'", "MARKET_CLOSE"),
     ],
 )
 def test_config_validates(tmp_path, name, bad_value, match):

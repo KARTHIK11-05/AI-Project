@@ -52,6 +52,10 @@ VETO_PE = 150
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
 
+# --- Market hours, IST (TRD 2 change 11, 12.2) ---------------------------------------
+MARKET_OPEN = "09:15"           # first minute the market is open
+MARKET_CLOSE = "15:30"          # last minute the market is open
+
 # --- Reproducibility ------------------------------------------------------------------
 SEED = 42
 
@@ -88,6 +92,13 @@ def _date(v: object) -> bool:
     return isinstance(v, date)
 
 
+def _hhmm(v: object) -> bool:
+    if not isinstance(v, str) or len(v) != 5 or v[2] != ":":
+        return False
+    hh, mm = v[:2], v[3:]
+    return hh.isdigit() and mm.isdigit() and int(hh) < 24 and int(mm) < 60
+
+
 # name -> (rule, description shown in the error)
 PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "LABEL_WINDOW_DAYS": (_int(1), "an int >= 1"),
@@ -110,6 +121,8 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "VETO_DE": (_num(0, lo_open=True), "a number > 0"),
     "VETO_PE": (_num(0, lo_open=True), "a number > 0"),
     "DRIFT_MIN_TRADES": (_int(1), "an int >= 1"),
+    "MARKET_OPEN": (_hhmm, "an 'HH:MM' string"),
+    "MARKET_CLOSE": (_hhmm, "an 'HH:MM' string"),
     "SEED": (_int(0), "an int >= 0"),
 }
 
@@ -127,6 +140,9 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("RR_MULTIPLE", "RISK_MIN_PCT", "MIN_TARGET_PCT"),
      lambda c: c["RR_MULTIPLE"] * c["RISK_MIN_PCT"] >= c["MIN_TARGET_PCT"],
      "RR_MULTIPLE x RISK_MIN_PCT must reach MIN_TARGET_PCT, or no trade can pass the gate"),
+    (("MARKET_OPEN", "MARKET_CLOSE"),
+     lambda c: c["MARKET_OPEN"] < c["MARKET_CLOSE"],
+     "MARKET_OPEN must be before MARKET_CLOSE"),
 ]
 
 
