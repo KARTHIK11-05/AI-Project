@@ -14,6 +14,7 @@ CORE, used by every lane:  config.py · trade_rule.py · state.py (SQLite) · ca
              fundamentals.py (live only)        quality_checker.py ────┘   starts trimmed ones late (D24)
                                                                                    │
 2 FEATURES   price_action.py ──► smc_features.py        ml_features.py (+ volatility.py)
+             features/: every feature function registered for the lookahead suite
              funnel.py (stages 1-4) ──► events.py (event table; labels from trade_rule.py)
                                                                                    │
 3 RESEARCH   base.py (SetupModel) · contenders: rule_baseline.py xgb.py lstm.py arima.py ets.py garch.py
@@ -312,6 +313,8 @@ Definitions (D25). Each feature is dated at the bar where it becomes known.
 | `er_n` | efficiency ratio: abs(c - c n bars ago) / sum of abs daily changes over n bars |
 | `garch_vol_h` | `models.volatility.garch_vol_forecast`: GARCH(1,1), constant mean, normal errors, fitted on the `GARCH_WINDOW` log returns ending at the date; square root of the summed h-day variance forecast, in %. Computed only for the dates asked for (event dates), because each value is a model fit. |
 
+**Lookahead suite.** `features.FEATURE_FUNCTIONS` registers every public feature function with its shape. Frame functions (one row per date) must give the same rows up to t when the data after t is removed. List functions (swings, zones, gaps, blocks, sweeps, breaks) take `asof`, which filters the full-series result, fills and breaks included; on data ending at t they must equal the full series with `asof` = t. `tests/test_feature_invariance.py` runs every registered function on synthetic data in the fast suite, and on 20 real tickers with 5 seeded dates each (using the real GARCH fit) in the slow suite. A public function missing from the registry fails a test, as does a module in `features/` that is not listed.
+
 ### 7.2 Funnel stages
 
 Stages 1-4 run identically in backtests and live scans. Stage 5 uses live-only data, so it runs in live scans only and backtest reports say so.
@@ -573,6 +576,7 @@ Each PRD gate item maps to one row here. A phase is Complete when every row for 
 | 1 | `test_purge` | No training label window reaches the test start. |
 | 1 | `test_trade_rule_agreement` | Label, harness and monitor replay agree on 100 trades. |
 | 1 | `test_swing_confirmation_date` | Swing features are dated at confirmation. |
+| 1 | `test_all_features_truncation_invariant` | Every registered feature gives the same value at a date whether or not later data exists, on 20 real tickers. |
 | 1 | `reports/baseline.md`, chart screenshots | Baseline floor per regime; detections checked by eye. |
 | 2 | `test_no_model_imports_outside_models` | The model slot is clean. |
 | 2 | `test_no_random_split` | Only expanding time splits exist. |

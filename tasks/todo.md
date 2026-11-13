@@ -207,7 +207,7 @@ About 60 indicators, plus a 20-day GARCH(1,1) volatility forecast supplied by `m
 - **Verify:** `pytest tests/test_ml_features.py tests/test_volatility.py`.
 - **Depends on:** Gate 0. **Files:** `features/ml_features.py`, `models/volatility.py`, `tests/test_ml_features.py`, `tests/test_volatility.py`, `config.py`. **Size:** M
 
-### - [ ] Task 1.11: Universal truncation-invariance suite
+### - [x] Task 1.11: Universal truncation-invariance suite
 One parametrised test that runs every public feature function through the lookahead check on 20 real tickers.
 - **Tests first:** `test_all_features_truncation_invariant` (`slow`: for sampled dates t, features computed from data ending at t equal features at t from the full series); `test_every_public_feature_function_is_registered` (a new feature cannot be added without joining the suite).
 - **Verify:** `pytest -m "phase1 and slow" tests/test_feature_invariance.py`.

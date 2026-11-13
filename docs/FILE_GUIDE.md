@@ -52,6 +52,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1B).
 
 | File | What it does | Status |
 | --- | --- | --- |
+| `features/__init__.py` | Lists every feature function, so the lookahead test checks each one. | Exists |
 | `features/price_action.py` | Finds swing highs and lows, support and resistance zones, candle patterns and the trend. Each is dated on the day it becomes known. | Exists |
 | `features/smc_features.py` | Finds fair value gaps, order blocks, liquidity sweeps and structure breaks. Used only to confirm a setup. | Exists |
 | `features/ml_features.py` | Calculates the 60 indicators (RSI, MACD, ATR and others) the models learn from. | Exists |
@@ -132,7 +133,8 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1B).
 | File | What it does | Status |
 | --- | --- | --- |
 | `tests/conftest.py` | Shared test helpers: fake price data, a fake Yahoo that counts its calls, a file walker for the source-scan tests, hand-built trade paths and the feature lookahead checks. | Exists |
-| `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Planned (every task) |
+| `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Exists (grows every task) |
+| `tests/test_feature_invariance.py` | Checks that no feature uses data from after its own date, on fake data and on 20 real stocks. | Exists |
 | `tests/fixtures/` | Small fixed data files used by tests: sample NSE and BSE lists now, the hand-labelled news set later (4.1). | Exists |
 | `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Exists |
 | `tracker/__init__.py` | The tracker's rules: what each status change needs, and a check that finds a broken file. | Exists |

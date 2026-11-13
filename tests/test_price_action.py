@@ -20,6 +20,8 @@ def _peak_at(i: int, n: int = 30) -> pd.DataFrame:
     return bars_from_closes(closes)
 
 
+@pytest.mark.phase1
+@pytest.mark.gate
 def test_swing_confirmation_date():
     """A swing at bar i, with k confirmation bars, first appears at bar i+k."""
     i = 12

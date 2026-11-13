@@ -83,6 +83,9 @@ def structure_breaks(ohlcv: pd.DataFrame, asof=None) -> pd.DataFrame: ...  # kin
 def premium_discount(ohlcv: pd.DataFrame) -> pd.Series: ...                # 0 at swing low, 1 at swing high
 def smc_status(ticker: str, date, *, ohlcv=None, reader=None) -> str: ... # confirm | neutral | conflict, for an existing event
 
+# features/__init__.py — every public feature function is registered: name -> (function, "frame" | "asof")
+FEATURE_FUNCTIONS: dict[str, tuple[Callable, str]]
+
 # features/ml_features.py  (TRD 7.1) — columns are config.FEATURE_COLUMNS, in order
 def indicator_vector(ohlcv: pd.DataFrame, vol_forecast=None, garch_dates=None) -> pd.DataFrame: ...
 
@@ -149,6 +152,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Data | `data/db.py` | built (0.9) |
 | Data | `data/quality_checker.py` | built (0.10) |
 | Data | `data/fundamentals.py` | planned (3.5) |
+| Features | `features/__init__.py` | built (1.11): `FEATURE_FUNCTIONS` registry for the lookahead suite |
 | Features | `features/price_action.py` | built (1.5-1.7) |
 | Features | `features/smc_features.py` | built (1.8-1.9) |
 | Features | `features/ml_features.py` | built (1.10) |
