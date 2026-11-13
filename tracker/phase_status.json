@@ -4,7 +4,9 @@
       "phase": 0,
       "name": "Foundation",
       "status": "In progress",
-      "evidence": [],
+      "evidence": [
+        "reports/data_quality.txt"
+      ],
       "verified": null
     },
     {
@@ -49,6 +51,12 @@
       "phase": 0,
       "action": "start",
       "detail": ""
+    },
+    {
+      "date": "2026-11-13",
+      "phase": 0,
+      "action": "evidence",
+      "detail": "reports/data_quality.txt"
     }
   ]
 }

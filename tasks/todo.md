@@ -108,10 +108,10 @@ Operational task: download the whole universe from 2011, run the quality gate, r
 - **Depends on:** 0.8, 0.9, 0.10. **Files:** `data/lake/` (not committed), `reports/data_quality.txt`. **Size:** S (long-running)
 
 ### GATE 0 — Foundation
-- [ ] **`test_env_clean_install`**, **`test_reload_no_network`**, **`test_config_validates`** pass.
-- [ ] `pytest` (everything, including `slow` and `network`) is green.
+- [x] **`test_env_clean_install`**, **`test_reload_no_network`**, **`test_config_validates`** pass.
+- [x] `pytest` (everything, including `slow` and `network`) is green.
 - [ ] `reports/data_quality.txt` saved and reviewed; quarantined tickers listed with reasons.
-- [ ] `CLAUDE.md` and `config.py` exist.
+- [x] `CLAUDE.md` and `config.py` exist.
 - [ ] PRD, TRD and flow diagram match the code as built.
 - [ ] Tracker shows Phase 0 Complete with evidence linked, set through the tracker CLI.
 
