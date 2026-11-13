@@ -1,0 +1,54 @@
+{
+  "phases": [
+    {
+      "phase": 0,
+      "name": "Foundation",
+      "status": "In progress",
+      "evidence": [],
+      "verified": null
+    },
+    {
+      "phase": 1,
+      "name": "Features, trade rule, funnel and harness",
+      "status": "Not started",
+      "evidence": [],
+      "verified": null
+    },
+    {
+      "phase": 2,
+      "name": "Model bake-off (M1)",
+      "status": "Not started",
+      "evidence": [],
+      "verified": null
+    },
+    {
+      "phase": 3,
+      "name": "Decision engine and scanner",
+      "status": "Not started",
+      "evidence": [],
+      "verified": null
+    },
+    {
+      "phase": 4,
+      "name": "Event risk and live overlays",
+      "status": "Not started",
+      "evidence": [],
+      "verified": null
+    },
+    {
+      "phase": 5,
+      "name": "Operations, dashboard and paper-trading gate",
+      "status": "Not started",
+      "evidence": [],
+      "verified": null
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-11-13",
+      "phase": 0,
+      "action": "start",
+      "detail": ""
+    }
+  ]
+}

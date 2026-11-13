@@ -243,7 +243,7 @@ All six phases restart at Not started. None of the v1 tracker's Complete marks c
 | 4 | Event risk and live overlays | Not started |  |  |
 | 5 | Operations, dashboard and paper-trading gate | Not started |  |  |
 
-Status values are Not started, In progress, Complete and Reopened. Only Complete unlocks the next phase. If a later phase exposes a flaw in an earlier one, the earlier phase goes to Reopened and work on the later phase stops until it is closed again.
+Status values are Not started, In progress, Complete and Reopened. Only Complete unlocks the next phase. If a later phase exposes a flaw in an earlier one, the earlier phase goes to Reopened and work on the later phase stops until it is closed again: every later phase that was In progress or Complete also goes to Reopened, and its evidence is cleared (D22). A phase can be marked Complete only with evidence files that exist in the repository. The file is changed only through `python -m tracker`, which refuses any change that breaks these rules and logs every change in its history; a test checks the committed file against the same rules.
 
 ## 8. Success metrics
 
@@ -308,6 +308,7 @@ Newest first. D1-D5 are carried from v1; D6-D20 were made on 12 Nov 2026 with th
 
 | ID | Date | Decision | Reason |
 | --- | --- | --- | --- |
+| D22 | 2026-11-13 | Reopening a phase also reopens every later phase that was started, and clears their evidence. | Later phases are built on the flawed one (for example, bake-off results on a reopened harness), so their evidence must be produced again. |
 | D21 | 2026-11-13 | Technical indicators are hand-coded in `features/ml_features.py`; no indicator library is used. | `ta` 0.11 no longer builds on current setuptools and pandas-ta is unmaintained. Hand-coded formulas are checked against hand-worked reference values (Task 1.10). |
 | D20 | 2026-11-12 | No v1 assets are salvaged: the universe, the price lake and the labelled news set are all rebuilt, and the repository has no v1 archive folder. | Owner's call (plan decision P2): no v1 assets are available. |
 | D19 | 2026-11-12 | TRD defaults are final: close-based stop, holdout from 2025-01-01, cost of 0.20% per side including slippage. | Owner's call (plan decision P3). Closes the stop-rule, holdout and cost open decisions. |

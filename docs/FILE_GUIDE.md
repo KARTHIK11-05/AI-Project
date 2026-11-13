@@ -134,6 +134,7 @@ Last updated: 2026-11-13 (Phase 0, sub-phase 0A in progress).
 | `tests/conftest.py` | Shared test helpers: fake price data, a temporary database and a fake Yahoo. | Exists (grows in 0.8, 1.1) |
 | `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Planned (every task) |
 | `tests/fixtures/` | Small fixed data files used by tests, including the hand-labelled news set. | Planned (0.7, 4.1) |
-| `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Planned (0.6) |
-| `tracker/__main__.py` | The command that updates the phase tracker. | Planned (0.6) |
+| `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Exists |
+| `tracker/__init__.py` | The tracker's rules: what each status change needs, and a check that finds a broken file. | Exists |
+| `tracker/__main__.py` | The command that updates the phase tracker (`python -m tracker status`). | Exists |
 | `reports/` | Saved evidence produced by code: data quality, backtests, the bake-off, calibration and more. Never edited by hand. | Planned (from 0.10) |
