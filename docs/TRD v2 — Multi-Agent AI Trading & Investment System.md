@@ -126,6 +126,10 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `EVENT_VETO_HOURS` | 72 | stage 5 |
 | `VETO_DE`, `VETO_PE` | 200, 150 | stage 5 |
 | `DRIFT_MIN_TRADES` | 30 | learning |
+| `DATA_START` | 2011-01-01 | downloader, splitter |
+| `SEED` | 42 | every seeded draw (bootstrap, samples, model fits) |
+
+Import raises `ConfigError` when a parameter is missing, has the wrong type or is out of range (`MAX_CANDIDATES` must be exactly 5, `RR_MULTIPLE` at least 3), and when four consistency rules fail: `RISK_MIN_PCT` ≤ `RISK_MAX_PCT`; `PURGE_DAYS` ≥ `LABEL_WINDOW_DAYS`; `HOLDOUT_START` after `DATA_START`; `RR_MULTIPLE` × `RISK_MIN_PCT` ≥ `MIN_TARGET_PCT`. Percent parameters ending in `_PCT` are in percentage points. Paths (`LAKE_DIR`, `UNIVERSE_PATH`, `STATE_DB_PATH`, `EVENTS_PATH`, `REPORTS_DIR`, `REGISTRY_DIR`, `TRACKER_PATH`) also live in config. `config_hash()` is the SHA-256 of every parameter except the paths, and is printed on every report.
 
 ### 5.2 Trade rule
 

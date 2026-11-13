@@ -1,0 +1,162 @@
+"""Every parameter of the trading system, validated on import.
+
+This file is the source of truth for every number (PRD section 12, rule 2). Each parameter
+has a rule in PARAMETER_SPEC; importing this module raises ConfigError if any parameter is
+missing, of the wrong type or out of range. Percent parameters ending in _PCT are in
+percentage points (4.0 means 4%).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import date
+from pathlib import Path
+from typing import Callable, Mapping
+
+
+class ConfigError(Exception):
+    """Raised on import when a parameter is missing, mistyped or out of range."""
+
+
+# --- Trade rule (TRD 5.2) -------------------------------------------------------------
+LABEL_WINDOW_DAYS = 60          # trading days until timeout
+RISK_MIN_PCT = 4.0              # ATR(14)/entry is clipped to [RISK_MIN_PCT, RISK_MAX_PCT]
+RISK_MAX_PCT = 5.0
+RR_MULTIPLE = 3                 # target = entry x (1 + RR_MULTIPLE x risk)
+COST_PER_SIDE_PCT = 0.20        # brokerage, taxes and slippage, per side (D19)
+
+# --- Funnel stage 1 (TRD 7.2) ---------------------------------------------------------
+MIN_TRADED_VALUE = 10_000_000   # Rs 1 crore, 20-day average daily traded value
+MIN_VOLUME = 50_000             # shares
+MIN_PRICE = 10.0                # rupees
+
+# --- Event table and validation (TRD 7.3, 8.1) ----------------------------------------
+EVENT_COOLOFF_DAYS = 10         # trading days per ticker between events
+PURGE_DAYS = 60                 # trading days dropped from the end of every training window
+DATA_START = date(2011, 1, 1)   # first date downloaded into the lake
+HOLDOUT_START = date(2025, 1, 1)  # locked holdout, scored once (D19)
+
+# --- Bake-off (TRD 9.3) ---------------------------------------------------------------
+TUNING_TRIALS = 50              # per model per fold, or TUNING_HOURS, whichever ends first
+TUNING_HOURS = 2
+
+# --- Scanner and gate (TRD 10) --------------------------------------------------------
+MAX_CANDIDATES = 5              # D14
+MIN_TARGET_PCT = 12.0           # target at least this far above entry
+
+# --- Stage 5 vetoes, live only (TRD 7.2, 11.2) ----------------------------------------
+EVENT_VETO_HOURS = 72
+VETO_DE = 200                   # debt-to-equity as Yahoo reports it (percent); D16
+VETO_PE = 150
+
+# --- Learning loop (TRD 12.3) ---------------------------------------------------------
+DRIFT_MIN_TRADES = 30
+
+# --- Reproducibility ------------------------------------------------------------------
+SEED = 42
+
+# --- Paths (machine-specific, not part of config_hash) --------------------------------
+ROOT = Path(__file__).resolve().parent
+LAKE_DIR = ROOT / "data" / "lake"
+UNIVERSE_PATH = ROOT / "data" / "universe.csv"
+STATE_DB_PATH = ROOT / "state.sqlite"
+EVENTS_PATH = ROOT / "events.parquet"
+REPORTS_DIR = ROOT / "reports"
+REGISTRY_DIR = ROOT / "models" / "registry"
+TRACKER_PATH = ROOT / "tracker" / "phase_status.json"
+
+
+# --- Validation -----------------------------------------------------------------------
+def _int(lo: int | None = None, hi: int | None = None) -> Callable[[object], bool]:
+    def check(v: object) -> bool:
+        return (isinstance(v, int) and not isinstance(v, bool)
+                and (lo is None or v >= lo) and (hi is None or v <= hi))
+    return check
+
+
+def _num(lo: float | None = None, hi: float | None = None, lo_open: bool = False):
+    def check(v: object) -> bool:
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            return False
+        if lo is not None and (v <= lo if lo_open else v < lo):
+            return False
+        return hi is None or v <= hi
+    return check
+
+
+def _date(v: object) -> bool:
+    return isinstance(v, date)
+
+
+# name -> (rule, description shown in the error)
+PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
+    "LABEL_WINDOW_DAYS": (_int(1), "an int >= 1"),
+    "RISK_MIN_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
+    "RISK_MAX_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
+    "RR_MULTIPLE": (_num(3), "a number >= 3 (PRD: minimum risk-reward 1:3)"),
+    "COST_PER_SIDE_PCT": (_num(0, 5), "a number in [0, 5]"),
+    "MIN_TRADED_VALUE": (_num(0, lo_open=True), "a number > 0"),
+    "MIN_VOLUME": (_int(1), "an int >= 1"),
+    "MIN_PRICE": (_num(0, lo_open=True), "a number > 0"),
+    "EVENT_COOLOFF_DAYS": (_int(0), "an int >= 0"),
+    "PURGE_DAYS": (_int(1), "an int >= 1"),
+    "DATA_START": (_date, "a date"),
+    "HOLDOUT_START": (_date, "a date"),
+    "TUNING_TRIALS": (_int(1), "an int >= 1"),
+    "TUNING_HOURS": (_num(0, lo_open=True), "a number > 0"),
+    "MAX_CANDIDATES": (_int(5, 5), "exactly 5 (D14)"),
+    "MIN_TARGET_PCT": (_num(0, lo_open=True), "a number > 0"),
+    "EVENT_VETO_HOURS": (_num(0, lo_open=True), "a number > 0"),
+    "VETO_DE": (_num(0, lo_open=True), "a number > 0"),
+    "VETO_PE": (_num(0, lo_open=True), "a number > 0"),
+    "DRIFT_MIN_TRADES": (_int(1), "an int >= 1"),
+    "SEED": (_int(0), "an int >= 0"),
+}
+
+# (parameters involved, rule, description)
+CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
+    (("RISK_MIN_PCT", "RISK_MAX_PCT"),
+     lambda c: c["RISK_MIN_PCT"] <= c["RISK_MAX_PCT"],
+     "RISK_MIN_PCT must not exceed RISK_MAX_PCT"),
+    (("PURGE_DAYS", "LABEL_WINDOW_DAYS"),
+     lambda c: c["PURGE_DAYS"] >= c["LABEL_WINDOW_DAYS"],
+     "PURGE_DAYS must cover the whole label window (LABEL_WINDOW_DAYS)"),
+    (("HOLDOUT_START", "DATA_START"),
+     lambda c: c["HOLDOUT_START"] > c["DATA_START"],
+     "HOLDOUT_START must be after DATA_START"),
+    (("RR_MULTIPLE", "RISK_MIN_PCT", "MIN_TARGET_PCT"),
+     lambda c: c["RR_MULTIPLE"] * c["RISK_MIN_PCT"] >= c["MIN_TARGET_PCT"],
+     "RR_MULTIPLE x RISK_MIN_PCT must reach MIN_TARGET_PCT, or no trade can pass the gate"),
+]
+
+
+def validate(namespace: Mapping[str, object]) -> None:
+    """Raises ConfigError listing every missing, mistyped or out-of-range parameter."""
+    missing = [n for n in PARAMETER_SPEC if n not in namespace]
+    if missing:
+        raise ConfigError(f"missing parameter(s): {', '.join(missing)}")
+    bad = [f"{n} = {namespace[n]!r} (must be {desc})"
+           for n, (rule, desc) in PARAMETER_SPEC.items() if not rule(namespace[n])]
+    if bad:
+        raise ConfigError("invalid parameter(s): " + "; ".join(bad))
+    broken = [f"{desc} (got {', '.join(f'{n}={namespace[n]!r}' for n in names)})"
+              for names, rule, desc in CROSS_CHECKS if not rule(namespace)]
+    if broken:
+        raise ConfigError("inconsistent parameters: " + "; ".join(broken))
+
+
+def parameters() -> dict[str, object]:
+    """Every validated parameter and its value (paths excluded)."""
+    return {name: globals()[name] for name in PARAMETER_SPEC}
+
+
+def config_hash(params: Mapping[str, object] | None = None) -> str:
+    """SHA-256 of the parameters, printed on every report to tie results to a config."""
+    params = parameters() if params is None else params
+    canonical = json.dumps(
+        {k: (v.isoformat() if isinstance(v, date) else v) for k, v in sorted(params.items())},
+        sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+validate(globals())

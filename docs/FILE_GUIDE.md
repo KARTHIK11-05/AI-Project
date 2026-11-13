@@ -26,7 +26,7 @@ Last updated: 2026-11-13 (Phase 0, sub-phase 0A in progress).
 | `.gitignore` | Tells git which files to leave out, such as the price data and the database. | Exists |
 | `<folder>/__init__.py` | Marks a folder as a Python package and says in one line what it holds. | Exists |
 | `.venv/` | The local Python 3.11 environment built from `requirements.txt`. Not kept in git. | Exists |
-| `config.py` | Holds every number and setting in one place and refuses to load if one is missing or wrong. | Planned (0.2) |
+| `config.py` | Holds every number and setting in one place and refuses to load if one is missing or wrong. | Exists |
 
 ## `core/` — rules shared by everything
 
