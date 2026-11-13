@@ -1,0 +1,94 @@
+"""Task 0.3: CLAUDE.md lists every module and the fixed rules; documents match decisions P1-P4."""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
+CLAUDE_MD = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+FILE_GUIDE = (DOCS / "FILE_GUIDE.md").read_text(encoding="utf-8")
+PRD = next(DOCS.glob("PRD v2*.md")).read_text(encoding="utf-8")
+TRD = next(DOCS.glob("TRD v2*.md")).read_text(encoding="utf-8")
+
+SKIP_DIRS = (".venv/", "tests/", ".git/")
+
+# TRD section 5.5: rules that must not be reversed.
+FIXED_RULES = [
+    "Price action originates every signal",
+    "SMC/ICT only confirms or downgrades",
+    "No autonomous execution",
+    "No model library imports outside `models/`",
+    "No data read past the as-of date",
+]
+
+# Public signatures from TRD sections 5, 6, 8 and 10.
+PUBLIC_SIGNATURES = [
+    "def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResult",
+    "class SetupModel(Protocol)",
+    "def get_ohlcv(ticker: str, start: date | None, end: date, asof: date) -> pd.DataFrame",
+    "def sync_universe_data(tickers: list[str] | None = None, full: bool = False) -> SyncReport",
+    "def run_quality_gate() -> QualityReport",
+    "def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold]) -> PerformanceReport",
+    "def scan(asof: date) -> ScanResult",
+]
+
+
+def _planned_modules() -> set[str]:
+    return {m for m in re.findall(r"`([\w/]+\.py)`", FILE_GUIDE) if not m.startswith("tests/")}
+
+
+def _existing_modules() -> set[str]:
+    found = set()
+    for path in ROOT.rglob("*.py"):
+        rel = path.relative_to(ROOT).as_posix()
+        if rel.startswith(SKIP_DIRS) or path.name == "__init__.py":
+            continue
+        found.add(rel)
+    return found
+
+
+def test_claude_md_lists_modules():
+    missing = sorted(m for m in _planned_modules() | _existing_modules() if f"`{m}`" not in CLAUDE_MD)
+    assert missing == []
+
+
+def test_claude_md_states_fixed_rules():
+    for rule in FIXED_RULES:
+        assert rule in CLAUDE_MD, rule
+
+
+def test_claude_md_lists_public_signatures():
+    for sig in PUBLIC_SIGNATURES:
+        assert sig in CLAUDE_MD, sig
+
+
+def test_file_guide_covers_existing_files():
+    """Every tracked source file appears in the file guide (PRD section 12, rule 6)."""
+    missing = sorted(m for m in _existing_modules() if f"`{m}`" not in FILE_GUIDE)
+    assert missing == []
+
+
+def test_trd_has_no_open_confirm_markers():
+    assert "(confirm)" not in TRD
+
+
+def test_no_v1_archive_in_documents():
+    assert "archive/v1" not in TRD
+    assert "archive/v1" not in PRD
+
+
+def test_prd_records_d19_and_d20():
+    assert re.search(r"^\| D19 \|.*TRD defaults", PRD, re.MULTILINE)
+    assert re.search(r"^\| D20 \|.*rebuil", PRD, re.MULTILINE | re.IGNORECASE)
+
+
+def test_prd_open_decisions_only_mentor_items():
+    block = PRD.split("**Open decisions**", 1)[1].split("##", 1)[0]
+    items = [ln for ln in block.splitlines() if ln.strip().startswith("- [ ]")]
+    assert len(items) == 2
+    assert all("mentor" in ln for ln in items)
+
+
+def test_prd_salvage_and_phase4_gate_have_no_v1_assets():
+    assert "Salvaged from v1**" not in PRD
+    gate4 = PRD.split("### Phase 4", 1)[1].split("### Phase 5", 1)[0]
+    assert "v1" not in gate4

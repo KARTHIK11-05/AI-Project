@@ -4,7 +4,7 @@ Nov 12, 2026 · @KARTHIK K PRASAD
 
 ## 1. Why v2
 
-v2 is a clean rebuild in which the prediction model is a pluggable slot, so XGBoost becomes one contender in a bake-off instead of being wired into every layer. The v1 codebase is archived as read-only reference; nothing is imported from it.
+v2 is a clean rebuild in which the prediction model is a pluggable slot, so XGBoost becomes one contender in a bake-off instead of being wired into every layer. No v1 code, data or labelled set is carried over: everything is rebuilt (D20).
 
 This PRD replaces the July 2026 PRD (v1.0). It was written from the v1 documents and the current system flowchart, which was the only document still matching the code.
 
@@ -130,8 +130,8 @@ A new repository with a trustworthy dataset and the rules that stop drift.
 
 1. New repo with `CLAUDE.md` (module names, public functions, fixed parameters) and a single `config.py`.
 2. Pinned Python environment.
-3. Universe file of 5,366 companies, rebuilt or carried over from v1.
-4. Daily OHLCV from 2011 in a Parquet lake, either re-downloaded or the v1 lake re-validated.
+3. Universe file rebuilt from the current NSE equity and BSE active lists; the row count is recorded at build time (D20).
+4. Daily OHLCV from 2011 downloaded fresh into a Parquet lake (D20).
 5. Five-check quality gate with a quarantine list for failing tickers.
 6. SQLite state store and the phase tracker file.
 
@@ -206,7 +206,7 @@ Everything the bake-off stands on. The harness is the riskiest module in the pro
 
 **Gate**
 
-- [ ] The v1 labelled set of 45 events is re-run; verification and classification accuracy are documented.
+- [ ] A new labelled set of at least 45 events, labelled by the owner before any classifier code is written, is run; verification and classification accuracy are documented.
 - [ ] A test confirms the news agent has no write path to positions.
 - [ ] Alert volume over a one-week live run is reviewed against a set limit.
 - [ ] Dashboard and reports state that sentiment and fundamentals carry no backtest claim.
@@ -226,13 +226,13 @@ Everything the bake-off stands on. The harness is the riskiest module in the pro
 - [ ] A shutdown signal during a task lets the task finish first.
 - [ ] Position monitor handles any number of open positions.
 - [ ] Every closure appears in the learning log; every model swap shows before and after metrics.
-- [ ] At least 30 closed paper trades over at least 3 months, none from v1.
+- [ ] At least 30 closed paper trades over at least 3 months, all made by v2.
 - [ ] Paper results compared with the backtest; any gap outside tolerance investigated.
 - [ ] Go/no-go decision written down.
 
 ## 7. Phase status tracker
 
-All six phases restart at Not started. The v1 tracker is archived and none of its Complete marks carry over. The same table lives in `tracker/phase_status.json`, which is the copy that tests read.
+All six phases restart at Not started. None of the v1 tracker's Complete marks carry over. The same table lives in `tracker/phase_status.json`, which is the copy that tests read.
 
 | Phase | Name | Status | Evidence | Verified |
 | --- | --- | --- | --- | --- |
@@ -256,15 +256,15 @@ Success is measured by expectancy after costs, not by win rate alone. At 1:3 ris
 | Win rate | Reported per regime. Break-even is 25%; 70-75% is the aspiration | Phases 2-3 |
 | Calibration | Each probability bucket within 5 points of its realised hit rate | Phase 3 |
 | Output discipline | Zero scans return more than 5 candidates; Wait returned whenever nothing passes | Phases 3 and 5 |
-| News classification | At or above v1's 93% on the 45-event labelled set, with verification accuracy reported beside it | Phase 4 |
+| News classification | At or above 93% (the v1 figure, kept as the target) on the new labelled set of at least 45 events, with verification accuracy reported beside it | Phase 4 |
 | Paper versus backtest | Paper win rate inside the backtest's 95% interval for the sample size, on at least 30 closed trades | Phase 5 |
 | Stability | 30 consecutive days with no crash and no lock violation | Phase 5 |
 
 A timed-out trade is closed at market on day 60 and counted by its realised R, so it is neither forced into a win nor a loss.
 
-## 9. Cut from v2, and salvaged from v1
+## 9. Cut from v2, and rebuilt instead of salvaged
 
-The cuts remove work that one person cannot verify properly. Data and labelled sets are salvaged; code is not.
+The cuts remove work that one person cannot verify properly. No v1 assets are available, so nothing is salvaged (D20).
 
 | Cut | Replaced by | Reason |
 | --- | --- | --- |
@@ -276,14 +276,13 @@ The cuts remove work that one person cannot verify properly. Data and labelled s
 | GLOSSARY, ARCHITECTURE and SESSION\_PROTOCOL as separate documents | PRD, TRD and `CLAUDE.md` | Fewer documents to keep in step. The glossary can stay as a static reference. |
 | Capital allocator (position sizing) | Nothing in v2. Cards show entry, stop and target; the user decides the size. | Owner's call. Can be built later as a separate module if wanted. |
 
-**Salvaged from v1**
+**Rebuilt instead of salvaged (D20)**
 
-- `data/universe.csv` (5,366 companies).
-- The Parquet lake, once it passes the v2 quality gate.
-- The 45-event labelled news test set.
-- v1's XGBoost walk-forward results, as a reference number. If v2's XGBoost lands far from it, find out why before trusting either.
-- The 16 v1 paper trades, as reference only. They came from a different system and do not count toward the v2 paper gate.
-- The system flowchart, which this rebuild follows.
+- `data/universe.csv` is rebuilt from the current exchange lists in Phase 0; its row count and build date are recorded in the data-quality report.
+- The Parquet lake is downloaded fresh from 2011 and must pass the v2 quality gate.
+- A new labelled news test set of at least 45 events is built in Phase 4, before any classifier code exists.
+- There is no v1 XGBoost reference number and no v1 paper-trade record to compare against.
+- The system flowchart is still followed; it is a design reference, not an asset.
 
 ## 10. Risk register
 
@@ -305,11 +304,13 @@ The cuts remove work that one person cannot verify properly. Data and labelled s
 
 ## 11. Decision log
 
-Newest first. D1-D5 are carried from v1; D6-D18 were made on 12 Nov 2026 with this rewrite.
+Newest first. D1-D5 are carried from v1; D6-D20 were made on 12 Nov 2026 with this rewrite and its build plan; later rows are dated.
 
 | ID | Date | Decision | Reason |
 | --- | --- | --- | --- |
 | D21 | 2026-11-13 | Technical indicators are hand-coded in `features/ml_features.py`; no indicator library is used. | `ta` 0.11 no longer builds on current setuptools and pandas-ta is unmaintained. Hand-coded formulas are checked against hand-worked reference values (Task 1.10). |
+| D20 | 2026-11-12 | No v1 assets are salvaged: the universe, the price lake and the labelled news set are all rebuilt, and the repository has no v1 archive folder. | Owner's call (plan decision P2): no v1 assets are available. |
+| D19 | 2026-11-12 | TRD defaults are final: close-based stop, holdout from 2025-01-01, cost of 0.20% per side including slippage. | Owner's call (plan decision P3). Closes the stop-rule, holdout and cost open decisions. |
 | D18 | 2026-11-12 | Build follows `tasks/plan.md`: 17 sub-phases, work stops for an owner report after each one, commits are made per task, and `docs/FILE_GUIDE.md` describes every file. | Owner's call: smaller steps with a review point after each, and a plain map of the repository. |
 | D17 | 2026-11-12 | Capital allocator removed from v2. No position sizing; paper trades are tracked in R and percent. | Owner's call. An allocator can be added later if wanted. |
 | D16 | 2026-11-12 | Stage 5 debt-to-equity veto tightened from 500 to 200 (2x debt); banks, NBFCs and insurers are exempt. | Owner's call: 5x debt was too loose. Live-only filter, so backtests are unaffected. |
@@ -333,10 +334,6 @@ Newest first. D1-D5 are carried from v1; D6-D18 were made on 12 Nov 2026 with th
 
 - [ ] Confirm the contender list with the mentor.
 - [ ] Confirm the mentor accepts barrier-hit probability as the common task, with native forecast metrics as a side table.
-- [ ] Stop rule: keep v1's close-based stop, or switch to an intraday-touch stop.
-- [ ] Reuse the v1 Parquet lake or re-download everything.
-- [ ] Holdout window of Jan 2025 - Oct 2026: accept, or shorten to keep more training data.
-- [ ] Cost per side for the backtest, checked against a real contract note.
 
 ## 12. Documentation rules
 

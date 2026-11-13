@@ -52,7 +52,7 @@ Python 3.11 on a single local machine. Exact versions are pinned in `requirement
 
 ## 4. Repository structure
 
-Folder names follow the v1 flowchart so the mental map carries over. New in v2: `core/`, `research/`, `models/contenders/`, `models/registry/`, `reports/` and `archive/`.
+Folder names follow the v1 flowchart so the mental map carries over. New in v2: `core/`, `research/`, `models/contenders/`, `models/registry/`, `reports/`, `tracker/`, `ui/` and `charts/`. There is no `archive/` folder (D20). `docs/FILE_GUIDE.md` describes every file.
 
 ```
 trading-system-v2/
@@ -94,11 +94,13 @@ trading-system-v2/
     reasoning.py            Ollama explanation with number check
   ops/
     system_controller.py    lock, self-test, threads, shutdown
+    selftest.py             boot checks
   app.py                    Streamlit dashboard
-  tests/
+  ui/                       dashboard pages and chat box
+  charts/                   Lightweight Charts component, self-hosted
+  tests/                    one test file per module, plus conftest.py and fixtures/
   reports/                  generated evidence, never hand-edited
-  tracker/phase_status.json
-  archive/v1/               old code, read-only, never imported
+  tracker/                  phase_status.json and the tracker CLI (python -m tracker)
 ```
 
 ## 5. Core contracts
@@ -107,19 +109,19 @@ Four contracts hold the system together: the config, the trade rule, the model i
 
 ### 5.1 Config
 
-`config.py` holds every number below and validates itself on import. Defaults marked "confirm" are open decisions in the PRD.
+`config.py` holds every number below and validates itself on import. All defaults are final (D19).
 
 | Parameter | Default | Used by |
 | --- | --- | --- |
 | `LABEL_WINDOW_DAYS` | 60 trading days | trade rule, purge, analogs |
 | `RISK_MIN_PCT`, `RISK_MAX_PCT` | 4%, 5% | trade rule |
 | `RR_MULTIPLE` | 3 | trade rule, gate |
-| `COST_PER_SIDE_PCT` | 0.20% including slippage (confirm) | trade rule |
+| `COST_PER_SIDE_PCT` | 0.20% including slippage | trade rule |
 | `MIN_TRADED_VALUE` | Rs 1 crore per day, 20-day average | funnel stage 1 |
 | `MIN_VOLUME`, `MIN_PRICE` | 50,000 shares, Rs 10 | funnel stage 1 |
 | `EVENT_COOLOFF_DAYS` | 10 trading days per ticker | event table |
 | `PURGE_DAYS` | 60 trading days | splitter |
-| `HOLDOUT_START` | 2025-01-01 (confirm) | splitter |
+| `HOLDOUT_START` | 2025-01-01 | splitter |
 | `TUNING_TRIALS`, `TUNING_HOURS` | 50, 2 | bake-off |
 | `MAX_CANDIDATES` | 5 | scanner |
 | `MIN_TARGET_PCT` | 12% | gate |
@@ -356,7 +358,7 @@ The news agent keeps its v1 design: ingest from several trust tiers, verify, cla
 - **Entity linking** is limited to holdings and the watchlist.
 - **De-duplication** clusters near-identical stories; the cluster size across independent outlets is the corroboration count.
 - **States:** Unconfirmed (no impact estimate), Developing, Confirmed. A later official denial downgrades the state and logs the reversal.
-- **Categories:** leadership change, executive death or tragedy, governance or scandal, corporate action, regulatory or legal, macro shock, operational disruption. The v1 flowchart says the classifier had 8 categories; copy the eighth from `archive/v1` into config at Phase 4.
+- **Categories:** leadership change, executive death or tragedy, governance or scandal, corporate action, regulatory or legal, macro shock, operational disruption. The v1 classifier had an eighth category that cannot be recovered (D20), so the eighth is `other` for items that fit none of the seven. The list is held in config from Phase 4.
 - **Impact estimate** needs Developing or better. It gives direction, a magnitude band, a confidence level and the historical analogs it rests on, never a single precise figure.
 - **Alert record:** timestamp, ticker, category, state, confidence, sources, paraphrased summary, impact estimate. The suggested action is always "review".
 
@@ -475,7 +477,7 @@ Each PRD gate item maps to one row here. A phase is Complete when every row for 
 | 3 | `test_gate_boundaries`, `test_cap_five`, `test_wait` | Gate, cap and Wait behave at the edges. |
 | 3 | `test_smc_cannot_originate` | SMC/ICT only acts on existing events. |
 | 3 | `reports/calibration.png` | Buckets within 5 points of realised rates. |
-| 4 | `reports/news_eval.md` | Verification and classification accuracy on the 45-event set. |
+| 4 | `reports/news_eval.md` | Verification and classification accuracy on the new labelled set of at least 45 events. |
 | 4 | `test_news_no_position_write` | News modules cannot write to `positions`. |
 | 4 | Alert-volume review note | One live week stayed under the alert limit. |
 | 5 | `test_selftest_halts`, `test_duplicate_launch`, `test_shutdown_finishes_task` | Lifecycle safety. |

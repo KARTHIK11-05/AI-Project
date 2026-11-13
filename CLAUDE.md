@@ -1,0 +1,173 @@
+# CLAUDE.md — Trading System v2 constitution
+
+Read this first in every coding session. It names every module and public function, and the rules that must not be reversed. If this file, a document and `config.py` disagree, `config.py` wins and the documents are fixed in the same session.
+
+## Start and end of every session
+
+1. Read this file, `tracker/phase_status.json` (`python -m tracker status`) and the open phase's gate in `tasks/todo.md`.
+2. Work the next unticked task in `tasks/todo.md`, test first.
+3. **Stop and report after every sub-phase** (checkpoint or gate). Do not start the next sub-phase until the owner says so.
+4. End by updating the tracker through `python -m tracker`, never by hand.
+
+## Rules that must not be reversed
+
+These come from PRD section 3 and TRD section 5.5. Changing one needs a new decision-log row in the PRD, signed off by the owner.
+
+1. **Price action originates every signal.** An event exists only when a ticker passes funnel stages 1-4 and shows a price-action trigger.
+2. **SMC/ICT only confirms or downgrades** a candidate that already exists. No SMC function produces events.
+3. **No autonomous execution.** The system never places, sizes or closes a real order. Paper trades are tracked in R and percent only; there is no capital allocator (D17).
+4. **No model library imports outside `models/`.** `xgboost`, `torch`, `statsforecast` and `arch` are imported only inside `models/`. Lanes 4-7 load the champion through `models/registry/champion.json`.
+5. **No data read past the as-of date.** `data/db.get_ohlcv` is the only read path for prices and raises `LookaheadError` when `end > asof`. Features are dated at confirmation, never at the swing bar.
+6. **One trade rule.** Labels, the backtest harness and the live position monitor all call `core/trade_rule.simulate_trade`.
+7. **No random train/test split** anywhere. Only the expanding, purged walk-forward folds in `research/harness.py`.
+8. **The holdout (from `HOLDOUT_START`) is scored once**, after all tuning is frozen, and the run is logged.
+9. **Sentiment and fundamentals are live-only.** They never enter training, labels or backtests (D9).
+10. **The LLM adds no number.** Every figure in generated text must appear in the input JSON, or the text is discarded.
+11. **All runtime state lives in `state.sqlite`.** SQL write statements exist only in `core/state.py`.
+12. **Every number lives in `config.py`**, which validates itself on import. No magic numbers in modules.
+13. **Reports and the tracker are written by code** and never edited by hand.
+
+## Working rules (owner, 12 Nov 2026)
+
+- One commit per task; tests and the code they cover go in the same commit. Never commit `data/lake/`, `events.parquet` or `state.sqlite`.
+- A change to an interface, parameter, threshold, module name or flow updates the TRD, adds a PRD decision-log row, and updates this file and `tasks/plan.md` in the same session.
+- A file that is added, renamed or removed updates `docs/FILE_GUIDE.md` in the same commit.
+- No test is skipped, deleted or weakened to reach green. A later phase that breaks an earlier test reopens that phase.
+
+## Environment and commands
+
+- Python 3.11 in `.venv` (`.venv\Scripts\python.exe`). Exact versions in `requirements.txt`; not changed mid-phase.
+- Fast loop: `pytest tests/test_<module>.py`
+- Before every commit: `pytest -m "not slow and not network"`
+- Sub-phase checkpoint: `pytest -m "not network"`
+- Phase gate: `pytest -m "phaseN and gate"`, then `pytest`
+- Markers (registered, `--strict-markers`): `integration`, `slow`, `network`, `gate`, `phase0`-`phase5`.
+
+## Conventions
+
+- **OHLCV frames** have a `DatetimeIndex` named `date` (sorted, unique, trading days only) and columns `open`, `high`, `low`, `close`, `volume` in that order. `volume` is an integer.
+- **Percent parameters** ending in `_PCT` are in percentage points: `RISK_MIN_PCT = 4.0` means 4%.
+- **Times** are timezone-aware. Market time is IST (`core.calendar.IST`, UTC+05:30).
+- **Network access** (Yahoo, news feeds, Ollama) sits behind injectable functions; tests use fakes and never touch the network unless marked `network`.
+- **Seeds** come from `config.SEED`. Reports contain no timestamps or unordered iteration, and print the survivorship note, the event-table hash and `config.config_hash()`.
+
+## Public functions
+
+Signatures fixed by the TRD. Changing one is an interface change (see Working rules).
+
+```python
+# config.py
+def parameters() -> dict[str, object]: ...
+def config_hash(params: Mapping[str, object] | None = None) -> str: ...
+
+# core/trade_rule.py  (TRD 5.2)
+def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResult: ...
+
+# models/base.py  (TRD 5.3)
+class SetupModel(Protocol):
+    name: str
+    def fit(self, events: pd.DataFrame, asof: pd.Timestamp) -> None: ...
+    def predict_proba(self, events: pd.DataFrame) -> pd.Series: ...
+    def save(self, path: Path) -> None: ...
+    @classmethod
+    def load(cls, path: Path) -> "SetupModel": ...
+
+# data/  (TRD 6)
+def get_ohlcv(ticker: str, start: date | None, end: date, asof: date) -> pd.DataFrame: ...
+def sync_universe_data(tickers: list[str] | None = None, full: bool = False) -> SyncReport: ...
+def run_quality_gate() -> QualityReport: ...
+
+# research/harness.py  (TRD 8.3)
+def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold]) -> PerformanceReport: ...
+
+# decision/scanner.py  (TRD 10)
+def scan(asof: date) -> ScanResult: ...
+
+# core/calendar.py
+class NSECalendar:
+    def __init__(self, trading_days: Iterable[date] | pd.DatetimeIndex, holidays: Iterable[date] = ()) -> None: ...
+    def is_trading_day(self, d: date) -> bool: ...
+    def add_trading_days(self, d: date, n: int) -> date: ...
+    def trading_days_between(self, start: date, end: date) -> list[date]: ...
+    def is_market_open(self, ts: datetime) -> bool: ...
+
+# core/state.py  (TRD 5.4, 14) — one writer method per table, listed in StateStore.WRITERS
+class StateStore:
+    def __init__(self, path: Path | None = None) -> None: ...
+    def query(self, sql: str, params: Sequence = ()) -> list[dict]: ...   # SELECT only
+    def set_system_status(self, status: SystemStatus | str, detail: str = "") -> None: ...
+    def get_system_status(self) -> dict | None: ...
+
+# tracker/  (PRD 7) — also `python -m tracker {status,start,evidence,complete,reopen}`
+class Tracker:
+    def start(self, phase: int, today: date | None = None) -> None: ...
+    def add_evidence(self, phase: int, paths: list[Path]) -> None: ...
+    def complete(self, phase: int, evidence: list[Path], today: date | None = None) -> None: ...
+    def reopen(self, phase: int, reason: str, today: date | None = None) -> None: ...
+```
+
+## Modules
+
+Status: **built** (exists and tested) or **planned** (task number in `tasks/todo.md`). `docs/FILE_GUIDE.md` has a one-line description of every file.
+
+| Lane | Module | Status |
+| --- | --- | --- |
+| Config | `config.py` | built (0.2) |
+| Core | `core/calendar.py` | planned (0.4) |
+| Core | `core/state.py` | planned (0.5) |
+| Core | `core/trade_rule.py` | planned (1.1-1.4) |
+| Tracker | `tracker/__main__.py` | planned (0.6) |
+| Data | `data/build_universe.py` | planned (0.7) |
+| Data | `data/downloader.py` | planned (0.8) |
+| Data | `data/db.py` | planned (0.9) |
+| Data | `data/quality_checker.py` | planned (0.10) |
+| Data | `data/fundamentals.py` | planned (3.5) |
+| Features | `features/price_action.py` | planned (1.5-1.7) |
+| Features | `features/smc_features.py` | planned (1.8-1.9) |
+| Features | `features/ml_features.py` | planned (1.10) |
+| Features | `features/funnel.py` | planned (1.12-1.13) |
+| Features | `features/events.py` | planned (1.14) |
+| Models | `models/base.py` | planned (1.16) |
+| Models | `models/volatility.py` | planned (1.10) |
+| Models | `models/path_sim.py` | planned (2.6) |
+| Models | `models/calibration.py` | planned (3.1) |
+| Models | `models/contenders/rule_baseline.py` | planned (1.20) |
+| Models | `models/contenders/xgb.py` | planned (2.5) |
+| Models | `models/contenders/garch.py` | planned (2.6) |
+| Models | `models/contenders/arima.py` | planned (2.7) |
+| Models | `models/contenders/ets.py` | planned (2.8) |
+| Models | `models/contenders/lstm.py` | planned (2.9) |
+| Research | `research/harness.py` | planned (1.15-1.18) |
+| Research | `research/report.py` | planned (1.19, 2.14) |
+| Research | `research/bakeoff.py` | planned (2.3) |
+| Research | `research/tuning.py` | planned (2.4) |
+| Research | `research/native_metrics.py` | planned (2.10) |
+| Research | `research/selection.py` | planned (2.11) |
+| Research | `research/holdout.py` | planned (2.13) |
+| Research | `research/paper_report.py` | planned (5.14) |
+| Decision | `decision/smc_confirm.py` | planned (3.2) |
+| Decision | `decision/analogs.py` | planned (3.3) |
+| Decision | `decision/gate.py` | planned (3.4) |
+| Decision | `decision/vetoes.py` | planned (3.5) |
+| Decision | `decision/scanner.py` | planned (3.6-3.7) |
+| Agents | `agents/news_agent.py` | planned (4.2, 4.6) |
+| Agents | `agents/source_verifier.py` | planned (4.3) |
+| Agents | `agents/event_classifier.py` | planned (4.4) |
+| Agents | `agents/impact_assessor.py` | planned (4.5) |
+| Agents | `agents/news_eval.py` | planned (4.1) |
+| Agents | `agents/sentiment.py` | planned (4.8) |
+| Agents | `agents/position_monitor.py` | planned (5.1) |
+| Agents | `agents/watchlist_monitor.py` | planned (5.2) |
+| Agents | `agents/learning.py` | planned (5.3-5.4) |
+| Agents | `agents/garbage_collector.py` | planned (5.5) |
+| Agents | `agents/maintenance.py` | planned (5.5) |
+| Agents | `agents/reasoning.py` | planned (5.6) |
+| Dashboard | `app.py` | planned (5.7) |
+| Dashboard | `ui/pages_scan.py` | planned (5.7) |
+| Dashboard | `ui/pages_monitor.py` | planned (5.8) |
+| Dashboard | `ui/chat.py` | planned (5.9) |
+| Dashboard | `charts/component.py` | planned (1.21) |
+| Ops | `ops/system_controller.py` | planned (5.10, 5.12) |
+| Ops | `ops/selftest.py` | planned (5.11) |
+
+Layer rule: a module may import only from lanes above it in this table's order (config, core, data, features, models, research, decision, agents, dashboard, ops). `tracker/` imports only `config`.

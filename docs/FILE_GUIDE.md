@@ -15,7 +15,7 @@ Last updated: 2026-11-13 (Phase 0, sub-phase 0A in progress).
 | `docs/FILE_GUIDE.md` | This file. A plain map of the repository. | Exists |
 | `tasks/plan.md` | The build plan: decisions, working rules, build order, test strategy and risks. | Exists |
 | `tasks/todo.md` | The task list. Every task with its tests, and a checklist for each checkpoint and gate. | Exists |
-| `CLAUDE.md` | The rule book read at the start of every coding session: module names, public functions and rules that must not be reversed. | Planned (0.3) |
+| `CLAUDE.md` | The rule book read at the start of every coding session: module names, public functions and rules that must not be reversed. | Exists |
 
 ## Project setup
 
