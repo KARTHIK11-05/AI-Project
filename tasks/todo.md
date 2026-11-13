@@ -214,9 +214,9 @@ One parametrised test that runs every public feature function through the lookah
 - **Depends on:** 1.5-1.10. **Files:** `tests/test_feature_invariance.py`, `features/__init__.py`. **Size:** S
 
 ### Checkpoint 1B
-- [ ] `pytest -m "not network"` is green, including the invariance suite on real data.
-- [ ] No module in `features/` imports `xgboost`, `torch`, `statsforecast` or `arch`.
-- [ ] Feature column list is frozen in config and recorded in the TRD.
+- [x] `pytest -m "not network"` is green, including the invariance suite on real data (358 passed, 2026-11-13).
+- [x] No module in `features/` imports `xgboost`, `torch`, `statsforecast` or `arch`.
+- [x] Feature column list is frozen in config and recorded in the TRD.
 
 ## Sub-phase 1C: Funnel and event table
 
