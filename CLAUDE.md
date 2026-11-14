@@ -151,6 +151,9 @@ def load_champion(*, root=None) -> SetupModel: ...
 # models/contenders/rule_baseline.py  (TRD 9.1) — the floor
 class RuleBaseline:   # SetupModel; RuleBaseline(reader=None); fires(ticker, signal_date) -> bool; hit_rate
 
+# models/contenders/xgb.py  (TRD 9.1, D34) — FEATURE_COLUMNS only; reads no prices
+class XGBContender:  # XGBContender(reader=None, *, use_garch=True, **params); params from XGB_DEFAULTS / XGB_SEARCH; use_garch=False -> name "xgb_no_garch"
+
 # research/baseline.py — python -m research.baseline [--rebuild]
 def build_events(path=None, *, tickers=None, asof=None, reader=None) -> tuple[pd.DataFrame, str]: ...   # cut by resolvable (D30)
 def resolvable(events: pd.DataFrame, trading_days) -> pd.DataFrame: ...   # signals before days[-(LABEL_WINDOW_DAYS + 1)]
@@ -237,7 +240,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/calibration.py` | planned (3.1) |
 | Models | `models/contenders/rule_baseline.py` | built (1.20) |
 | Models | `models/registry/__init__.py` | built (2.1): contender list, versioned saves, `champion.json` |
-| Models | `models/contenders/xgb.py` | planned (2.5) |
+| Models | `models/contenders/xgb.py` | built (2.5) |
 | Models | `models/contenders/garch.py` | planned (2.6) |
 | Models | `models/contenders/arima.py` | planned (2.7) |
 | Models | `models/contenders/ets.py` | planned (2.8) |

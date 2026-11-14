@@ -178,6 +178,8 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `HOLDOUT_START` | 2025-01-01 | splitter |
 | `TUNING_TRIALS`, `TUNING_HOURS` | 50, 2 | bake-off |
 | `BAKEOFF_SAMPLE_CAP` | 5000 test events per fold, at most | bake-off sample (D31) |
+| `XGB_DEFAULTS` | max_depth 4, learning_rate 0.05, n_estimators 300, subsample 0.8, scale_pos_weight 1.0 | XGBoost before tuning (D34) |
+| `XGB_SEARCH` | max_depth 2-8, learning_rate 0.01-0.3 (log scale), n_estimators 100-800, subsample 0.5-1.0, scale_pos_weight 0.5-3.0 | XGBoost tuning ranges (D34) |
 | `MAX_CANDIDATES` | 5 | scanner |
 | `CHART_BARS`, `CHART_WIDTH`, `CHART_HEIGHT` | 250 bars, 1100 x 560 pixels | chart |
 | `CHART_AFTER_BARS` | 20 bars after a trade's exit | chart visual check |
@@ -198,7 +200,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `QC_MAX_MOVE_PCT` | 50% | quality gate check 5 |
 | `MARKET_OPEN`, `MARKET_CLOSE` | "09:15", "15:30" IST, both minutes included | calendar, monitors |
 
-Import raises `ConfigError` when a parameter is missing, has the wrong type or is out of range (`MAX_CANDIDATES` must be exactly 5, `RR_MULTIPLE` at least 3), and when nine consistency rules fail: `RISK_MIN_PCT` ≤ `RISK_MAX_PCT`; `PURGE_DAYS` ≥ `LABEL_WINDOW_DAYS`; `HOLDOUT_START` after `DATA_START`; `MARKET_OPEN` before `MARKET_CLOSE`; `RR_MULTIPLE` × `RISK_MIN_PCT` ≥ `MIN_TARGET_PCT`; `SMC_CONFLICT_SCORE` < `SMC_CONFIRM_SCORE`; `TREND_SMA_SHORT` < `TREND_SMA_LONG`; `FUNNEL_RSI_MIN` < `FUNNEL_RSI_MAX`; `REGIMES` starts at `DATA_START` and ends with the holdout at `HOLDOUT_START`. Percent parameters ending in `_PCT` are in percentage points. Paths (`LAKE_DIR`, `UNIVERSE_PATH`, `STATE_DB_PATH`, `EVENTS_PATH`, `REPORTS_DIR`, `REGISTRY_DIR`, `TRACKER_PATH`) also live in config. `config_hash()` is the SHA-256 of every parameter except the paths, and is printed on every report.
+Import raises `ConfigError` when a parameter is missing, has the wrong type or is out of range (`MAX_CANDIDATES` must be exactly 5, `RR_MULTIPLE` at least 3), and when ten consistency rules fail: `RISK_MIN_PCT` ≤ `RISK_MAX_PCT`; `PURGE_DAYS` ≥ `LABEL_WINDOW_DAYS`; `HOLDOUT_START` after `DATA_START`; `MARKET_OPEN` before `MARKET_CLOSE`; `RR_MULTIPLE` × `RISK_MIN_PCT` ≥ `MIN_TARGET_PCT`; `SMC_CONFLICT_SCORE` < `SMC_CONFIRM_SCORE`; `TREND_SMA_SHORT` < `TREND_SMA_LONG`; `FUNNEL_RSI_MIN` < `FUNNEL_RSI_MAX`; `REGIMES` starts at `DATA_START` and ends with the holdout at `HOLDOUT_START`; `XGB_DEFAULTS` names the `XGB_SEARCH` parameters in order, each inside its range. Percent parameters ending in `_PCT` are in percentage points. Paths (`LAKE_DIR`, `UNIVERSE_PATH`, `STATE_DB_PATH`, `EVENTS_PATH`, `REPORTS_DIR`, `REGISTRY_DIR`, `TRACKER_PATH`) also live in config. `config_hash()` is the SHA-256 of every parameter except the paths, and is printed on every report.
 
 ### 5.2 Trade rule
 
@@ -460,6 +462,8 @@ Each contender returns P(target before stop) for every event, and `research/bake
 | ARIMA | statsforecast AutoARIMA | Trailing 500 daily log returns of the ticker | Simulate 2,000 paths of 60 days: ARIMA mean, GARCH variance; share of paths that hit target before stop | Order search bounds |
 | ETS | statsforecast AutoETS | Trailing 500 days of log price | Same simulation, using the model's own error variance | Model form (additive or damped trend) |
 | GARCH(1,1) | arch | Trailing 500 daily log returns | Same simulation with zero drift and GARCH variance: a pure-volatility benchmark | Distribution (normal or Student-t) |
+
+**XGBoost, exactly (D34).** `models/contenders/xgb.XGBContender(reader=None, *, use_garch=True, **params)` trains `xgboost.XGBClassifier` (binary logistic, histogram trees, one thread, `random_state=SEED`) on `FEATURE_COLUMNS` in config order, ignoring every other column; a missing feature column raises. It reads no prices. The tuned parameters are depth, learning rate, number of trees, row subsampling and class weight (`scale_pos_weight`), with defaults in `XGB_DEFAULTS` and ranges in `XGB_SEARCH`; any other parameter is refused. `use_garch=False` drops `garch_vol_20` and names the model `xgb_no_garch`, for the GARCH ablation (section 9.2). The booster is saved in UBJSON inside a JSON file with the parameters and the flag.
 
 **Rule baseline, exactly (D27).** `models/contenders/rule_baseline.RuleBaseline` fires when `price_action.support_bounce` is true and `trend_state` is `up` on the signal date, computed from prices it reads itself up to that date (so the harness's as-of cap applies). Its probability is the share of targets among the events it was fitted on; it returns 0 where it does not fire, for a ticker it cannot read, or a date with no bar. Every event in the table is a support bounce in an uptrend by construction, so on real events it fires every time, its validation predictions are one constant and the threshold falls to 0: the floor is "take every event". A real event on which it does not fire means a flag came out differently with less data, which would be lookahead. `research/baseline.py` (`python -m research.baseline [--rebuild]`) builds the full event table with the GARCH fit, saves it to `events.parquet` unless one exists, runs the baseline through folds 1-4 and writes `reports/baseline.md`.
 

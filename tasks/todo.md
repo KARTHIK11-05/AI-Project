@@ -356,7 +356,7 @@ A shared tuner (50 Optuna trials or 2 hours, whichever ends first, tuning on the
 
 Each contender must pass the contract suite from Task 2.4 in addition to its own tests.
 
-### - [ ] Task 2.5: XGBoost contender
+### - [x] Task 2.5: XGBoost contender
 - **Tests first:** `test_xgb_learns_separable_synthetic_events` (beats 0.9 AUC on a planted signal); `test_xgb_uses_only_frozen_feature_columns`; `test_xgb_search_space_matches_trd`; `test_xgb_with_and_without_garch_feature_flag` (for the ablation).
 - **Verify:** `pytest tests/test_xgb.py tests/test_contender_contract.py`.
 - **Depends on:** 2.4. **Files:** `models/contenders/xgb.py`, `tests/test_xgb.py`. **Size:** S

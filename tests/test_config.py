@@ -170,3 +170,24 @@ def test_paths_live_under_repo_root():
         path = getattr(config, name)
         assert isinstance(path, Path)
         assert path.is_relative_to(config.ROOT), name
+
+
+@pytest.mark.parametrize("name, value, match", [
+    ("XGB_SEARCH", "(('max_depth', 8, 2, 'int'),)", "XGB_SEARCH"),                  # low > high
+    ("XGB_SEARCH", "(('max_depth', 2.5, 8, 'int'),)", "XGB_SEARCH"),                # int range
+    ("XGB_SEARCH", "(('learning_rate', 0.0, 0.3, 'log'),)", "XGB_SEARCH"),          # log of 0
+    ("XGB_SEARCH", "(('max_depth', 2, 8, 'cubic'),)", "XGB_SEARCH"),
+    ("XGB_SEARCH", "(('a', 1, 2, 'int'), ('a', 1, 2, 'int'))", "XGB_SEARCH"),
+    ("XGB_DEFAULTS", "(('max_depth', 'four'),)", "XGB_DEFAULTS"),
+    ("XGB_DEFAULTS", "(('max_depth', 4), ('learning_rate', 0.05), ('n_estimators', 300),"
+                     " ('subsample', 0.8), ('scale_pos_weight', 9.0))", "XGB_DEFAULTS"),  # outside
+    ("XGB_DEFAULTS", "(('max_depth', 4.5), ('learning_rate', 0.05), ('n_estimators', 300),"
+                     " ('subsample', 0.8), ('scale_pos_weight', 1.0))", "XGB_DEFAULTS"),  # not int
+    ("XGB_DEFAULTS", "(('learning_rate', 0.05), ('max_depth', 4), ('n_estimators', 300),"
+                     " ('subsample', 0.8), ('scale_pos_weight', 1.0))", "XGB_DEFAULTS"),  # order
+])
+def test_xgb_search_validated(tmp_path, name, value, match):
+    """Multi-line tuples are assigned again just before validation runs (Task 2.5)."""
+    source = SOURCE.replace("\nvalidate(globals())", f"\n{name} = {value}\nvalidate(globals())")
+    assert source != SOURCE
+    _assert_config_error(tmp_path, source, match)

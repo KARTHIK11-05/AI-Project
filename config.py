@@ -135,6 +135,14 @@ TUNING_TRIALS = 50              # per model per fold, or TUNING_HOURS, whichever
 TUNING_HOURS = 2
 BAKEOFF_SAMPLE_CAP = 5000       # test events scored per fold, at most; stratified by month
 
+# --- Contenders (TRD 9.1) ------------------------------------------------------------
+# XGBoost: untuned defaults, and the tuner's search ranges (name, low, high, int | float | log).
+XGB_DEFAULTS = (("max_depth", 4), ("learning_rate", 0.05), ("n_estimators", 300),
+                ("subsample", 0.8), ("scale_pos_weight", 1.0))
+XGB_SEARCH = (("max_depth", 2, 8, "int"), ("learning_rate", 0.01, 0.3, "log"),
+              ("n_estimators", 100, 800, "int"), ("subsample", 0.5, 1.0, "float"),
+              ("scale_pos_weight", 0.5, 3.0, "float"))
+
 # --- Scanner and gate (TRD 10) --------------------------------------------------------
 MAX_CANDIDATES = 5              # D14
 MIN_TARGET_PCT = 12.0           # target at least this far above entry
@@ -211,6 +219,38 @@ def _regimes(v: object) -> bool:
         return False
     starts = [r[1] for r in v]
     return starts == sorted(set(starts)) and len({r[0] for r in v}) == len(v)
+
+
+def _search(v: object) -> bool:
+    """A tuple of (name, low, high, kind): unique names, numbers with low < high, kind int
+    (both ends ints), float or log (low > 0)."""
+    if not (isinstance(v, tuple) and v and all(isinstance(r, tuple) and len(r) == 4 for r in v)):
+        return False
+    names = [r[0] for r in v]
+    if len(set(names)) != len(names) or not all(_str(n) for n in names):
+        return False
+    for _, lo, hi, kind in v:
+        if not (_num()(lo) and _num()(hi) and lo < hi and kind in ("int", "float", "log")):
+            return False
+        if kind == "int" and not (_int()(lo) and _int()(hi)):
+            return False
+        if kind == "log" and lo <= 0:
+            return False
+    return True
+
+
+def _defaults(v: object) -> bool:
+    """A tuple of (name, number) pairs with unique names."""
+    return (isinstance(v, tuple) and bool(v)
+            and all(isinstance(r, tuple) and len(r) == 2 and _str(r[0]) and _num()(r[1]) for r in v)
+            and len({r[0] for r in v}) == len(v))
+
+
+def _inside(defaults, search) -> bool:
+    ranges = {name: (lo, hi, kind) for name, lo, hi, kind in search}
+    return ([d[0] for d in defaults] == list(ranges)
+            and all(ranges[n][0] <= x <= ranges[n][1] and (ranges[n][2] != "int" or _int()(x))
+                    for n, x in defaults))
 
 
 def _hhmm(v: object) -> bool:
@@ -291,6 +331,8 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "TUNING_TRIALS": (_int(1), "an int >= 1"),
     "TUNING_HOURS": (_num(0, lo_open=True), "a number > 0"),
     "BAKEOFF_SAMPLE_CAP": (_int(1), "an int >= 1"),
+    "XGB_DEFAULTS": (_defaults, "a tuple of (name, number) pairs with unique names"),
+    "XGB_SEARCH": (_search, "a tuple of (name, low, high, int | float | log) with low < high"),
     "MAX_CANDIDATES": (_int(5, 5), "exactly 5 (D14)"),
     "MIN_TARGET_PCT": (_num(0, lo_open=True), "a number > 0"),
     "EVENT_VETO_HOURS": (_num(0, lo_open=True), "a number > 0"),
@@ -329,6 +371,9 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
      lambda c: c["REGIMES"][0][1] == c["DATA_START"]
      and c["REGIMES"][-1] == ("holdout", c["HOLDOUT_START"]),
      "REGIMES must start at DATA_START and end with ('holdout', HOLDOUT_START)"),
+    (("XGB_DEFAULTS", "XGB_SEARCH"),
+     lambda c: _inside(c["XGB_DEFAULTS"], c["XGB_SEARCH"]),
+     "XGB_DEFAULTS must name the XGB_SEARCH parameters, in order, each inside its range"),
     (("MARKET_OPEN", "MARKET_CLOSE"),
      lambda c: c["MARKET_OPEN"] < c["MARKET_CLOSE"],
      "MARKET_OPEN must be before MARKET_CLOSE"),

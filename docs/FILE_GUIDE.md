@@ -67,7 +67,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `models/volatility.py` | Fits the GARCH volatility forecast used as a feature. | Exists |
 | `models/path_sim.py` | Simulates future price paths to estimate the chance of hitting the target before the stop. | Planned (2.6) |
 | `models/contenders/rule_baseline.py` | The simple rule-based model that sets the floor every other model must beat. | Exists |
-| `models/contenders/xgb.py` | The XGBoost model. | Planned (2.5) |
+| `models/contenders/xgb.py` | The XGBoost model: learns from the 60 features of each setup; can leave out the GARCH feature to measure what it adds. | Exists |
 | `models/contenders/garch.py` | The GARCH volatility-only benchmark model. | Planned (2.6) |
 | `models/contenders/arima.py` | The ARIMA model. | Planned (2.7) |
 | `models/contenders/ets.py` | The Exponential Smoothing model. | Planned (2.8) |

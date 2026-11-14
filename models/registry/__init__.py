@@ -23,6 +23,7 @@ from models.base import SetupModel
 # name -> "module:Class". Adding a contender here adds it to the contract suite (Task 2.4).
 CONTENDERS: dict[str, str] = {
     "rule_baseline": "models.contenders.rule_baseline:RuleBaseline",
+    "xgb": "models.contenders.xgb:XGBContender",
 }
 
 CHAMPION_FILE = "champion.json"
