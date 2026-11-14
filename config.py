@@ -112,6 +112,8 @@ TRIGGER_TOUCH_BARS = 3          # support bounce: the zone touch is within the l
 EVENT_COOLOFF_DAYS = 10         # after an event, the ticker's next 10 trading days are blocked
 PURGE_DAYS = 60                 # trading days dropped from the end of every training window
 VALIDATION_FRACTION = 0.2       # last share of each training window, by trading days, for tuning
+THRESHOLD_STEP = 0.05           # threshold candidates 0, 0.05, ..., 0.95 (chosen on validation)
+THRESHOLD_MIN_TRADES = 30       # a candidate must keep at least this many validation trades
 DATA_START = date(2011, 1, 1)   # first date downloaded into the lake
 HOLDOUT_START = date(2025, 1, 1)  # locked holdout, scored once (D19)
 # Regime of an event = the last regime starting on or before its signal date (TRD 8.1).
@@ -262,6 +264,8 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "EVENT_COOLOFF_DAYS": (_int(0), "an int >= 0"),
     "PURGE_DAYS": (_int(1), "an int >= 1"),
     "VALIDATION_FRACTION": (_num(0, 0.5, lo_open=True), "a number in (0, 0.5]"),
+    "THRESHOLD_STEP": (_num(0, 0.5, lo_open=True), "a number in (0, 0.5]"),
+    "THRESHOLD_MIN_TRADES": (_int(1), "an int >= 1"),
     "DATA_START": (_date, "a date"),
     "HOLDOUT_START": (_date, "a date"),
     "REGIMES": (_regimes, "a tuple of (unique name, date) pairs with rising dates"),

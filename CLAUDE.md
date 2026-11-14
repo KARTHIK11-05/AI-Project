@@ -120,6 +120,7 @@ class SetupModel(Protocol):
 
 # data/  (TRD 6)
 def get_ohlcv(ticker: str, start: date | None, end: date, asof: date) -> pd.DataFrame: ...
+def simulated_asof(day) -> ContextManager: ...   # harness: inside it, any read with a later asof raises
 def sync_universe_data(tickers: list[str] | None = None, full: bool = False) -> SyncReport: ...
 def run_quality_gate() -> QualityReport: ...
 
@@ -127,7 +128,9 @@ def run_quality_gate() -> QualityReport: ...
 def make_folds(trading_days=None, *, include_holdout: bool = False, reader=None) -> list[Fold]: ...
 def split_fold(events: pd.DataFrame, fold: Fold) -> FoldSplit: ...   # fit, validation, train, test
 # Fold: name, regime, train_start, fit_end, validation_start, train_end, test_start, test_end (None for holdout)
-def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold]) -> PerformanceReport: ...
+def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold]) -> PerformanceReport: ...   # also *, reader=
+def choose_threshold(proba: pd.Series, r_multiple: pd.Series) -> float: ...   # validation slice only
+# PerformanceReport: model_name, folds (FoldResult: fold, threshold, counts), predictions, trades, event_table_hash, config_hash
 
 # decision/scanner.py  (TRD 10)
 def scan(asof: date) -> ScanResult: ...
@@ -178,7 +181,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Features | `features/ml_features.py` | built (1.10) |
 | Features | `features/funnel.py` | built (1.12-1.13) |
 | Features | `features/events.py` | built (1.14) |
-| Models | `models/base.py` | planned (1.16) |
+| Models | `models/base.py` | built (1.16) |
 | Models | `models/volatility.py` | built (1.10) |
 | Models | `models/path_sim.py` | planned (2.6) |
 | Models | `models/calibration.py` | planned (3.1) |
@@ -188,7 +191,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/contenders/arima.py` | planned (2.7) |
 | Models | `models/contenders/ets.py` | planned (2.8) |
 | Models | `models/contenders/lstm.py` | planned (2.9) |
-| Research | `research/harness.py` | built: splitter (1.15); simulation and metrics planned (1.16-1.18) |
+| Research | `research/harness.py` | built: splitter and simulation (1.15-1.16); metrics planned (1.17-1.18) |
 | Research | `research/report.py` | planned (1.19, 2.14) |
 | Research | `research/bakeoff.py` | planned (2.3) |
 | Research | `research/tuning.py` | planned (2.4) |

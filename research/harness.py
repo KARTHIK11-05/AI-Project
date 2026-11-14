@@ -10,6 +10,17 @@ because their labels look into the test period, and so is any row whose stored e
 on or after the test start. Inside the training window the last VALIDATION_FRACTION of
 trading days is the validation slice for tuning and the threshold; the fit rows before it are
 purged against it the same way.
+
+Simulation (TRD 8.2, D27), the same for every model, with no branch on which model it is:
+1. fit on the fit rows, as of the day before the validation slice;
+2. predict the validation slice one signal date at a time, each inside
+   `data.db.simulated_asof(date)`, so any price read past that date raises;
+3. choose the threshold from the validation predictions and their stored R alone;
+4. refit on all training rows, as of the day before the test start;
+5. predict the test period the same way, date by date;
+6. settle every test event at or above the threshold with `core.trade_rule.simulate_trade`
+   on prices read up to the table's last exit date.
+Fits run inside `simulated_asof(asof)` as well. `predict_proba` never sees a trade column.
 """
 from __future__ import annotations
 
@@ -17,10 +28,21 @@ from dataclasses import dataclass
 from datetime import date
 from typing import NamedTuple
 
+import numpy as np
 import pandas as pd
 
 import config
-from data.db import get_ohlcv
+from core.trade_rule import simulate_trade
+from data.db import get_ohlcv, simulated_asof
+from features.events import TRADE_COLUMNS, event_table_hash
+from models.base import SetupModel
+
+ONE_DAY = pd.Timedelta(days=1)
+_IDENTITY = ["event_id", "ticker", "signal_date", "regime"]
+
+
+class HarnessError(Exception):
+    """The inputs or a model's output break the harness's contract."""
 
 
 @dataclass(frozen=True)
@@ -104,3 +126,133 @@ def split_fold(events: pd.DataFrame, fold: Fold) -> FoldSplit:
     if fold.test_end is not None:
         test &= signal < fold.test_end
     return FoldSplit(events[fit], events[validation], events[train], events[test])
+
+
+# --- simulation (Task 1.16) ---------------------------------------------------------
+
+@dataclass(frozen=True)
+class FoldResult:
+    fold: Fold
+    threshold: float
+    n_fit: int
+    n_validation: int
+    n_train: int
+    n_test: int
+    n_taken: int
+
+
+@dataclass
+class PerformanceReport:
+    model_name: str
+    folds: list[FoldResult]
+    predictions: pd.DataFrame   # validation and test rows: identity, fold, slice, proba, taken
+    trades: pd.DataFrame        # test rows at or above the threshold, settled by the trade rule
+    event_table_hash: str
+    config_hash: str
+
+
+def threshold_grid() -> np.ndarray:
+    """Threshold candidates: 0, THRESHOLD_STEP, 2 x THRESHOLD_STEP, ... below 1."""
+    n = int(np.ceil(1 / config.THRESHOLD_STEP - 1e-9))
+    return np.round(np.arange(n) * config.THRESHOLD_STEP, 10)
+
+
+def choose_threshold(proba: pd.Series, r_multiple: pd.Series) -> float:
+    """The candidate whose validation trades (proba >= threshold) have the highest mean R,
+    among those keeping at least THRESHOLD_MIN_TRADES; ties go to the lower threshold.
+    With no candidate eligible the threshold is 0, so every event is taken."""
+    p = np.asarray(proba, dtype=float)
+    r = np.asarray(r_multiple, dtype=float)
+    best, best_mean = 0.0, -np.inf
+    for t in threshold_grid():
+        taken = p >= t
+        if taken.sum() < config.THRESHOLD_MIN_TRADES:
+            continue
+        mean = r[taken].mean()
+        if mean > best_mean:
+            best, best_mean = float(t), mean
+    return best
+
+
+def _fit(model: SetupModel, rows: pd.DataFrame, asof: pd.Timestamp) -> None:
+    with simulated_asof(asof):
+        model.fit(rows.copy(), asof)
+
+
+def _predict(model: SetupModel, rows: pd.DataFrame) -> pd.Series:
+    """Predictions one signal date at a time, each capped at that date."""
+    hidden = rows.drop(columns=[c for c in TRADE_COLUMNS if c in rows.columns])
+    parts = []
+    for day, group in hidden.groupby("signal_date", sort=True):
+        with simulated_asof(day):
+            proba = model.predict_proba(group.copy())
+        proba = pd.Series(proba, dtype="float64")
+        if not proba.index.equals(group.index):
+            raise HarnessError(f"{model.name}: predict_proba must return one value per event, "
+                               f"indexed like its input ({day.date()})")
+        if proba.isna().any() or (proba < 0).any() or (proba > 1).any():
+            raise HarnessError(f"{model.name}: probabilities must lie in [0, 1] ({day.date()})")
+        parts.append(proba)
+    return pd.concat(parts) if parts else pd.Series(dtype="float64")
+
+
+_TRADE_FIELDS = ["outcome", "entry_date", "exit_date", "exit_price", "risk_pct", "return_pct",
+                 "r_multiple", "days_held", "label"]
+
+
+def _settle(rows: pd.DataFrame, read, asof: pd.Timestamp) -> pd.DataFrame:
+    """Each row's trade from `simulate_trade`, on prices read up to `asof`."""
+    prices: dict[str, pd.DataFrame] = {}
+    out = []
+    for row in rows.itertuples():
+        if row.ticker not in prices:
+            prices[row.ticker] = read(row.ticker, None, asof.date(), asof.date())
+        t = simulate_trade(prices[row.ticker], row.signal_date)
+        out.append({f: getattr(t, f) for f in _TRADE_FIELDS})
+    return pd.concat([rows, pd.DataFrame(out, index=rows.index, columns=_TRADE_FIELDS)], axis=1)
+
+
+def _frame(rows: pd.DataFrame, fold: Fold, part: str, proba: pd.Series,
+           threshold: float | None) -> pd.DataFrame:
+    out = rows[_IDENTITY].copy()
+    out["fold"], out["slice"] = fold.name, part
+    out["proba"] = proba.reindex(rows.index)
+    out["taken"] = out["proba"] >= threshold if threshold is not None else False
+    return out
+
+
+def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold], *,
+                 reader=None) -> PerformanceReport:
+    """Runs `model` through every fold (TRD 8.2); see the module docstring for the steps."""
+    if not events.index.is_unique:
+        raise HarnessError("events must have a unique index")
+    read = reader or get_ohlcv
+    settle_asof = pd.Timestamp(events["exit_date"].max()).normalize() if len(events) else None
+    results, predictions, trades = [], [], []
+    for fold in folds:
+        split = split_fold(events, fold)
+        if split.fit.empty or split.train.empty:
+            raise HarnessError(f"{fold.name}: no training events before "
+                               f"{fold.validation_start.date()}")
+        _fit(model, split.fit, fold.validation_start - ONE_DAY)
+        val_p = _predict(model, split.validation)
+        threshold = choose_threshold(val_p, split.validation.loc[val_p.index, "r_multiple"])
+        _fit(model, split.train, fold.test_start - ONE_DAY)
+        test_rows = _frame(split.test, fold, "test", _predict(model, split.test), threshold)
+        predictions += [_frame(split.validation, fold, "validation", val_p, None), test_rows]
+        taken = test_rows[test_rows["taken"]]
+        if len(taken):
+            trades.append(_settle(taken[_IDENTITY + ["fold", "proba"]], read, settle_asof))
+        results.append(FoldResult(fold, threshold, len(split.fit), len(split.validation),
+                                  len(split.train), len(split.test), len(taken)))
+    columns = _IDENTITY + ["fold", "proba"] + _TRADE_FIELDS
+    return PerformanceReport(
+        model_name=model.name,
+        folds=results,
+        predictions=(pd.concat(predictions, ignore_index=True) if predictions
+                     else pd.DataFrame(columns=_IDENTITY + ["fold", "slice", "proba", "taken"])),
+        trades=(pd.concat(trades, ignore_index=True)[columns] if trades
+                else pd.DataFrame(columns=columns)),
+        event_table_hash=event_table_hash(events),
+        config_hash=config.config_hash(),
+    )

@@ -9,6 +9,10 @@ The quality gate's results are applied here (D24): a quarantined ticker raises
 `QuarantinedTickerError`, and a trimmed ticker (one with bad days in its history) is returned
 only from its `usable_from` date onward. `raw=True` skips both, for the quality gate alone.
 
+The backtest harness wraps each simulated date in `simulated_asof(day)`: inside it, a read
+with an as-of after that day raises `LookaheadError` too, so a model that passes its own
+later as-of is still stopped (TRD 8.2).
+
 Each lake file is read once and kept in memory, keyed by its modification time, so a
 rewritten file is picked up and repeated reads in the harness are cheap. Callers always get
 a copy.
@@ -16,6 +20,8 @@ a copy.
 from __future__ import annotations
 
 import threading
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -41,11 +47,25 @@ class QuarantinedTickerError(LookupError):
 
 
 _cache: dict[Path, tuple[int, pd.DataFrame]] = {}
+_simulated: ContextVar[pd.Timestamp | None] = ContextVar("simulated_asof", default=None)
 _cache_lock = threading.Lock()
 
 
 def _as_timestamp(d: date | datetime | pd.Timestamp) -> pd.Timestamp:
     return pd.Timestamp(d).tz_localize(None) if pd.Timestamp(d).tz else pd.Timestamp(d)
+
+
+@contextmanager
+def simulated_asof(day: date | datetime | pd.Timestamp):
+    """Inside this block no read may use an as-of after `day`. Nested blocks keep the
+    earlier date. Used by the harness for every simulated date (TRD 8.2)."""
+    ceiling = _as_timestamp(day).normalize()
+    outer = _simulated.get()
+    token = _simulated.set(ceiling if outer is None else min(outer, ceiling))
+    try:
+        yield
+    finally:
+        _simulated.reset(token)
 
 
 def _lake_file(ticker: str, lake_dir: Path | None) -> Path:
@@ -99,6 +119,10 @@ def get_ohlcv(ticker: str, start: date | None, end: date, asof: date, *,
     end_ts, asof_ts = _as_timestamp(end), _as_timestamp(asof)
     if end_ts.normalize() > asof_ts.normalize():
         raise LookaheadError(f"{ticker}: end {end_ts.date()} is after as-of {asof_ts.date()}")
+    ceiling = _simulated.get()
+    if ceiling is not None and asof_ts.normalize() > ceiling:
+        raise LookaheadError(f"{ticker}: as-of {asof_ts.date()} is after the simulated date "
+                             f"{ceiling.date()}")
     path = _lake_file(ticker, lake_dir)
     if not path.exists():
         raise UnknownTickerError(f"{ticker} is not in the lake ({path.parent})")

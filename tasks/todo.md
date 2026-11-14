@@ -254,7 +254,7 @@ Four expanding folds and the locked holdout from TRD section 8.1.
 - **Verify:** `pytest tests/test_harness_split.py`.
 - **Depends on:** 1.14. **Files:** `research/harness.py`, `tests/test_harness_split.py`. **Size:** S
 
-### - [ ] Task 1.16: `models/base.py` and the simulation loop with the as-of guard
+### - [x] Task 1.16: `models/base.py` and the simulation loop with the as-of guard
 The `SetupModel` protocol, and `run_backtest` stepping through dates with `asof` set on the reader.
 - **Tests first:** **`test_lookahead_injection`** (a model or feature that reads one day past the simulated date makes the run raise `LookaheadError`); `test_fit_receives_only_training_events`; `test_predict_called_once_per_test_event`; `test_outcomes_equal_simulate_trade`; `test_threshold_chosen_on_validation_slice_only`.
 - **Acceptance:** `run_backtest(model, events, folds)` matches the TRD signature and contains no branch on model name or type.

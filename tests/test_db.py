@@ -9,7 +9,7 @@ import data.downloader as downloader
 from conftest import repo_python_files, synthetic_ohlcv
 from core.state import StateStore
 from data.db import (LookaheadError, QuarantinedTickerError, UnknownTickerError, get_ohlcv,
-                     lake_tickers)
+                     lake_tickers, simulated_asof)
 
 pytestmark = pytest.mark.integration
 
@@ -147,3 +147,40 @@ def test_only_db_reads_lake():
         elif touches_lake:
             offenders.append(rel)
     assert offenders == []
+
+
+def test_simulated_asof_caps_every_read(read):
+    """Task 1.16: inside the harness's simulated date no read may use a later as-of, even
+    one whose end is within it."""
+    with simulated_asof(date(2024, 2, 1)):
+        assert read(end=date(2024, 2, 1), asof=date(2024, 2, 1)).index.max() == pd.Timestamp("2024-02-01")
+        with pytest.raises(LookaheadError, match="simulated"):
+            read(end=date(2024, 1, 15), asof=date(2024, 2, 2))
+        with pytest.raises(LookaheadError):
+            read(ticker="NOPE.NS", end=date(2024, 2, 2), asof=date(2024, 2, 2))
+    assert len(read(end=date(2024, 3, 1), asof=date(2024, 3, 1)))       # lifted on exit
+
+
+def test_simulated_asof_applies_to_raw_reads(read):
+    with simulated_asof(date(2024, 2, 1)), pytest.raises(LookaheadError):
+        read(end=date(2024, 2, 2), asof=date(2024, 2, 2), raw=True)
+
+
+def test_simulated_asof_nested_keeps_the_earlier_date(read):
+    with simulated_asof(date(2024, 2, 1)):
+        with simulated_asof(date(2024, 2, 20)), pytest.raises(LookaheadError):
+            read(end=date(2024, 2, 5), asof=date(2024, 2, 5))
+        with simulated_asof(date(2024, 1, 20)), pytest.raises(LookaheadError):
+            read(end=date(2024, 1, 25), asof=date(2024, 1, 25))
+
+
+def test_simulated_asof_lifted_after_an_error(read):
+    with pytest.raises(RuntimeError):
+        with simulated_asof(date(2024, 2, 1)):
+            raise RuntimeError
+    assert len(read(end=date(2024, 3, 1), asof=date(2024, 3, 1)))
+
+
+def test_simulated_asof_ignores_time_of_day(read):
+    with simulated_asof(pd.Timestamp("2024-02-01 00:00")):
+        assert len(read(end=date(2024, 2, 1), asof=pd.Timestamp("2024-02-01 15:30")))

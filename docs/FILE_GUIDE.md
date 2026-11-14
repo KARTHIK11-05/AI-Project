@@ -63,7 +63,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 
 | File | What it does | Status |
 | --- | --- | --- |
-| `models/base.py` | The shape every model must have, so any model can be swapped in. | Planned (1.16) |
+| `models/base.py` | The shape every model must have, so any model can be swapped in. | Exists |
 | `models/volatility.py` | Fits the GARCH volatility forecast used as a feature. | Exists |
 | `models/path_sim.py` | Simulates future price paths to estimate the chance of hitting the target before the stop. | Planned (2.6) |
 | `models/contenders/rule_baseline.py` | The simple rule-based model that sets the floor every other model must beat. | Planned (1.20) |
@@ -79,7 +79,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 
 | File | What it does | Status |
 | --- | --- | --- |
-| `research/harness.py` | The backtest engine: splits history into train and test periods, simulates trades and measures results. | Exists (splitting); simulation and results to come (1.16-1.18) |
+| `research/harness.py` | The backtest engine: splits history into train and test periods, simulates trades and measures results. | Exists (splitting and simulation); results to come (1.17-1.18) |
 | `research/report.py` | Writes the backtest and bake-off reports. | Planned (1.19, 2.14) |
 | `research/bakeoff.py` | Runs every model through the same backtest on the same events. | Planned (2.3) |
 | `research/tuning.py` | Gives every model the same tuning budget. | Planned (2.4) |
