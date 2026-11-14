@@ -103,7 +103,8 @@ def ticker_events(ticker: str, ohlcv: pd.DataFrame, benchmark: pd.DataFrame, *,
     for column in TRADE_COLUMNS[1:]:
         out[column] = [getattr(t, column) for t in trades]
     out = out.astype({c: t for c, t in _DTYPES.items()})
-    out["days_held"] = out["days_held"].astype("float64")
+    # numeric even when every trade is still open (all None), so tickers combine cleanly
+    out = out.astype({c: "float64" for c in ("r_multiple", "days_held", "risk_pct", "return_pct")})
     return out[list(EVENT_COLUMNS)]
 
 
@@ -124,7 +125,8 @@ def build_event_table(tickers: list[str] | None = None, *, asof=None, reader=Non
         except (QuarantinedTickerError, UnknownTickerError):
             continue
         parts.append(ticker_events(ticker, ohlcv, benchmark, vol_forecast=vol_forecast))
-    events = pd.concat([_empty(), *parts], ignore_index=True) if parts else _empty()
+    parts = [p for p in parts if len(p)]
+    events = pd.concat(parts, ignore_index=True) if parts else _empty()
     labelled = events[events["outcome"].isin(LABELLED_OUTCOMES)]
     labelled = labelled.astype({"label": "int64", "days_held": "int64"})
     return (labelled.sort_values(["signal_date", "ticker"], kind="stable")

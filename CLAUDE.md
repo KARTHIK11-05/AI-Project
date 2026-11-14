@@ -127,7 +127,7 @@ def run_quality_gate() -> QualityReport: ...
 # research/harness.py  (TRD 8, D27) — expanding purged folds; windows are [start, end)
 def make_folds(trading_days=None, *, include_holdout: bool = False, reader=None) -> list[Fold]: ...
 def split_fold(events: pd.DataFrame, fold: Fold) -> FoldSplit: ...   # fit, validation, train, test
-# Fold: name, regime, train_start, fit_end, validation_start, train_end, test_start, test_end (None for holdout)
+# Fold: name, regime, train_start, fit_end, validation_start, train_end, test_start, test_end (holdout: LABEL_WINDOW_DAYS + 1 trading days before the calendar's end)
 def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold]) -> PerformanceReport: ...   # also *, reader=
 def choose_threshold(proba: pd.Series, r_multiple: pd.Series) -> float: ...   # validation slice only
 def performance_summary(trades: pd.DataFrame) -> pd.DataFrame: ...   # overall + per regime; SUMMARY_COLUMNS

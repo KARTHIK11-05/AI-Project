@@ -298,7 +298,7 @@ Lightweight Charts component drawing candles, swings, zones, patterns and entry,
 - **Verify:** `pytest -m "phase1 and gate" tests/test_trade_rule_agreement.py`.
 - **Depends on:** 1.20. **Files:** `tests/test_trade_rule_agreement.py`. **Size:** S
 
-### - [ ] Task 1.23: Independent harness review
+### - [x] Task 1.23: Independent harness review
 A separate review pass over `core/trade_rule.py`, `data/db.py`, `features/events.py` and `research/harness.py`, looking only for lookahead, leakage and off-by-one errors.
 - **Tests first:** each finding becomes a failing test before it is fixed.
 - **Acceptance:** `reports/harness_review.md` lists what was checked, what was found and the test added for each finding; the harness is then frozen.

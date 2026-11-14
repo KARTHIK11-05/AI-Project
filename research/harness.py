@@ -4,6 +4,8 @@ challengers included, is measured by this code.
 Folds (TRD 8.1) are expanding and purged. Fold k trains on everything from DATA_START up to
 the start of regime k and tests on regime k (`config.REGIMES`); the holdout is a fifth fold
 that is returned only on request. Windows are half-open: a start is included, an end is not.
+The holdout ends LABEL_WINDOW_DAYS + 1 trading days before the calendar's last day, so every
+signal it scores has had time to resolve; the event table must reach the same date.
 
 Purge: the last PURGE_DAYS trading days before a test start are dropped from training,
 because their labels look into the test period, and so is any row whose stored exit date is
@@ -66,7 +68,7 @@ class Fold:
     validation_start: pd.Timestamp
     train_end: pd.Timestamp         # training rows signal before this (purged against test)
     test_start: pd.Timestamp
-    test_end: pd.Timestamp | None   # None: to the end of the data (holdout)
+    test_end: pd.Timestamp | None   # holdout: where the last complete label window ends
 
 
 class FoldSplit(NamedTuple):
@@ -118,7 +120,7 @@ def make_folds(trading_days=None, *, include_holdout: bool = False, reader=None)
             validation_start=validation_start,
             train_end=train_end,
             test_start=test_start,
-            test_end=None if holdout else starts[k + 1][1],
+            test_end=days[-(config.LABEL_WINDOW_DAYS + 1)] if holdout else starts[k + 1][1],
         ))
     return folds
 

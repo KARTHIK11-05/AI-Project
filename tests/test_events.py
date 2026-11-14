@@ -277,3 +277,27 @@ def test_default_asof_is_today(monkeypatch, frames):
                                   frames[TICKERS[0]].index[-1])
     ev.build_event_table([TICKERS[0]], reader=reader)
     assert set(calls) == {date.today()}
+
+
+def test_open_only_ticker_keeps_numeric_dtypes(frames, monkeypatch):
+    """Review finding (Task 1.23): a ticker whose only event is still open had R, risk and
+    return columns of None (object dtype). The build relied on pandas ignoring those all-NA
+    entries when it combined tickers, which pandas has deprecated; a later version would
+    make the columns object and change the table's hash. Trade columns are always numeric."""
+    import warnings
+    ticker = TICKERS[0]
+    ohlcv = frames[ticker]
+    bench = frames[config.BENCHMARK_TICKER]
+    events = ev.ticker_events(ticker, ohlcv, bench, vol_forecast=_trailing_std)
+    cut = ohlcv.loc[:events["signal_date"].iloc[0] + pd.Timedelta(days=3)]
+    only_open = ev.ticker_events(ticker, cut, bench, vol_forecast=_trailing_std)
+    assert set(only_open["outcome"]) == {"open"}
+    for column in ("r_multiple", "risk_pct", "return_pct", "days_held", "label"):
+        assert only_open[column].dtype == "float64", column
+    parts = {ticker: only_open, TICKERS[1]: ev.ticker_events(TICKERS[1], frames[TICKERS[1]], bench,
+                                                             vol_forecast=_trailing_std)}
+    monkeypatch.setattr(ev, "ticker_events", lambda t, *a, **k: parts.get(t, ev._empty()))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        out = ev.build_event_table(TICKERS, asof=ohlcv.index[-1], reader=FakeReader(frames))
+    assert out["r_multiple"].dtype == "float64" and len(out)

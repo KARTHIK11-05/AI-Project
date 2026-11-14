@@ -49,10 +49,10 @@ def test_folds_match_trd_table(folds):
         ("fold2", "2019-20", "2019-01-01", "2021-01-01"),
         ("fold3", "2021-22", "2021-01-01", "2023-01-01"),
         ("fold4", "2023-24", "2023-01-01", "2025-01-01"),
-        ("holdout", "holdout", "2025-01-01", None),
+        ("holdout", "holdout", "2025-01-01", DAYS[-(config.LABEL_WINDOW_DAYS + 1)]),
     ]
     assert [(f.name, f.regime, f.test_start, f.test_end) for f in folds] == [
-        (n, r, pd.Timestamp(s), None if e is None else pd.Timestamp(e)) for n, r, s, e in expected]
+        (n, r, pd.Timestamp(s), pd.Timestamp(e)) for n, r, s, e in expected]
     for fold in folds:
         assert fold.train_start == pd.Timestamp(config.DATA_START)
         assert fold.train_end.year == fold.test_start.year - 1     # e.g. trains on 2011-2016
@@ -212,3 +212,15 @@ def test_rows_before_the_training_window_are_not_trained_on():
 
 def test_calendar_order_does_not_matter():
     assert make_folds(DAYS[::-1]) == make_folds(DAYS)
+
+
+def test_holdout_ends_when_its_last_outcome_is_known(folds):
+    """Review finding (Task 1.23): a holdout signal in the last LABEL_WINDOW_DAYS + 1
+    trading days cannot have resolved, and the event table keeps only resolved trades, so
+    the quick trades among them would be scored and the slow ones dropped. The holdout ends
+    where every signal before it has its whole label window inside the data."""
+    holdout = folds[-1]
+    last_signal = DAYS[DAYS < holdout.test_end][-1]
+    assert _pos(last_signal) + 1 + config.LABEL_WINDOW_DAYS <= len(DAYS) - 1
+    first_cut = holdout.test_end
+    assert _pos(first_cut) + 1 + config.LABEL_WINDOW_DAYS > len(DAYS) - 1
