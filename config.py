@@ -116,6 +116,8 @@ THRESHOLD_STEP = 0.05           # threshold candidates 0, 0.05, ..., 0.95 (chose
 THRESHOLD_MIN_TRADES = 30       # a candidate must keep at least this many validation trades
 BOOTSTRAP_DRAWS = 2000          # month-block bootstrap of expectancy (TRD 8.3)
 BOOTSTRAP_LEVEL = 0.95          # central interval reported
+EQUITY_RISK_PCT = 1.0           # research equity curve, for drawdown only: risk per trade
+EQUITY_MAX_OPEN = 10            # ... and at most this many trades open at once (TRD 8.2)
 DATA_START = date(2011, 1, 1)   # first date downloaded into the lake
 HOLDOUT_START = date(2025, 1, 1)  # locked holdout, scored once (D19)
 # Regime of an event = the last regime starting on or before its signal date (TRD 8.1).
@@ -270,6 +272,8 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "THRESHOLD_MIN_TRADES": (_int(1), "an int >= 1"),
     "BOOTSTRAP_DRAWS": (_int(100), "an int >= 100"),
     "BOOTSTRAP_LEVEL": (_num(0.5, 1, lo_open=True), "a number in (0.5, 1]"),
+    "EQUITY_RISK_PCT": (_num(0, 10, lo_open=True), "a number in (0, 10]"),
+    "EQUITY_MAX_OPEN": (_int(1), "an int >= 1"),
     "DATA_START": (_date, "a date"),
     "HOLDOUT_START": (_date, "a date"),
     "REGIMES": (_regimes, "a tuple of (unique name, date) pairs with rising dates"),

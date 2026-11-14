@@ -26,9 +26,15 @@ Metrics (TRD 8.3) treat every trade independently, overall and per regime: trade
 win rate (R > 0, so a timeout counts by its realised R), expectancy in R, mean ROI%, median
 days held, and the BOOTSTRAP_LEVEL interval of expectancy from BOOTSTRAP_DRAWS resamples of
 whole calendar months (by signal date), because trades cluster in time.
+
+Drawdown comes from a separate equity curve (TRD 8.2, D27): trades open in entry-date order,
+each risking EQUITY_RISK_PCT of the closed-trade equity when it opens, and a trade is skipped
+while EQUITY_MAX_OPEN trades are open (a trade holds its slot through its exit date). Profit
+and loss is booked on the exit date. Skipped trades still count in every per-trade metric.
 """
 from __future__ import annotations
 
+import heapq
 from dataclasses import dataclass
 from datetime import date
 from typing import NamedTuple
@@ -269,7 +275,7 @@ def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold], *,
 # --- metrics (Task 1.17) ------------------------------------------------------------
 
 SUMMARY_COLUMNS = ("trades", "win_rate", "expectancy_r", "mean_roi_pct", "median_days_held",
-                   "ci_low", "ci_high")
+                   "ci_low", "ci_high", "max_drawdown_pct")
 
 
 def month_block_bootstrap(r_multiple, signal_dates) -> np.ndarray:
@@ -297,7 +303,8 @@ def _summary_row(trades: pd.DataFrame) -> dict:
             "mean_roi_pct": float(trades["return_pct"].astype(float).mean()),
             "median_days_held": float(trades["days_held"].astype(float).median()),
             "ci_low": float(np.percentile(means, tail)),
-            "ci_high": float(np.percentile(means, 100 - tail))}
+            "ci_high": float(np.percentile(means, 100 - tail)),
+            "max_drawdown_pct": equity_curve(trades).max_drawdown_pct}
 
 
 def performance_summary(trades: pd.DataFrame) -> pd.DataFrame:
@@ -312,4 +319,47 @@ def performance_summary(trades: pd.DataFrame) -> pd.DataFrame:
     table["trades"] = table["trades"].astype("int64")
     table.index.name = "scope"
     return table
+
+
+# --- equity curve (Task 1.18) -------------------------------------------------------
+
+@dataclass(frozen=True)
+class EquityCurve:
+    equity: pd.Series          # closed-trade equity from 1.0: first entry date, then exit dates
+    taken: pd.Series           # per trade, indexed like the input: False when the cap skipped it
+    max_open: int
+    max_drawdown_pct: float
+
+
+def equity_curve(trades: pd.DataFrame) -> EquityCurve:
+    """The drawdown-only equity curve described in the module docstring."""
+    order = trades.sort_values(["entry_date", "signal_date"], kind="stable")
+    taken = pd.Series(False, index=trades.index)
+    equity, booked = 1.0, {}
+    open_: list[tuple[pd.Timestamp, int, float]] = []    # (exit date, sequence, profit)
+    max_open = 0
+
+    def close_before(day):
+        nonlocal equity
+        while open_ and (day is None or open_[0][0] < day):
+            exit_date, _, profit = heapq.heappop(open_)
+            equity += profit
+            booked[exit_date] = equity
+
+    for seq, row in enumerate(order.itertuples()):
+        close_before(row.entry_date)
+        if len(open_) >= config.EQUITY_MAX_OPEN:
+            continue
+        risk = equity * config.EQUITY_RISK_PCT / 100
+        heapq.heappush(open_, (row.exit_date, seq, risk * row.r_multiple))
+        taken[row.Index] = True
+        max_open = max(max_open, len(open_))
+    close_before(None)
+    start = order["entry_date"].iloc[0] if len(order) else pd.NaT
+    curve = pd.Series([1.0], index=[start])
+    if booked:
+        curve = pd.concat([curve, pd.Series(booked, dtype=float)])
+    peak = curve.cummax()
+    drawdown = float(((peak - curve) / peak).max() * 100)
+    return EquityCurve(curve, taken, max_open, drawdown)
 

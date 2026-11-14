@@ -267,7 +267,7 @@ Trade count, win rate, expectancy in R, mean ROI%, median days held, 95% interva
 - **Verify:** `pytest tests/test_harness_metrics.py`.
 - **Depends on:** 1.16. **Files:** `research/harness.py`, `tests/test_harness_metrics.py`. **Size:** S
 
-### - [ ] Task 1.18: Equity curve and drawdown
+### - [x] Task 1.18: Equity curve and drawdown
 The separate curve at 1% risk per trade with at most 10 open positions, used for drawdown only.
 - **Tests first:** `test_max_10_open_positions`; `test_drawdown_on_known_sequence`; `test_skipped_trades_do_not_affect_per_trade_stats`.
 - **Verify:** `pytest tests/test_harness_metrics.py`.

@@ -132,6 +132,7 @@ def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold]) -> 
 def choose_threshold(proba: pd.Series, r_multiple: pd.Series) -> float: ...   # validation slice only
 def performance_summary(trades: pd.DataFrame) -> pd.DataFrame: ...   # overall + per regime; SUMMARY_COLUMNS
 def month_block_bootstrap(r_multiple, signal_dates) -> np.ndarray: ...   # BOOTSTRAP_DRAWS means, whole calendar months
+def equity_curve(trades: pd.DataFrame) -> EquityCurve: ...   # drawdown only: 1% risk, at most 10 open (equity, taken, max_open, max_drawdown_pct)
 # PerformanceReport: model_name, folds (FoldResult: fold, threshold, counts), predictions, trades, summary, event_table_hash, config_hash
 
 # decision/scanner.py  (TRD 10)
@@ -193,7 +194,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/contenders/arima.py` | planned (2.7) |
 | Models | `models/contenders/ets.py` | planned (2.8) |
 | Models | `models/contenders/lstm.py` | planned (2.9) |
-| Research | `research/harness.py` | built: splitter, simulation, metrics (1.15-1.17); equity curve planned (1.18) |
+| Research | `research/harness.py` | built (1.15-1.18) |
 | Research | `research/report.py` | planned (1.19, 2.14) |
 | Research | `research/bakeoff.py` | planned (2.3) |
 | Research | `research/tuning.py` | planned (2.4) |

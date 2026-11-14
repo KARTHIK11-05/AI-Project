@@ -172,6 +172,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `VALIDATION_FRACTION` | 0.2 (the last 20% of a training window's trading days) | splitter |
 | `THRESHOLD_STEP`, `THRESHOLD_MIN_TRADES` | 0.05 (candidates 0, 0.05, ..., 0.95), 30 validation trades | harness threshold choice |
 | `BOOTSTRAP_DRAWS`, `BOOTSTRAP_LEVEL` | 2,000 draws, 95% interval | harness metrics |
+| `EQUITY_RISK_PCT`, `EQUITY_MAX_OPEN` | 1% of equity per trade, 10 open trades | harness equity curve (drawdown only; not position sizing, D17) |
 | `HOLDOUT_START` | 2025-01-01 | splitter |
 | `TUNING_TRIALS`, `TUNING_HOURS` | 50, 2 | bake-off |
 | `MAX_CANDIDATES` | 5 | scanner |
@@ -407,6 +408,7 @@ The harness is written once in Phase 1 and frozen. Every model, including future
 - `run_backtest` takes a keyword-only `reader=` (default `get_ohlcv`) for the settlement reads; tests pass a fake.
 - Trades follow `core/trade_rule.py` exactly, with costs on both sides.
 - Per-trade statistics treat every event independently. A separate equity curve assumes 1% of capital at risk per trade and at most 10 open positions, for drawdown only.
+- **Equity curve (D27).** `equity_curve(trades)` opens trades in entry-date order (then signal date, then input order). Each risks `EQUITY_RISK_PCT` of the closed-trade equity at its entry, starting from 1.0. A trade holds its slot from entry through its exit date, and a trade entering while `EQUITY_MAX_OPEN` are open is skipped. Profit (risk x R) is booked on the exit date. The curve starts at 1.0 on the first entry date; max drawdown is the largest fall from a running peak, in percent. Skipped trades still count in every per-trade metric.
 
 ### 8.3 Report
 
@@ -414,7 +416,7 @@ The harness is written once in Phase 1 and frozen. Every model, including future
 def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold]) -> PerformanceReport: ...
 ```
 
-- **Exact metrics (D27).** `performance_summary(trades)` gives one row for all trades (`overall`), then one per regime that has trades, in `REGIMES` order, with columns `trades`, `win_rate`, `expectancy_r`, `mean_roi_pct`, `median_days_held`, `ci_low`, `ci_high`. A win is a trade with R above zero, so a timeout counts by its realised R and a zero is not a win. Expectancy is the mean R; mean ROI% is the mean `return_pct`, both after costs.
+- **Exact metrics (D27).** `performance_summary(trades)` gives one row for all trades (`overall`), then one per regime that has trades, in `REGIMES` order, with columns `trades`, `win_rate`, `expectancy_r`, `mean_roi_pct`, `median_days_held`, `ci_low`, `ci_high`, `max_drawdown_pct` (from that row's trades' own equity curve). A win is a trade with R above zero, so a timeout counts by its realised R and a zero is not a win. Expectancy is the mean R; mean ROI% is the mean `return_pct`, both after costs.
 - **Bootstrap.** `month_block_bootstrap` groups trades by the calendar month of their signal date. Each of `BOOTSTRAP_DRAWS` draws picks as many months as there are, with replacement, seeded by `SEED`, and takes the mean R of every trade in the months picked. The interval is the central `BOOTSTRAP_LEVEL` of the draws. Each regime row is bootstrapped on its own trades.
 - `PerformanceReport` holds `model_name`, `folds` (per fold: the threshold and the fit, validation, train, test and taken counts), `predictions` (every validation and test event with its probability and whether it was taken), `trades` (each taken event's settled trade), `summary`, `event_table_hash` and `config_hash`.
 

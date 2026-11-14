@@ -14,7 +14,10 @@ pytestmark = pytest.mark.phase1
 
 def _trades(r, *, days=None, regimes=None, dates=None, roi=None):
     n = len(r)
-    dates = pd.to_datetime(dates) if dates is not None else pd.bdate_range("2017-01-02", periods=n)
+    dates = pd.DatetimeIndex(pd.to_datetime(dates) if dates is not None
+                             else pd.bdate_range("2017-01-02", periods=n))
+    days = np.asarray(days if days is not None else [10] * n, dtype=int)
+    entry = dates + pd.Timedelta(days=1)
     return pd.DataFrame({
         "event_id": [f"T:{i}" for i in range(n)],
         "ticker": "T",
@@ -22,7 +25,9 @@ def _trades(r, *, days=None, regimes=None, dates=None, roi=None):
         "regime": regimes if regimes is not None else ["2017-18"] * n,
         "r_multiple": np.asarray(r, dtype=float),
         "return_pct": np.asarray(roi if roi is not None else np.asarray(r) * 4.5, dtype=float),
-        "days_held": days if days is not None else [10] * n,
+        "days_held": days,
+        "entry_date": entry,
+        "exit_date": entry + pd.to_timedelta(days, unit="D"),
     })
 
 
@@ -125,3 +130,117 @@ def test_report_carries_the_summary(frames, events, folds):  # noqa: F811
     report = run_backtest(Recorder(), events, folds, reader=FakeReader(frames))
     pd.testing.assert_frame_equal(report.summary, performance_summary(report.trades))
     assert report.summary.loc["overall", "trades"] == len(report.trades)
+
+
+# --- equity curve and drawdown (Task 1.18) ------------------------------------------
+
+from research.harness import equity_curve  # noqa: E402
+
+
+def _timed(rows):
+    """rows: (entry, exit, r) with dates as strings."""
+    df = _trades([r for _, _, r in rows], dates=[pd.Timestamp(e) - pd.Timedelta(days=1) for e, _, _ in rows])
+    df["entry_date"] = pd.to_datetime([e for e, _, _ in rows])
+    df["exit_date"] = pd.to_datetime([x for _, x, _ in rows])
+    return df
+
+
+def test_drawdown_on_known_sequence():
+    """One trade at a time: equity 1.02, 1.0098, 0.999702, 1.02969306. The peak is 1.02 and
+    the trough after it 0.999702, a drawdown of 1.99%."""
+    trades = _timed([("2017-01-02", "2017-01-10", 2.0), ("2017-01-11", "2017-01-20", -1.0),
+                     ("2017-01-23", "2017-02-01", -1.0), ("2017-02-02", "2017-02-20", 3.0)])
+    curve = equity_curve(trades)
+    assert list(curve.equity.round(8)) == [1.0, 1.02, 1.0098, 0.999702, 1.02969306]
+    assert curve.max_drawdown_pct == pytest.approx((1.02 - 0.999702) / 1.02 * 100)
+    assert curve.taken.all()
+
+
+def test_drawdown_from_the_start():
+    trades = _timed([("2017-01-02", "2017-01-10", -1.0), ("2017-01-11", "2017-01-20", -1.0)])
+    assert equity_curve(trades).max_drawdown_pct == pytest.approx((1 - 0.99 ** 2) * 100)
+
+
+def test_no_drawdown_when_only_winning():
+    trades = _timed([("2017-01-02", "2017-01-10", 1.0), ("2017-01-11", "2017-01-20", 2.0)])
+    assert equity_curve(trades).max_drawdown_pct == 0.0
+
+
+def test_risk_is_one_pct_of_equity_at_entry():
+    """Two overlapping trades both risk 1% of the equity when they opened; the second opens
+    before the first closes, so it does not compound on the first's result."""
+    trades = _timed([("2017-01-02", "2017-01-10", 3.0), ("2017-01-05", "2017-01-20", -1.0)])
+    curve = equity_curve(trades)
+    assert curve.equity.iloc[-1] == pytest.approx(1 + 0.03 - 0.01)
+    sequential = _timed([("2017-01-02", "2017-01-10", 3.0), ("2017-01-11", "2017-01-20", -1.0)])
+    assert equity_curve(sequential).equity.iloc[-1] == pytest.approx(1.03 * 0.99)
+
+
+def test_max_10_open_positions():
+    rows = [("2017-01-02", "2017-01-31", 1.0)] * 12                  # 12 open on one day
+    rows += [("2017-01-31", "2017-02-10", 1.0)]                      # still full that day
+    rows += [("2017-02-01", "2017-02-10", 1.0)]                      # slots free again
+    curve = equity_curve(_timed(rows))
+    assert curve.taken.tolist() == [True] * config.EQUITY_MAX_OPEN + [False] * 2 + [False, True]
+    assert curve.max_open == config.EQUITY_MAX_OPEN
+
+
+def test_open_positions_never_exceed_the_cap():
+    rng = np.random.default_rng(5)
+    entries = pd.bdate_range("2017-01-02", periods=300)[rng.integers(0, 300, 400)]
+    holds = pd.to_timedelta(rng.integers(1, 90, 400), unit="D")
+    trades = _trades(rng.normal(0.1, 1.5, 400), dates=entries - pd.Timedelta(days=1))
+    trades["entry_date"], trades["exit_date"] = entries, entries + holds
+    curve = equity_curve(trades)
+    taken = trades[curve.taken.to_numpy()]
+    for day in pd.date_range(trades["entry_date"].min(), trades["exit_date"].max()):
+        open_now = ((taken["entry_date"] <= day) & (taken["exit_date"] >= day)).sum()
+        assert open_now <= config.EQUITY_MAX_OPEN
+    assert (~curve.taken).any()
+
+
+def test_skipped_trades_do_not_affect_per_trade_stats():
+    rows = [("2017-01-02", "2017-01-31", r) for r in [3.0] * 10 + [-1.0] * 5]
+    trades = _timed(rows)
+    curve = equity_curve(trades)
+    assert (~curve.taken).sum() == 5                                  # the five losers
+    row = performance_summary(trades).loc["overall"]
+    assert row["trades"] == 15
+    assert row["expectancy_r"] == pytest.approx((30 - 5) / 15)
+    assert row["max_drawdown_pct"] == 0.0                             # the losers never traded
+
+
+def test_summary_drawdown_per_regime_uses_that_regimes_trades():
+    trades = _timed([("2017-01-02", "2017-01-10", -1.0), ("2019-01-02", "2019-01-10", -1.0),
+                     ("2019-01-11", "2019-01-20", -1.0)])
+    trades["regime"] = ["2017-18", "2019-20", "2019-20"]
+    table = performance_summary(trades)
+    assert table.loc["2017-18", "max_drawdown_pct"] == pytest.approx(1.0)
+    assert table.loc["2019-20", "max_drawdown_pct"] == pytest.approx((1 - 0.99 ** 2) * 100)
+    assert table.loc["overall", "max_drawdown_pct"] == pytest.approx((1 - 0.99 ** 3) * 100)
+
+
+def test_equity_curve_is_dated_by_exit():
+    trades = _timed([("2017-01-02", "2017-01-10", 1.0), ("2017-01-03", "2017-01-10", 1.0),
+                     ("2017-01-04", "2017-01-12", -1.0)])
+    curve = equity_curve(trades)
+    assert list(curve.equity.index) == [pd.Timestamp("2017-01-02"), pd.Timestamp("2017-01-10"),
+                                        pd.Timestamp("2017-01-12")]
+
+
+def test_equity_curve_of_no_trades():
+    curve = equity_curve(_timed([]))
+    assert curve.max_drawdown_pct == 0.0 and curve.taken.empty and list(curve.equity) == [1.0]
+
+
+def test_slots_go_by_entry_date_then_signal_date():
+    """Nine slots are full. A signalled first but enters later (a gap in its data), so B,
+    entering earlier, gets the last slot. C and D enter together; the earlier signal wins."""
+    full = [("2017-01-02", "2017-03-31", 1.0)] * (config.EQUITY_MAX_OPEN - 1)
+    trades = _timed(full + [("2017-01-05", "2017-02-28", 1.0), ("2017-01-04", "2017-02-28", 1.0)])
+    trades.loc[trades.index[-2:], "signal_date"] = pd.to_datetime(["2017-01-02", "2017-01-03"])
+    assert equity_curve(trades).taken.tolist()[-2:] == [False, True]
+
+    trades = _timed(full + [("2017-01-05", "2017-02-28", 1.0), ("2017-01-05", "2017-02-28", 1.0)])
+    trades.loc[trades.index[-2:], "signal_date"] = pd.to_datetime(["2017-01-04", "2017-01-02"])
+    assert equity_curve(trades).taken.tolist()[-2:] == [False, True]
