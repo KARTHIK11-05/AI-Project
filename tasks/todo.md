@@ -244,7 +244,7 @@ One row per funnel-pass ticker-date with a price-action trigger, its features, r
 ### Checkpoint 1C
 - [x] `pytest -m "not network"` is green (426 passed, 2026-11-13).
 - [x] A 50-ticker event table builds twice with the same hash (50 seeded tickers, 205 events, hash 278b1610730c04d4, 2026-11-13).
-- [ ] Event counts per year look plausible to the owner (no year empty, no year dominating).
+- [x] Event counts per year look plausible to the owner (no year empty, no year dominating). Owner, 2026-11-14, on the full table (11,975 events).
 
 ## Sub-phase 1D: Harness and baseline
 
@@ -310,10 +310,10 @@ A separate review pass over `core/trade_rule.py`, `data/db.py`, `features/events
 - [x] Cost-sanity and no-random-split tests pass.
 - [x] `pytest` (everything) is green (547 passed, 2026-11-14).
 - [x] `reports/baseline.md` saved, per regime (event table d11b253fc7823325, 7,633 test trades).
-- [ ] Chart screenshots saved (8 in `reports/charts/`); detections checked by eye on 5-10 stocks (owner).
+- [x] Chart screenshots saved (8 in `reports/charts/`); detections checked by eye on 5-10 stocks (owner, 2026-11-14: all 8 OK).
 - [x] `reports/harness_review.md` written (finding 3 open for the owner).
 - [x] PRD, TRD and flow diagram match the code as built.
-- [ ] Tracker shows Phase 1 Complete with evidence linked.
+- [x] Tracker shows Phase 1 Complete with evidence linked.
 
 ---
 

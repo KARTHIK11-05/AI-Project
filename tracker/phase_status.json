@@ -13,13 +13,13 @@
     {
       "phase": 1,
       "name": "Features, trade rule, funnel and harness",
-      "status": "In progress",
+      "status": "Complete",
       "evidence": [
         "reports/baseline.md",
         "reports/harness_review.md",
         "reports/charts"
       ],
-      "verified": null
+      "verified": "2026-11-14"
     },
     {
       "phase": 2,
@@ -79,6 +79,12 @@
       "date": "2026-11-14",
       "phase": 1,
       "action": "evidence",
+      "detail": "reports/baseline.md, reports/harness_review.md, reports/charts"
+    },
+    {
+      "date": "2026-11-14",
+      "phase": 1,
+      "action": "complete",
       "detail": "reports/baseline.md, reports/harness_review.md, reports/charts"
     }
   ]
