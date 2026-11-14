@@ -189,3 +189,52 @@ def write_event_counts(events: pd.DataFrame, event_table_hash: str, path: Path |
                                         universe_date=universe_date, reader=reader),
                     encoding="utf-8", newline="\n")
     return path
+
+
+# --- bake-off timing (Checkpoint 2B) ----------------------------------------------------
+
+def render_timing(result, events: pd.DataFrame, folds: list, *, sample_cap: int,
+                  untuned: tuple = ()) -> str:
+    """Fit and prediction times from a short bake-off run, and what they imply for the full
+    run over `folds`: an untuned pass, and the most tuning can take under the equal budget.
+    Models named in `untuned` have no search space and are evaluated once per fold. Times
+    are measured, so two runs differ; everything else is fixed."""
+    run = sorted(set(result.runtimes["fold"]))
+    full = [split_fold(events, f) for f in folds]
+    full_predicted = sum(len(s.validation) + min(len(s.test), config.BAKEOFF_SAMPLE_CAP)
+                         for s in full)
+    full_fitted = sum(len(s.fit) + len(s.train) for s in full)
+    lines = [
+        "# Bake-off timing",
+        "",
+        f"Measured on {', '.join(run)} with at most {sample_cap} test events, every model "
+        f"untuned. The full run predicts {full_predicted} validation and test events over "
+        f"{len(folds)} folds and fits on {full_fitted} events (each fold fits twice).",
+        "",
+        "| Model | Fit (s) | Predict (s) | Total (s) | Events predicted | Seconds per event "
+        "| Untuned full run (h) | Tuning, at most (h) |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for model, report in result.reports.items():
+        rows = result.runtimes[result.runtimes["model"] == model]
+        fit_s, predict_s = float(rows["fit_seconds"].sum()), float(rows["predict_seconds"].sum())
+        total_s = float(rows["total_seconds"].sum())
+        predicted = sum(r.n_validation + r.n_test for r in report.folds)
+        fitted = sum(r.n_fit + r.n_train for r in report.folds)
+        per_event = predict_s / predicted if predicted else float("nan")
+        per_fit = fit_s / fitted if fitted else float("nan")
+        untuned_hours = (per_event * full_predicted + per_fit * full_fitted) / 3600
+        trial = [(per_fit * len(s.fit) + per_event * len(s.validation)) / 3600 for s in full]
+        trials = 1 if model in untuned else config.TUNING_TRIALS
+        tuning = sum(min(trials * t, config.TUNING_HOURS) for t in trial)
+        lines.append(f"| {model} | {fit_s:.1f} | {predict_s:.1f} | {total_s:.1f} | {predicted} "
+                     f"| {per_event:.4f} | {untuned_hours:.2f} | {tuning:.2f} |")
+    lines += [
+        "",
+        f"- Tuning gives every model {config.TUNING_TRIALS} trials or {config.TUNING_HOURS} hours "
+        "per fold, whichever ends first; one trial is one fit on the fit rows and one "
+        "prediction of the validation slice. A model with nothing to tune is evaluated once.",
+        "- Seconds per event is prediction time over validation and test events; fit time is "
+        "scaled by the number of training events.",
+    ]
+    return "\n".join(lines) + "\n"

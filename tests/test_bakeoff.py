@@ -10,7 +10,7 @@ import config
 from conftest import FakeReader
 from features.events import event_table_hash
 from models.contenders.rule_baseline import RuleBaseline
-from models.registry import CONTENDERS
+from models.registry import CONTENDERS, contender_class
 from research import bakeoff
 from research.bakeoff import (RESULT_COLUMNS, load_results, run_bakeoff, sample_test_events,
                               write_results)
@@ -262,3 +262,50 @@ def test_bakeoff_reproduces_baseline_report():
     assert keep(text) == keep(saved)
     assert out.samples == {f.name: sorted(split_fold(events, f).test["event_id"])
                            for f in make_folds()}
+
+
+# --- the timing run (Checkpoint 2B) ---------------------------------------------------
+
+def test_timing_report_lists_every_model_and_projects_the_full_run(result, ranked, folds):
+    from research.report import render_timing
+    text = render_timing(result, ranked, folds, sample_cap=CAP)
+    assert text.startswith("# Bake-off timing\n")
+    rt = result.runtimes
+    for model in ("alpha", "beta"):
+        rows = rt[rt["model"] == model]
+        assert f"| {model} |" in text
+    predicted = sum(len(split_fold(ranked, f).validation) + len(split_fold(ranked, f).test)
+                    for f in folds)
+    assert f"{predicted} validation and test events" in text
+    assert f"at most {CAP} test events" in text
+    assert f"{config.TUNING_TRIALS} trials or {config.TUNING_HOURS} hours" in text
+    import dataclasses
+    slow = dataclasses.replace(result, runtimes=result.runtimes.assign(
+        fit_seconds=100.0, predict_seconds=100.0, total_seconds=200.0))
+    text = render_timing(slow, ranked, folds, sample_cap=CAP)
+    once = render_timing(slow, ranked, folds, sample_cap=CAP, untuned=("alpha",))
+    tuning = lambda t, m: float(next(ln for ln in t.splitlines()
+                                     if ln.startswith(f"| {m} |")).split("|")[8])
+    assert tuning(once, "alpha") < tuning(text, "alpha")
+    assert tuning(once, "beta") == tuning(text, "beta")
+
+
+def test_main_timing_runs_every_registered_contender_on_fold1(monkeypatch, tmp_path, ranked, folds):
+    calls = {}
+    monkeypatch.setattr(config, "REPORTS_DIR", tmp_path)
+    monkeypatch.setattr(bakeoff, "load_event_table", lambda: (ranked, "h"))
+    monkeypatch.setattr(bakeoff, "make_folds", lambda reader=None: folds)
+
+    def fake_run(models, events, folds, *, reader=None, sample_cap=None):
+        calls.update(names=[m.name for m in models], folds=[f.name for f in folds], cap=sample_cap)
+        return "result"
+
+    monkeypatch.setattr(bakeoff, "run_bakeoff", fake_run)
+    monkeypatch.setattr(bakeoff, "render_timing",
+                        lambda *a, **k: calls.update(untuned=k["untuned"]) or "# Bake-off timing\n")
+    assert bakeoff.main(["timing", "--sample", "500"]) == 0
+    assert calls == {"names": sorted(CONTENDERS), "folds": ["fold1"], "cap": 500,
+                     "untuned": tuple(n for n in sorted(CONTENDERS)
+                                      if contender_class(n).search_space is None)}
+    assert calls["untuned"] == ("rule_baseline",)
+    assert (tmp_path / "bakeoff_timing.md").read_text(encoding="utf-8") == "# Bake-off timing\n"

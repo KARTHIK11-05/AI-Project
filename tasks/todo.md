@@ -386,9 +386,9 @@ One global model on the last 60 days of about 20 normalised features per event, 
 - **Depends on:** 2.4. **Files:** `models/contenders/lstm.py`, `tests/test_lstm.py`. **Size:** M
 
 ### Checkpoint 2B
-- [ ] `pytest -m "not network"` is green; all six contenders pass the contract suite.
-- [ ] `test_no_model_imports_outside_models` and `test_no_model_specific_branches` still pass.
-- [ ] Each contender completes fold 1 on a 500-event sample; fit and scoring times are recorded to size the full run.
+- [x] `pytest -m "not network"` is green; all six contenders pass the contract suite (763 passed, 2026-11-14).
+- [x] `test_no_model_imports_outside_models` and `test_no_model_specific_branches` still pass.
+- [x] Each contender completes fold 1 on a 500-event sample; fit and scoring times are recorded to size the full run (`reports/bakeoff_timing.md`, `python -m research.bakeoff timing`).
 
 ## Sub-phase 2C: Evaluation and champion
 

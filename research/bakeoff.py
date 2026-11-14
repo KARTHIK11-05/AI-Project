@@ -12,8 +12,10 @@ runtimes in its metadata, so the report tables can be rebuilt without refitting.
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import io
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,10 +26,12 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 import config
-from features.events import event_table_hash
+from features.events import event_table_hash, load_event_table
 from models.base import SetupModel
+from models.registry import CONTENDERS, contender_class
 from research.harness import (Fold, PerformanceReport, make_folds, performance_summary,
                               run_backtest, split_fold)
+from research.report import render_timing
 
 RESULT_COLUMNS = ("event_id", "model", "fold", "regime", "signal_date", "proba", "threshold",
                   "taken", "label", "r_multiple")
@@ -203,3 +207,33 @@ def load_results(path: Path | None = None) -> tuple[pd.DataFrame, dict]:
     meta = {k: raw[v].decode() for k, v in _META.items() if k != "runtimes"}
     meta["runtimes"] = pd.read_json(io.StringIO(raw[_META["runtimes"]].decode()), orient="split")
     return table.to_pandas()[list(RESULT_COLUMNS)], meta
+
+
+def main(argv: list[str] | None = None) -> int:
+    """`python -m research.bakeoff timing [--sample N] [--fold NAME]`: every registered
+    contender, untuned, through one fold on a small test sample; writes
+    `reports/bakeoff_timing.md` (Checkpoint 2B)."""
+    parser = argparse.ArgumentParser(prog="python -m research.bakeoff")
+    sub = parser.add_subparsers(dest="command", required=True)
+    timing = sub.add_parser("timing", help="time every contender on one fold")
+    timing.add_argument("--sample", type=int, default=500)
+    timing.add_argument("--fold", default="fold1")
+    args = parser.parse_args(argv)
+    events, _ = load_event_table()
+    folds = make_folds()
+    chosen = [f for f in folds if f.name == args.fold]
+    if not chosen:
+        parser.error(f"no fold named {args.fold!r}")
+    models = [contender_class(name)() for name in sorted(CONTENDERS)]
+    result = run_bakeoff(models, events, chosen, sample_cap=args.sample)
+    path = config.REPORTS_DIR / "bakeoff_timing.md"
+    untuned = tuple(m.name for m in models if m.search_space is None)
+    path.write_text(render_timing(result, events, folds, sample_cap=args.sample,
+                                  untuned=untuned),
+                    encoding="utf-8", newline="\n")
+    print(f"wrote {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
