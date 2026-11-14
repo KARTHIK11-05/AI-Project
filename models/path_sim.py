@@ -16,11 +16,15 @@ on its own inputs, not on which other events are predicted with it.
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
 import config
 from core.trade_rule import wilder_atr
+from data.db import QuarantinedTickerError, UnknownTickerError, get_ohlcv
 
 
 def shocks(rng: np.random.Generator, shape: tuple[int, int], df: float | None = None) -> np.ndarray:
@@ -94,3 +98,74 @@ def trailing_log_returns(ohlcv: pd.DataFrame, signal_date, n: int) -> pd.Series:
         raise KeyError(f"no bar on {day.date()}")
     returns = np.log(ohlcv["close"].loc[:day]).diff().dropna()
     return returns.iloc[-n:]
+
+
+class PathContender:
+    """What ARIMA, ETS and GARCH share (D35): read the event's prices up to its signal date,
+    take the history the model needs, get a daily mean and volatility path from `path`,
+    and simulate. `fit` stores the training hit rate, which is the probability whenever a
+    path cannot be made: unreadable ticker, no bar on the date, a history shorter than
+    GARCH_WINDOW, no ATR yet, or a failed fit.
+
+    Subclasses set `name` and `search_space`, keep their parameters in `self.params`, and
+    implement `path(history) -> (mu, sigma, df)`, raising ValueError, ArithmeticError or
+    LinAlgError when the model cannot be fitted. `history` defaults to the trailing
+    GARCH_WINDOW daily log returns."""
+
+    name = "path_contender"
+    search_space = None
+
+    def __init__(self, reader=None, **params):
+        self.reader, self.params = reader, params
+        self.hit_rate: float | None = None
+
+    def history(self, ohlcv: pd.DataFrame, day: pd.Timestamp) -> pd.Series:
+        return trailing_log_returns(ohlcv, day, config.GARCH_WINDOW)
+
+    def path(self, history: pd.Series):
+        raise NotImplementedError
+
+    def fit(self, events: pd.DataFrame, asof: pd.Timestamp) -> None:
+        if events.empty:
+            raise ValueError(f"{self.name}: no events to fit on")
+        self.hit_rate = float(events["label"].mean())
+
+    def probability(self, ohlcv: pd.DataFrame, day: pd.Timestamp) -> float:
+        history = self.history(ohlcv, day)
+        if len(history) < config.GARCH_WINDOW:
+            return self.hit_rate
+        up, down = trade_barriers(ohlcv, day)
+        if not np.isfinite(up):
+            return self.hit_rate
+        try:
+            mu, sigma, df = self.path(history)
+        except (ValueError, ArithmeticError, np.linalg.LinAlgError):
+            return self.hit_rate
+        return hit_probability(sigma, up, down, mu=mu, df=df)
+
+    def predict_proba(self, events: pd.DataFrame) -> pd.Series:
+        if self.hit_rate is None:
+            raise RuntimeError(f"{self.name}: call fit before predict_proba")
+        read = self.reader or get_ohlcv
+        values = []
+        for ticker, signal_date in zip(events["ticker"], events["signal_date"]):
+            day = pd.Timestamp(signal_date)
+            try:
+                ohlcv = read(ticker, None, day.date(), day.date())
+            except (QuarantinedTickerError, UnknownTickerError):
+                values.append(self.hit_rate)
+                continue
+            values.append(self.probability(ohlcv, day) if day in ohlcv.index else self.hit_rate)
+        return pd.Series(values, index=events.index, dtype="float64", name="proba")
+
+    def save(self, path: Path) -> None:
+        Path(path).write_text(json.dumps({"name": self.name, "params": self.params,
+                                          "hit_rate": self.hit_rate}, sort_keys=True) + "\n",
+                              encoding="utf-8")
+
+    @classmethod
+    def load(cls, path: Path):
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        model = cls(**data["params"])
+        model.hit_rate = data["hit_rate"]
+        return model

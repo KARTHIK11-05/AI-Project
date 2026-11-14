@@ -65,11 +65,11 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | --- | --- | --- |
 | `models/base.py` | The shape every model must have, so any model can be swapped in. | Exists |
 | `models/volatility.py` | Fits the GARCH volatility forecast, used as a feature and by the GARCH model. | Exists |
-| `models/path_sim.py` | Simulates 2,000 possible 60-day price paths per setup and counts how many reach the target before the stop. | Exists |
+| `models/path_sim.py` | Simulates 2,000 possible 60-day price paths per setup and counts how many reach the target before the stop; also holds what the ARIMA, ETS and GARCH models share. | Exists |
 | `models/contenders/rule_baseline.py` | The simple rule-based model that sets the floor every other model must beat. | Exists |
 | `models/contenders/xgb.py` | The XGBoost model: learns from the 60 features of each setup; can leave out the GARCH feature to measure what it adds. | Exists |
 | `models/contenders/garch.py` | The GARCH model: assumes no trend, only the stock's own volatility, as a benchmark. | Exists |
-| `models/contenders/arima.py` | The ARIMA model. | Planned (2.7) |
+| `models/contenders/arima.py` | The ARIMA model: forecasts each stock's trend from its last 500 days of returns and simulates paths with that trend. | Exists |
 | `models/contenders/ets.py` | The Exponential Smoothing model. | Planned (2.8) |
 | `models/contenders/lstm.py` | The LSTM neural network model. | Planned (2.9) |
 | `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. | Planned (3.1) |

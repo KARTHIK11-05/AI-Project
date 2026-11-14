@@ -156,6 +156,11 @@ def hit_probability(sigma, up: float, down: float, *, mu=0.0, df=None, n_paths=N
 def trade_barriers(ohlcv: pd.DataFrame, signal_date) -> tuple[float, float]: ...   # log distances, from the signal close
 def trailing_log_returns(ohlcv: pd.DataFrame, signal_date, n: int) -> pd.Series: ...
 # models/volatility.py: garch_variance_path(log_returns, horizon, dist="normal") -> (daily sigma, Student-t df or None)
+class PathContender:  # base of ARIMA, ETS, GARCH (D36): subclass sets name, search_space, params; path(history) -> (mu, sigma, df); fallback = training hit rate
+# models/base.py: suggest(trial, search) -> dict   # one trial's parameters from a config (name, low, high, int|float|log) tuple
+
+# models/contenders/arima.py  (TRD 9.1, D36) — AutoARIMA mean on trailing GARCH_WINDOW returns, GARCH(1,1) on its residuals
+class ArimaContender:  # ArimaContender(reader=None, **params); max_p, max_q from ARIMA_DEFAULTS / ARIMA_SEARCH
 
 # models/contenders/garch.py  (TRD 9.1, D35) — zero drift, GARCH(1,1) on trailing GARCH_WINDOW returns; fallback = training hit rate
 class GarchContender:  # GarchContender(reader=None, *, dist=None); dist in GARCH_DISTS
@@ -251,7 +256,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/registry/__init__.py` | built (2.1): contender list, versioned saves, `champion.json` |
 | Models | `models/contenders/xgb.py` | built (2.5) |
 | Models | `models/contenders/garch.py` | built (2.6) |
-| Models | `models/contenders/arima.py` | planned (2.7) |
+| Models | `models/contenders/arima.py` | built (2.7) |
 | Models | `models/contenders/ets.py` | planned (2.8) |
 | Models | `models/contenders/lstm.py` | planned (2.9) |
 | Research | `research/harness.py` | built (1.15-1.18) |

@@ -27,3 +27,13 @@ class SetupModel(Protocol):
 
     @classmethod
     def load(cls, path: Path) -> "SetupModel": ...
+
+
+def suggest(trial, search) -> dict:
+    """Parameters for one tuning trial from a config search tuple of (name, low, high, kind),
+    kind int, float or log (D34)."""
+    out = {}
+    for name, lo, hi, kind in search:
+        out[name] = (trial.suggest_int(name, lo, hi) if kind == "int"
+                     else trial.suggest_float(name, lo, hi, log=kind == "log"))
+    return out

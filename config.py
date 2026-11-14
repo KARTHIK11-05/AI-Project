@@ -146,6 +146,9 @@ XGB_SEARCH = (("max_depth", 2, 8, "int"), ("learning_rate", 0.01, 0.3, "log"),
 SIM_PATHS = 2000                # simulated 60-day paths per event
 GARCH_DISTS = ("normal", "t")   # GARCH contender's error distributions, tuned between
 GARCH_DEFAULT_DIST = "normal"
+# ARIMA: order search bounds for statsforecast AutoARIMA (non-seasonal), and their tuning ranges.
+ARIMA_DEFAULTS = (("max_p", 3), ("max_q", 3))
+ARIMA_SEARCH = (("max_p", 1, 5, "int"), ("max_q", 1, 5, "int"))
 
 # --- Scanner and gate (TRD 10) --------------------------------------------------------
 MAX_CANDIDATES = 5              # D14
@@ -341,6 +344,8 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "GARCH_DISTS": (lambda v: _unique_names(v) and set(v) <= {"normal", "t"},
                     "a tuple of distinct names from 'normal' and 't'"),
     "GARCH_DEFAULT_DIST": (_str, "a non-empty string"),
+    "ARIMA_DEFAULTS": (_defaults, "a tuple of (name, number) pairs with unique names"),
+    "ARIMA_SEARCH": (_search, "a tuple of (name, low, high, int | float | log) with low < high"),
     "MAX_CANDIDATES": (_int(5, 5), "exactly 5 (D14)"),
     "MIN_TARGET_PCT": (_num(0, lo_open=True), "a number > 0"),
     "EVENT_VETO_HOURS": (_num(0, lo_open=True), "a number > 0"),
@@ -382,6 +387,9 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("XGB_DEFAULTS", "XGB_SEARCH"),
      lambda c: _inside(c["XGB_DEFAULTS"], c["XGB_SEARCH"]),
      "XGB_DEFAULTS must name the XGB_SEARCH parameters, in order, each inside its range"),
+    (("ARIMA_DEFAULTS", "ARIMA_SEARCH"),
+     lambda c: _inside(c["ARIMA_DEFAULTS"], c["ARIMA_SEARCH"]),
+     "ARIMA_DEFAULTS must name the ARIMA_SEARCH parameters, in order, each inside its range"),
     (("GARCH_DEFAULT_DIST", "GARCH_DISTS"),
      lambda c: c["GARCH_DEFAULT_DIST"] in c["GARCH_DISTS"],
      "GARCH_DEFAULT_DIST must be one of GARCH_DISTS"),

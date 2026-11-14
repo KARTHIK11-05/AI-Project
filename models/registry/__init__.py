@@ -25,6 +25,7 @@ CONTENDERS: dict[str, str] = {
     "rule_baseline": "models.contenders.rule_baseline:RuleBaseline",
     "xgb": "models.contenders.xgb:XGBContender",
     "garch": "models.contenders.garch:GarchContender",
+    "arima": "models.contenders.arima:ArimaContender",
 }
 
 CHAMPION_FILE = "champion.json"

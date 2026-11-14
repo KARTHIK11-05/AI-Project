@@ -19,14 +19,9 @@ import pandas as pd
 import xgboost as xgb
 
 import config
+from models.base import suggest
 
 GARCH_COLUMN = "garch_vol_20"
-
-
-def _suggest(trial, name, lo, hi, kind):
-    if kind == "int":
-        return trial.suggest_int(name, lo, hi)
-    return trial.suggest_float(name, lo, hi, log=kind == "log")
 
 
 class XGBContender:
@@ -34,8 +29,7 @@ class XGBContender:
 
     @staticmethod
     def search_space(trial) -> dict:
-        return {name: _suggest(trial, name, lo, hi, kind)
-                for name, lo, hi, kind in config.XGB_SEARCH}
+        return suggest(trial, config.XGB_SEARCH)
 
     def __init__(self, reader=None, *, use_garch: bool = True, **params):
         unknown = set(params) - {n for n, _ in config.XGB_DEFAULTS}

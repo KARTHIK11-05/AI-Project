@@ -367,7 +367,7 @@ A shared simulator (2,000 paths, 60 days, both barriers checked on closes) and t
 - **Verify:** `pytest tests/test_path_sim.py tests/test_garch.py tests/test_contender_contract.py`.
 - **Depends on:** 2.4, 1.10. **Files:** `models/path_sim.py`, `models/contenders/garch.py`, `tests/test_path_sim.py`, `tests/test_garch.py`. **Size:** M
 
-### - [ ] Task 2.7: ARIMA contender
+### - [x] Task 2.7: ARIMA contender
 AutoARIMA mean on trailing 500 log returns, GARCH variance, shared simulator.
 - **Tests first:** `test_arima_recovers_positive_drift_on_synthetic_series`; `test_arima_uses_garch_variance`; `test_arima_reads_nothing_after_signal_date`; `test_arima_short_history_returns_fallback_probability`.
 - **Verify:** `pytest tests/test_arima.py tests/test_contender_contract.py`.
