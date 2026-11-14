@@ -348,8 +348,8 @@ A shared tuner (50 Optuna trials or 2 hours, whichever ends first, tuning on the
 - **Depends on:** 2.3. **Files:** `research/tuning.py`, `tests/test_tuning.py`, `tests/test_contender_contract.py`. **Size:** M
 
 ### Checkpoint 2A
-- [ ] `pytest -m "not network"` is green.
-- [ ] The rule baseline runs through `bakeoff.py` on all four folds and reproduces `reports/baseline.md`.
+- [x] `pytest -m "not network"` is green (644 passed, 2026-11-14).
+- [x] The rule baseline runs through `bakeoff.py` on all four folds and reproduces `reports/baseline.md` (`test_bakeoff_reproduces_baseline_report`).
 - [ ] Mentor has confirmed the contender list and the common task (the two remaining PRD open decisions). If either changes, stop and re-plan 2B.
 
 ## Sub-phase 2B: Contenders
