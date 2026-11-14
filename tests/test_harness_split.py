@@ -66,6 +66,7 @@ def test_holdout_not_returned_by_default():
                for f in folds)
 
 
+@pytest.mark.gate
 def test_purge(folds, events):
     """No training row's label window, the LABEL_WINDOW_DAYS trading days after its entry,
     reaches the test start, and no exit happens on or after it. The same holds for the
@@ -176,6 +177,7 @@ _BANNED = [r"train_test_split", r"KFold", r"ShuffleSplit", r"random_split",
            r"shuffle\s*=\s*True"]
 
 
+@pytest.mark.gate
 def test_no_random_split():
     """Source scan: nothing in the repo splits rows into train and test at random."""
     me = "tests/test_harness_split.py"

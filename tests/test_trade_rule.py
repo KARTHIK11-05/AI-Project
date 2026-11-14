@@ -203,6 +203,7 @@ COSTS = 2 * config.COST_PER_SIDE_PCT          # percentage points lost on a roun
 
 
 @pytest.mark.phase1
+@pytest.mark.gate
 def test_cost_sanity(trade_path):
     """Buying and selling at the same price loses exactly two costs (TRD 8.4)."""
     df, signal = trade_path([QUIET] * config.LABEL_WINDOW_DAYS + [QUIET])  # exits at 100

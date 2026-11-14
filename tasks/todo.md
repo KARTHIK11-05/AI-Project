@@ -306,13 +306,13 @@ A separate review pass over `core/trade_rule.py`, `data/db.py`, `features/events
 - **Depends on:** 1.22. **Files:** `reports/harness_review.md`, tests as needed. **Size:** S
 
 ### GATE 1 — Features, trade rule, funnel and harness
-- [ ] **`test_lookahead_injection`**, **`test_determinism`**, **`test_purge`**, **`test_trade_rule_agreement`**, **`test_swing_confirmation_date`** pass.
-- [ ] Cost-sanity and no-random-split tests pass.
-- [ ] `pytest` (everything) is green.
-- [ ] `reports/baseline.md` saved, per regime.
-- [ ] Chart screenshots saved; detections checked by eye on 5-10 stocks.
-- [ ] `reports/harness_review.md` written.
-- [ ] PRD, TRD and flow diagram match the code as built.
+- [x] **`test_lookahead_injection`**, **`test_determinism`**, **`test_purge`**, **`test_trade_rule_agreement`**, **`test_swing_confirmation_date`** pass (`pytest -m "phase1 and gate"`: 22 passed, 2026-11-14).
+- [x] Cost-sanity and no-random-split tests pass.
+- [x] `pytest` (everything) is green (547 passed, 2026-11-14).
+- [x] `reports/baseline.md` saved, per regime (event table d11b253fc7823325, 7,633 test trades).
+- [ ] Chart screenshots saved (8 in `reports/charts/`); detections checked by eye on 5-10 stocks (owner).
+- [x] `reports/harness_review.md` written (finding 3 open for the owner).
+- [x] PRD, TRD and flow diagram match the code as built.
 - [ ] Tracker shows Phase 1 Complete with evidence linked.
 
 ---

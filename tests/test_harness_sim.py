@@ -302,6 +302,7 @@ def one_ticker(events):
     return events[events["ticker"] == TICKERS[0]]
 
 
+@pytest.mark.gate
 def test_lookahead_injection(lake, frames, one_ticker, folds):
     """A model, or a feature it computes, reading one day past the simulated date makes
     the run raise; reading up to the simulated date does not."""
@@ -315,6 +316,7 @@ def test_lookahead_injection(lake, frames, one_ticker, folds):
                          lake_dir=lake[0], store=lake[1]))                     # guard lifted
 
 
+@pytest.mark.gate
 def test_lookahead_injection_through_a_shifted_feature(lake, frames, one_ticker, folds):
     """A feature computed with shift(-1) needs tomorrow's bar, so it has to read it."""
     class Shifted(Reads):
