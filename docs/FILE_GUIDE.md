@@ -81,8 +81,8 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | File | What it does | Status |
 | --- | --- | --- |
 | `research/harness.py` | The backtest engine: splits history into train and test periods, simulates trades and measures results. | Exists |
-| `research/baseline.py` | Builds the full table of past setups and runs the simple rule model through the backtest, writing `reports/baseline.md`. | Exists |
-| `research/report.py` | Writes the backtest and bake-off reports. | Exists (backtest report); bake-off report to come (2.14) |
+| `research/baseline.py` | Builds the full table of past setups (leaving out the most recent ones whose outcome cannot be known yet), writes `reports/event_counts.md`, and runs the simple rule model through the backtest, writing `reports/baseline.md`. | Exists |
+| `research/report.py` | Writes the backtest, event-count and bake-off reports. | Exists (backtest and event-count reports); bake-off report to come (2.14) |
 | `research/bakeoff.py` | Runs every model through the same backtest on the same events. | Planned (2.3) |
 | `research/tuning.py` | Gives every model the same tuning budget. | Planned (2.4) |
 | `research/native_metrics.py` | Measures plain forecasting accuracy for the classical models. | Planned (2.10) |
@@ -145,4 +145,5 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/data_quality.txt` | The quality gate's result: counts, and one line per quarantined, trimmed or missing stock. | Exists |
 | `reports/charts/` | Pictures of sample past setups, drawn by `charts/component.py` for the check by eye. | Exists |
 | `reports/harness_review.md` | The separate review of the backtest code for lookahead and off-by-one errors: what was checked, what was found and the test added for each finding. | Exists |
+| `reports/event_counts.md` | How many past setups there are per test period and per year, with the fingerprint of the table they came from. | Exists |
 | `reports/baseline.md` | The simple rule model's backtest: overall and one table per market period. The floor every other model must beat. | Exists |

@@ -2,8 +2,8 @@
 
 Universe as of 2026-11-13; delisted companies excluded; results are optimistic by an unknown amount.
 
-- Event table hash: `d11b253fc7823325e8c716be8d5067c03e2e2e91cacefac6e0c2afa3e5074fcd`
-- Config hash: `a5670d40c9fbf66d5e254c4c042c681a7e131acf4c0e8f565092d3753d78a656`
+- Event table hash: `83ff59bf8be2d9bcc609fdb65931327e138f30608a8d76291b0530d15d1ff921`
+- Config hash: `648a27a703fce78659101e146a67bc025579e4b391a861ef0111cdc884bd400a`
 
 ## Notes
 

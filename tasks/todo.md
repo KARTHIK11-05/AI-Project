@@ -327,7 +327,7 @@ Save and load models by name and version; `champion.json` with the fields in TRD
 - **Verify:** `pytest tests/test_registry.py tests/test_import_rules.py`.
 - **Depends on:** Gate 1. **Files:** `models/registry/__init__.py`, `tests/test_registry.py`, `tests/test_import_rules.py`. **Size:** S
 
-### - [ ] Task 2.2: Full event table from 2011
+### - [x] Task 2.2: Full event table from 2011
 Operational task: build the complete event table with features, GARCH feature and labels.
 - **Tests first:** `test_full_event_table_schema` (`slow`); `test_no_event_after_last_resolvable_date`; `test_event_hash_recorded_in_run_log`.
 - **Acceptance:** `events.parquet` saved with its hash; event counts per fold written to `reports/event_counts.md`; if any fold has too few events for a stable estimate, stop and raise it with the owner.

@@ -55,8 +55,11 @@ def test_main_builds_only_when_asked_or_missing(tmp_path, monkeypatch):
         summary = pd.DataFrame({"trades": [0], "expectancy_r": [float("nan")]}, index=["overall"])
 
     monkeypatch.setattr(baseline, "run_baseline", lambda events: calls.append(("run",)) or Report())
+    monkeypatch.setattr(baseline, "write_event_counts",
+                        lambda events, digest: calls.append(("counts", digest)))
     assert baseline.main([]) == 0                                 # no table yet: build it
     (tmp_path / "events.parquet").write_bytes(b"")
     assert baseline.main([]) == 0                                 # table exists: load it
     assert baseline.main(["--rebuild"]) == 0
-    assert [c[0] for c in calls] == ["build", "run", "load", "run", "build", "run"]
+    assert [c[0] for c in calls] == ["build", "counts", "run", "load", "counts", "run",
+                                     "build", "counts", "run"]

@@ -7,6 +7,7 @@ note, the event-table hash and the config hash.
 """
 from __future__ import annotations
 
+import datetime as dt
 import math
 from pathlib import Path
 
@@ -14,8 +15,9 @@ import pandas as pd
 
 import config
 from data.build_universe import read_universe
+from data.db import get_ohlcv
 from data.quality_checker import SURVIVORSHIP_NOTE
-from research.harness import PerformanceReport
+from research.harness import PerformanceReport, make_folds, split_fold
 
 NOTES = (
     "2011-13 can only ever be training data in an expanding design, and so is the rest of "
@@ -108,4 +110,82 @@ def write_backtest_report(report: PerformanceReport, path: Path | None = None, *
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render_backtest(report, universe_date=universe_date), encoding="utf-8",
                     newline="\n")
+    return path
+
+
+# --- event counts (Task 2.2) ------------------------------------------------------------
+
+def render_event_counts(events: pd.DataFrame, event_table_hash: str, *, trading_days=None,
+                        universe_date: str | None = None, reader=None) -> str:
+    """Counts per fold (as the splitter sees them) and per year, with the table's hash: the
+    run log of an event-table build. A fold with fewer than THRESHOLD_MIN_TRADES test events
+    is flagged for the owner."""
+    date = universe_date if universe_date is not None else _universe_date()
+    if trading_days is None:
+        today = dt.date.today()
+        trading_days = (reader or get_ohlcv)(config.BENCHMARK_TICKER, None, today, today).index
+    days = pd.DatetimeIndex(trading_days).sort_values()
+    folds = make_folds(days, include_holdout=True)
+    bound = days[-(config.LABEL_WINDOW_DAYS + 1)]
+    signals = events["signal_date"]
+    lines = [
+        "# Event table",
+        "",
+        SURVIVORSHIP_NOTE.format(universe_date=date),
+        "",
+        f"- Event table hash: `{event_table_hash}`",
+        f"- Config hash: `{config.config_hash()}`",
+        f"- Events: {len(events)} from {events['ticker'].nunique()} tickers, signals "
+        f"{signals.min().date()} to {signals.max().date()}",
+        f"- Calendar: {days[0].date()} to {days[-1].date()}; signals from {bound.date()} on are "
+        f"left out because their {config.LABEL_WINDOW_DAYS}-day label window is not complete (D30)",
+        "",
+        "## Per fold",
+        "",
+        "| Fold | Scored signals | Training events | Fit | Validation | Test events |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    tests = []
+    for fold in folds:
+        split = split_fold(events, fold)
+        tests.append((fold.name, len(split.test)))
+        lines.append(f"| {fold.name} | {fold.score_start.date()} to {fold.test_end.date()} "
+                     f"| {len(split.train)} | {len(split.fit)} | {len(split.validation)} "
+                     f"| {len(split.test)} |")
+    holdout = folds[-1]
+    gap = int(((signals >= holdout.test_start) & (signals < holdout.score_start)).sum())
+    lines += ["", f"- Holdout signals from {holdout.test_start.date()} to the day before "
+                  f"{holdout.score_start.date()} are not scored (D28): {gap}"]
+    thin = [name for name, n in tests if n < config.THRESHOLD_MIN_TRADES]
+    if thin:
+        lines.append(f"- **Too few:** {', '.join(thin)} ha{'s' if len(thin) == 1 else 've'} fewer "
+                     f"than {config.THRESHOLD_MIN_TRADES} test events; raise it with the owner "
+                     f"before the bake-off.")
+    else:
+        name, n = min(tests, key=lambda t: t[1])
+        lines.append(f"- Every fold has at least {config.THRESHOLD_MIN_TRADES} test events "
+                     f"(smallest: {name}, {n}).")
+    lines += ["", "## Per year", "",
+              "| Year | Events | Target | Stop | Timeout | Target share |",
+              "| --- | --- | --- | --- | --- | --- |"]
+
+    def row(label, rows):
+        n = rows["outcome"].value_counts()
+        return (f"| {label} | {len(rows)} | {int(n.get('target', 0))} | {int(n.get('stop', 0))} "
+                f"| {int(n.get('timeout', 0))} | {rows['label'].mean() * 100:.1f}% |")
+
+    for year, rows in events.groupby(signals.dt.year, sort=True):
+        lines.append(row(year, rows))
+    lines.append(row("Total", events))
+    return "\n".join(lines) + "\n"
+
+
+def write_event_counts(events: pd.DataFrame, event_table_hash: str, path: Path | None = None, *,
+                       trading_days=None, universe_date: str | None = None, reader=None) -> Path:
+    """Writes the counts report (default `REPORTS_DIR/event_counts.md`) with LF endings."""
+    path = Path(path if path is not None else config.REPORTS_DIR / "event_counts.md")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render_event_counts(events, event_table_hash, trading_days=trading_days,
+                                        universe_date=universe_date, reader=reader),
+                    encoding="utf-8", newline="\n")
     return path

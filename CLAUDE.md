@@ -152,12 +152,15 @@ def load_champion(*, root=None) -> SetupModel: ...
 class RuleBaseline:   # SetupModel; RuleBaseline(reader=None); fires(ticker, signal_date) -> bool; hit_rate
 
 # research/baseline.py — python -m research.baseline [--rebuild]
-def build_events(path=None, *, tickers=None, asof=None, reader=None) -> tuple[pd.DataFrame, str]: ...
+def build_events(path=None, *, tickers=None, asof=None, reader=None) -> tuple[pd.DataFrame, str]: ...   # cut by resolvable (D30)
+def resolvable(events: pd.DataFrame, trading_days) -> pd.DataFrame: ...   # signals before days[-(LABEL_WINDOW_DAYS + 1)]
 def run_baseline(events: pd.DataFrame, *, reader=None, report_path=None, universe_date=None, trading_days=None) -> PerformanceReport: ...
 
 # research/report.py  (TRD 8.3) — deterministic Markdown, no timestamps
 def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
+def render_event_counts(events: pd.DataFrame, event_table_hash: str, *, trading_days=None, universe_date=None, reader=None) -> str: ...
+def write_event_counts(events: pd.DataFrame, event_table_hash: str, path: Path | None = None, *, trading_days=None, universe_date=None, reader=None) -> Path: ...   # reports/event_counts.md
 
 # charts/component.py  (TRD 13) — Lightweight Charts v4.2.0, inlined from charts/frontend/
 def chart_payload(ohlcv: pd.DataFrame, ticker: str, *, signal_date=None) -> dict: ...   # candles, markers, zones, lines, trade
@@ -226,8 +229,8 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/contenders/ets.py` | planned (2.8) |
 | Models | `models/contenders/lstm.py` | planned (2.9) |
 | Research | `research/harness.py` | built (1.15-1.18) |
-| Research | `research/baseline.py` | built (1.20) |
-| Research | `research/report.py` | built: backtest report (1.19); bake-off report planned (2.14) |
+| Research | `research/baseline.py` | built (1.20; resolvable cut and counts report 2.2) |
+| Research | `research/report.py` | built: backtest report (1.19), event counts (2.2); bake-off report planned (2.14) |
 | Research | `research/bakeoff.py` | planned (2.3) |
 | Research | `research/tuning.py` | planned (2.4) |
 | Research | `research/native_metrics.py` | planned (2.10) |
