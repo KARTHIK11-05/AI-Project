@@ -293,7 +293,7 @@ Lightweight Charts component drawing candles, swings, zones, patterns and entry,
 - **Verify:** `pytest tests/test_chart.py`; open the screenshots.
 - **Depends on:** 1.9. **Files:** `charts/component.py`, `charts/frontend/`, `tests/test_chart.py`, `reports/charts/`. **Size:** M
 
-### - [ ] Task 1.22: Three-way trade-rule agreement
+### - [x] Task 1.22: Three-way trade-rule agreement
 - **Tests first:** **`test_trade_rule_agreement`** (`slow`: for 100 events sampled with a fixed seed from the real event table, the stored label, the harness outcome and a day-by-day monitor replay give the same exit date, exit price and R).
 - **Verify:** `pytest -m "phase1 and gate" tests/test_trade_rule_agreement.py`.
 - **Depends on:** 1.20. **Files:** `tests/test_trade_rule_agreement.py`. **Size:** S
