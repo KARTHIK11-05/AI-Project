@@ -83,7 +83,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `research/harness.py` | The backtest engine: splits history into train and test periods, simulates trades and measures results. | Exists |
 | `research/baseline.py` | Builds the full table of past setups (leaving out the most recent ones whose outcome cannot be known yet), writes `reports/event_counts.md`, and runs the simple rule model through the backtest, writing `reports/baseline.md`. | Exists |
 | `research/report.py` | Writes the backtest, event-count and bake-off reports. | Exists (backtest and event-count reports); bake-off report to come (2.14) |
-| `research/bakeoff.py` | Runs every model through the same backtest on the same events. | Planned (2.3) |
+| `research/bakeoff.py` | Runs every model through the same backtest on the same events, times them, and saves every prediction to `reports/bakeoff_results.parquet`. | Exists |
 | `research/tuning.py` | Gives every model the same tuning budget. | Planned (2.4) |
 | `research/native_metrics.py` | Measures plain forecasting accuracy for the classical models. | Planned (2.10) |
 | `research/selection.py` | The fixed rule that decides which model wins. | Planned (2.11) |

@@ -133,6 +133,7 @@ REGIMES = (
 # --- Bake-off (TRD 9.3) ---------------------------------------------------------------
 TUNING_TRIALS = 50              # per model per fold, or TUNING_HOURS, whichever ends first
 TUNING_HOURS = 2
+BAKEOFF_SAMPLE_CAP = 5000       # test events scored per fold, at most; stratified by month
 
 # --- Scanner and gate (TRD 10) --------------------------------------------------------
 MAX_CANDIDATES = 5              # D14
@@ -289,6 +290,7 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "REGIMES": (_regimes, "a tuple of (unique name, date) pairs with rising dates"),
     "TUNING_TRIALS": (_int(1), "an int >= 1"),
     "TUNING_HOURS": (_num(0, lo_open=True), "a number > 0"),
+    "BAKEOFF_SAMPLE_CAP": (_int(1), "an int >= 1"),
     "MAX_CANDIDATES": (_int(5, 5), "exactly 5 (D14)"),
     "MIN_TARGET_PCT": (_num(0, lo_open=True), "a number > 0"),
     "EVENT_VETO_HOURS": (_num(0, lo_open=True), "a number > 0"),

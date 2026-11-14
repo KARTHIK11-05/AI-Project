@@ -156,6 +156,14 @@ def build_events(path=None, *, tickers=None, asof=None, reader=None) -> tuple[pd
 def resolvable(events: pd.DataFrame, trading_days) -> pd.DataFrame: ...   # signals before days[-(LABEL_WINDOW_DAYS + 1)]
 def run_baseline(events: pd.DataFrame, *, reader=None, report_path=None, universe_date=None, trading_days=None) -> PerformanceReport: ...
 
+# research/bakeoff.py  (TRD 9.3, D31) — names no contender; one sample per fold for every model
+def run_bakeoff(models: list[SetupModel], events: pd.DataFrame, folds: list[Fold] | None = None, *, reader=None, sample_cap=None) -> BakeoffResult: ...
+def sample_test_events(test: pd.DataFrame, cap: int | None = None, seed: int | None = None) -> pd.DataFrame: ...   # by month, SEED
+def write_results(result: BakeoffResult, path: Path | None = None) -> Path: ...   # reports/bakeoff_results.parquet + hashes
+def load_results(path: Path | None = None) -> tuple[pd.DataFrame, dict]: ...
+def harness_hash() -> str: ...   # research/harness.py + core/trade_rule.py
+# BakeoffResult: results (RESULT_COLUMNS), reports (per model), runtimes, samples, event_table_hash
+
 # research/report.py  (TRD 8.3) — deterministic Markdown, no timestamps
 def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
@@ -231,7 +239,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/harness.py` | built (1.15-1.18) |
 | Research | `research/baseline.py` | built (1.20; resolvable cut and counts report 2.2) |
 | Research | `research/report.py` | built: backtest report (1.19), event counts (2.2); bake-off report planned (2.14) |
-| Research | `research/bakeoff.py` | planned (2.3) |
+| Research | `research/bakeoff.py` | built (2.3) |
 | Research | `research/tuning.py` | planned (2.4) |
 | Research | `research/native_metrics.py` | planned (2.10) |
 | Research | `research/selection.py` | planned (2.11) |

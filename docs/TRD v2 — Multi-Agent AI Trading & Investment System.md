@@ -177,6 +177,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `EQUITY_RISK_PCT`, `EQUITY_MAX_OPEN` | 1% of equity per trade, 10 open trades | harness equity curve (drawdown only; not position sizing, D17) |
 | `HOLDOUT_START` | 2025-01-01 | splitter |
 | `TUNING_TRIALS`, `TUNING_HOURS` | 50, 2 | bake-off |
+| `BAKEOFF_SAMPLE_CAP` | 5000 test events per fold, at most | bake-off sample (D31) |
 | `MAX_CANDIDATES` | 5 | scanner |
 | `CHART_BARS`, `CHART_WIDTH`, `CHART_HEIGHT` | 250 bars, 1100 x 560 pixels | chart |
 | `CHART_AFTER_BARS` | 20 bars after a trade's exit | chart visual check |
@@ -473,6 +474,8 @@ Each contender returns P(target before stop) for every event, and `research/bake
 - Classical models are fitted per event, so each test fold uses a sample of at most 5,000 events, drawn with a fixed seed and stratified by month. Every model is scored on that same sample.
 - Tuning budget per model per fold: 50 Optuna trials or 2 hours, whichever ends first. v1 gave XGBoost 150 trials; the equal budget matters more than its size.
 - Each run writes `reports/bakeoff_results.parquet` with `event_id`, `model`, `fold`, `proba`, `label`, `r_multiple`, so tables can be rebuilt without refitting.
+- **Runner, exactly (D31).** `research/bakeoff.run_bakeoff(models, events, folds=None, *, reader=None, sample_cap=None)` refuses an empty list or repeated model names and defaults to the four regime folds. For each fold it draws the test sample once with `sample_test_events(test, cap=None, seed=None)`: the whole test period when it has at most `BAKEOFF_SAMPLE_CAP` events; otherwise each calendar month gets its proportional share rounded down, the rows left over go to the months with the largest remainders (earlier month on a tie), and rows are drawn within each month with `numpy.random.default_rng(SEED)` in date and `event_id` order, so the draw does not depend on row order. Each model then runs through `run_backtest` on that fold alone, with the fold's unsampled test rows removed and nothing else, so they still train later folds. A thin wrapper times each model's `fit` and `predict_proba` calls; it passes nothing else on and the runner names no contender. The per-fold reports are joined into one `PerformanceReport` per model, carrying the full table's hash. `BakeoffResult` holds `results`, `reports`, `runtimes` (model, fold, fit, predict and total seconds), `samples` (fold to sorted event ids) and the table hash.
+- `write_results(result, path=None)` writes `reports/bakeoff_results.parquet` with the columns `event_id`, `model`, `fold`, `regime`, `signal_date`, `proba`, `threshold`, `taken`, `label`, `r_multiple` (test rows only), and in its metadata the event-table hash, the config hash, the harness hash (SHA-256 of `research/harness.py` and `core/trade_rule.py` with line endings normalised) and the runtimes; `load_results(path=None)` returns the frame and that metadata.
 
 ### 9.4 Report layout
 
@@ -617,7 +620,7 @@ Prices and research outputs are Parquet files; everything that changes at runtim
 | --- | --- | --- |
 | Parquet | `data/lake/<ticker>.parquet` | date, open, high, low, close, volume |
 | Parquet | `events.parquet` | event\_id, ticker, signal\_date, regime, feature columns, label, r\_multiple, days\_held, outcome, entry\_date, exit\_date, risk\_pct, return\_pct; metadata: event\_table\_hash, config\_hash |
-| Parquet | `reports/bakeoff_results.parquet` | event\_id, model, fold, proba, label, r\_multiple |
+| Parquet | `reports/bakeoff_results.parquet` | event\_id, model, fold, regime, signal\_date, proba, threshold, taken, label, r\_multiple; metadata: event\_table\_hash, config\_hash, harness\_hash, runtimes (D31) |
 | File | `models/registry/champion.json` | model\_name, version, model\_path, calibration\_path, threshold, quadrant medians, trained\_through, event\_table\_hash |
 | SQLite | `system_status` | status, updated\_at, detail |
 | SQLite | `heartbeats` | thread, last\_beat, last\_error |

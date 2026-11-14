@@ -334,7 +334,7 @@ Operational task: build the complete event table with features, GARCH feature an
 - **Verify:** `pytest -m "phase2 and slow" tests/test_events_full.py`.
 - **Depends on:** 2.1. **Files:** `events.parquet` (not committed), `reports/event_counts.md`, `tests/test_events_full.py`. **Size:** S (long-running)
 
-### - [ ] Task 2.3: `research/bakeoff.py` runner
+### - [x] Task 2.3: `research/bakeoff.py` runner
 Runs a list of contenders through `run_backtest` on the same folds and the same sampled events, and writes `reports/bakeoff_results.parquet`.
 - **Tests first:** **`test_same_events_all_models`** (every model has exactly the same `event_id` set per fold); `test_sample_capped_at_5000_stratified_by_month_fixed_seed`; `test_results_parquet_schema`; `test_no_model_specific_branches` (source scan: `bakeoff.py` and `harness.py` contain no contender name); `test_runner_works_with_rule_baseline_end_to_end`.
 - **Verify:** `pytest tests/test_bakeoff.py`.
