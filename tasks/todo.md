@@ -273,7 +273,7 @@ The separate curve at 1% risk per trade with at most 10 open positions, used for
 - **Verify:** `pytest tests/test_harness_metrics.py`.
 - **Depends on:** 1.17. **Files:** `research/harness.py`, `tests/test_harness_metrics.py`. **Size:** S
 
-### - [ ] Task 1.19: `research/report.py`
+### - [x] Task 1.19: `research/report.py`
 Deterministic Markdown reports from a `PerformanceReport`.
 - **Tests first:** **`test_determinism`** (two runs on the same inputs give byte-identical report files); `test_report_prints_survivorship_note`; `test_report_prints_event_and_config_hashes`; `test_report_states_2011_13_is_training_only`; `test_report_states_stage5_not_in_backtest`.
 - **Verify:** `pytest tests/test_report.py`.

@@ -135,6 +135,10 @@ def month_block_bootstrap(r_multiple, signal_dates) -> np.ndarray: ...   # BOOTS
 def equity_curve(trades: pd.DataFrame) -> EquityCurve: ...   # drawdown only: 1% risk, at most 10 open (equity, taken, max_open, max_drawdown_pct)
 # PerformanceReport: model_name, folds (FoldResult: fold, threshold, counts), predictions, trades, summary, event_table_hash, config_hash
 
+# research/report.py  (TRD 8.3) — deterministic Markdown, no timestamps
+def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
+def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
+
 # decision/scanner.py  (TRD 10)
 def scan(asof: date) -> ScanResult: ...
 
@@ -195,7 +199,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/contenders/ets.py` | planned (2.8) |
 | Models | `models/contenders/lstm.py` | planned (2.9) |
 | Research | `research/harness.py` | built (1.15-1.18) |
-| Research | `research/report.py` | planned (1.19, 2.14) |
+| Research | `research/report.py` | built: backtest report (1.19); bake-off report planned (2.14) |
 | Research | `research/bakeoff.py` | planned (2.3) |
 | Research | `research/tuning.py` | planned (2.4) |
 | Research | `research/native_metrics.py` | planned (2.10) |

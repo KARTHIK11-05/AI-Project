@@ -80,7 +80,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | File | What it does | Status |
 | --- | --- | --- |
 | `research/harness.py` | The backtest engine: splits history into train and test periods, simulates trades and measures results. | Exists |
-| `research/report.py` | Writes the backtest and bake-off reports. | Planned (1.19, 2.14) |
+| `research/report.py` | Writes the backtest and bake-off reports. | Exists (backtest report); bake-off report to come (2.14) |
 | `research/bakeoff.py` | Runs every model through the same backtest on the same events. | Planned (2.3) |
 | `research/tuning.py` | Gives every model the same tuning budget. | Planned (2.4) |
 | `research/native_metrics.py` | Measures plain forecasting accuracy for the classical models. | Planned (2.10) |
