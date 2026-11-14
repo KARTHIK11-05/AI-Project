@@ -6,6 +6,10 @@ the registry pulls in no model library. A saved model lives in
 `v1`, `v2`, ... and are never overwritten. `champion.json` in `REGISTRY_DIR` names the model
 the scanner uses, with exactly the TRD section 14 fields; it is validated when written and
 when read, and lanes 4-7 reach a model only through `load_champion`.
+
+`frozen_params.json` records every contender's tuned parameters per fold, written once when
+tuning ends (Task 2.12, D42) with the hashes of the table, config and harness they were
+tuned on; the holdout run refuses to start without it.
 """
 from __future__ import annotations
 
@@ -31,6 +35,7 @@ CONTENDERS: dict[str, str] = {
 }
 
 CHAMPION_FILE = "champion.json"
+FROZEN_FILE = "frozen_params.json"
 MODEL_FILE = "model"
 _VERSION = re.compile(r"v[1-9][0-9]*")
 _HASH = re.compile(r"[0-9a-f]{64}")
@@ -186,3 +191,36 @@ def load_champion(*, root: Path | None = None) -> SetupModel:
     """The model `champion.json` names. The only way lanes 4-7 reach a model."""
     champion = read_champion(root=root)
     return load_model(champion.model_name, champion.version, root=root)
+
+
+# --- frozen tuning parameters (Task 2.12, D42) ------------------------------------------
+
+def write_frozen_params(params: dict, *, event_table_hash: str, config_hash: str,
+                        harness_hash: str, root: Path | None = None) -> Path:
+    """Writes `frozen_params.json` once: model -> fold name -> parameters, with the hashes
+    they were tuned under. A second write is refused; tuning is frozen."""
+    for name, folds in params.items():
+        if name not in CONTENDERS:
+            raise RegistryError(f"frozen params: {name!r} is not a registered contender")
+        if not isinstance(folds, dict) or not folds or not all(
+                isinstance(f, str) and isinstance(p, dict) for f, p in folds.items()):
+            raise RegistryError(f"frozen params: {name} needs fold name -> parameter dict")
+    hashes = {"event_table_hash": event_table_hash, "config_hash": config_hash,
+              "harness_hash": harness_hash}
+    for key, value in hashes.items():
+        if not isinstance(value, str) or not _HASH.fullmatch(value):
+            raise RegistryError(f"frozen params: {key} must be a full 64-character SHA-256")
+    path = _root(root) / FROZEN_FILE
+    if path.exists():
+        raise RegistryError(f"tuning is already frozen in {path}; it is written once")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes((json.dumps({**hashes, "params": params}, indent=2, sort_keys=True)
+                      + "\n").encode("utf-8"))
+    return path
+
+
+def read_frozen_params(*, root: Path | None = None) -> dict:
+    path = _root(root) / FROZEN_FILE
+    if not path.exists():
+        raise RegistryError(f"tuning is not frozen: {path} does not exist (Task 2.12 writes it)")
+    return json.loads(path.read_text(encoding="utf-8"))

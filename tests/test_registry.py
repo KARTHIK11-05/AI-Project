@@ -186,3 +186,57 @@ def test_registry_package_is_committed_but_saved_models_are_not():
     assert "models/registry/*" in ignore
     assert "!models/registry/__init__.py" in ignore
     assert "!models/registry/champion.json" in ignore
+
+
+# --- frozen tuning parameters (Task 2.12, D42) ------------------------------------------
+
+def _frozen():
+    return {"rule_baseline": {"fold1": {}, "holdout": {}},
+            "xgb": {"fold1": {"max_depth": 3, "learning_rate": 0.1}, "holdout": {"max_depth": 5}}}
+
+
+def test_frozen_params_round_trip(root):
+    from models.registry import FROZEN_FILE, read_frozen_params, write_frozen_params
+    path = write_frozen_params(_frozen(), event_table_hash=HASH, config_hash="cd" * 32,
+                               harness_hash="ef" * 32, root=root)
+    assert path == root / FROZEN_FILE == root / "frozen_params.json"
+    data = read_frozen_params(root=root)
+    assert data["params"] == _frozen()
+    assert (data["event_table_hash"], data["config_hash"], data["harness_hash"]) == (
+        HASH, "cd" * 32, "ef" * 32)
+    raw = path.read_bytes()
+    assert b"\r\n" not in raw and list(json.loads(raw)) == sorted(json.loads(raw))
+
+
+def test_frozen_params_are_written_once(root):
+    from models.registry import write_frozen_params
+    write_frozen_params(_frozen(), event_table_hash=HASH, config_hash=HASH, harness_hash=HASH,
+                        root=root)
+    with pytest.raises(RegistryError, match="frozen"):
+        write_frozen_params(_frozen(), event_table_hash=HASH, config_hash=HASH,
+                            harness_hash=HASH, root=root)
+
+
+@pytest.mark.parametrize("params, hashes, match", [
+    ({"nobody": {"fold1": {}}}, {}, "nobody"),
+    ({"xgb": {"fold1": [1]}}, {}, "xgb"),
+    ({"xgb": {}}, {}, "xgb"),
+    (_frozen(), {"event_table_hash": "short"}, "event_table_hash"),
+])
+def test_frozen_params_validated(root, params, hashes, match):
+    from models.registry import write_frozen_params
+    kw = {"event_table_hash": HASH, "config_hash": HASH, "harness_hash": HASH, **hashes}
+    with pytest.raises(RegistryError, match=match):
+        write_frozen_params(params, root=root, **kw)
+
+
+def test_missing_frozen_params_raise_clear_error(root):
+    from models.registry import read_frozen_params
+    with pytest.raises(RegistryError, match="not frozen"):
+        read_frozen_params(root=root)
+
+
+def test_frozen_params_file_is_committed():
+    from pathlib import Path
+    ignore = (Path(__file__).resolve().parents[1] / ".gitignore").read_text().splitlines()
+    assert "!models/registry/frozen_params.json" in ignore

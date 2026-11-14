@@ -134,3 +134,21 @@ def test_tuner_rejects_bad_probabilities(events, fold):  # noqa: F811
     with pytest.raises(HarnessError):
         tune(Constant, lambda t: {"c": 1.5 + t.suggest_float("x", 0, 1) * 0}, events, fold,
              n_trials=1)
+
+
+def test_repeated_parameters_are_not_refitted(events, fold):  # noqa: F811
+    """A trial that repeats earlier parameters reuses their score: it still counts as a
+    trial, but nothing is refitted. A two-choice space costs two fits."""
+    space = lambda t: {"c": t.suggest_categorical("c", [0.2, 0.4])}
+    result = tune(Constant, space, events, fold, n_trials=12)
+    assert result.trials == 12 and len(Constant.built) == 2
+    assert {p["c"] for p, _ in result.history} == {0.2, 0.4}
+
+
+def test_tuning_result_round_trips_through_a_dict(events, fold):  # noqa: F811
+    from research.tuning import TuningResult
+    result = tune(Constant, _space, events, fold, n_trials=3)
+    again = TuningResult.from_dict(result.to_dict())
+    assert again == result
+    import json
+    assert json.loads(json.dumps(result.to_dict())) == result.to_dict()

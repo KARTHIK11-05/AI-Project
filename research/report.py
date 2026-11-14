@@ -238,3 +238,33 @@ def render_timing(result, events: pd.DataFrame, folds: list, *, sample_cap: int,
         "scaled by the number of training events.",
     ]
     return "\n".join(lines) + "\n"
+
+
+# --- tuning log (Task 2.12) -------------------------------------------------------------
+
+def render_tuning_log(tuned: dict) -> str:
+    """One row per contender and fold: trials, minutes, why tuning stopped, the best Brier
+    score and the frozen parameters. `tuned` is model -> fold name -> TuningResult."""
+    lines = [
+        "# Tuning log",
+        "",
+        f"Every contender was tuned on each fold's validation slice with the same budget: "
+        f"{config.TUNING_TRIALS} trials or {config.TUNING_HOURS} hours, whichever ended first. "
+        "A contender with nothing to tune was evaluated once. The objective is the Brier score "
+        "of the validation probabilities (lower is better); the harness then picks the "
+        "threshold. The parameters below are frozen in `models/registry/frozen_params.json` "
+        "before the holdout is scored.",
+        "",
+        "| Model | Fold | Trials | Minutes | Stopped by | Best Brier | Parameters |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for model in sorted(tuned):
+        folds = sorted(tuned[model], key=lambda f: (f == "holdout", f))
+        for fold in folds:
+            r = tuned[model][fold]
+            shown = {k: (round(v, 4) if isinstance(v, float) else v)
+                     for k, v in sorted(r.best_params.items())}
+            params = ", ".join(f"{k}={v}" for k, v in shown.items()) or "none"
+            lines.append(f"| {model} | {fold} | {r.trials} | {r.seconds / 60:.1f} | "
+                         f"{r.stopped_by} | {r.best_value:.4f} | {params} |")
+    return "\n".join(lines) + "\n"

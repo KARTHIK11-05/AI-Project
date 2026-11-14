@@ -17,6 +17,7 @@ models/registry/*
 !models/registry/.gitkeep
 !models/registry/__init__.py
 !models/registry/champion.json
+!models/registry/frozen_params.json
 
 # Editors and OS
 .vscode/

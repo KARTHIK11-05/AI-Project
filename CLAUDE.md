@@ -145,6 +145,8 @@ def save_model(model: SetupModel, version: str | None = None, *, root=None) -> s
 def load_model(name: str, version: str, *, root=None) -> SetupModel: ...
 def versions(name: str, *, root=None) -> list[str]: ...
 def write_champion(champion: Champion, *, root=None) -> Path: ...   # validated, sorted JSON
+def write_frozen_params(params: dict, *, event_table_hash, config_hash, harness_hash, root=None) -> Path: ...   # once (D42)
+def read_frozen_params(*, root=None) -> dict: ...   # RegistryError if tuning is not frozen
 def read_champion(*, root=None) -> Champion: ...   # RegistryError if missing or malformed
 def load_champion(*, root=None) -> SetupModel: ...
 # Champion: model_name, version, model_path, calibration_path, threshold, quadrant_medians, trained_through, event_table_hash
@@ -200,7 +202,7 @@ def garch_ablation(events, folds=None, *, reader=None, sample_cap=None, params=N
 # research/tuning.py  (TRD 9.3, D32) — same budget for all: TUNING_TRIALS or TUNING_HOURS, Brier on validation only
 def tune(build: Callable[..., SetupModel], space: Callable | None, events: pd.DataFrame, fold: Fold, *, n_trials=None, hours=None, clock=time.monotonic) -> TuningResult: ...
 def brier_score(proba: pd.Series, label: pd.Series) -> float: ...
-# TuningResult: best_params, best_value, trials, seconds, stopped_by (trials | time | no_space), history
+# TuningResult: best_params, best_value, trials, seconds, stopped_by (trials | time | no_space), history; to_dict / from_dict
 # Contender contract (tests/test_contender_contract.py): name == registry key; cls(reader=None, **params); search_space None or trial -> params
 
 # research/selection.py  (PRD 4, TRD 9.4, D41) — pure; committed before any result
@@ -208,10 +210,16 @@ def select_champion(results: pd.DataFrame, holdout: pd.DataFrame | None = None, 
 def paired_advantage(a: pd.DataFrame, b: pd.DataFrame) -> tuple[float, np.ndarray]: ...   # same months for both
 # Selection: champion, incumbent, verdicts (Verdict per challenger), tied, beats_baseline, baseline_verdict, findings
 
+# research/fold_runs.py  (TRD 9.3, D42) — python -m research.fold_runs; tune all folds + holdout fold, freeze, score folds 1-4
+def run_folds(events: pd.DataFrame, *, reader=None, folds=None, names=None, registry_root=None, sample_cap=None, scoring_asof=None) -> BakeoffResult: ...
+def tune_all(events: pd.DataFrame, folds: list[Fold], names: list[str], *, reader=None, path=None) -> dict: ...   # checkpointed in reports/tuning_results.json
+# outputs: reports/bakeoff_results.parquet, native_forecasts.parquet, ablation_results.parquet, tuning_results.json, tuning_log.md; models/registry/frozen_params.json
+
 # research/report.py  (TRD 8.3) — deterministic Markdown, no timestamps
 def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
 def render_event_counts(events: pd.DataFrame, event_table_hash: str, *, trading_days=None, universe_date=None, reader=None) -> str: ...
+def render_tuning_log(tuned: dict) -> str: ...   # reports/tuning_log.md
 def render_timing(result: BakeoffResult, events: pd.DataFrame, folds: list[Fold], *, sample_cap: int) -> str: ...   # Checkpoint 2B
 def write_event_counts(events: pd.DataFrame, event_table_hash: str, path: Path | None = None, *, trading_days=None, universe_date=None, reader=None) -> Path: ...   # reports/event_counts.md
 
@@ -288,6 +296,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/tuning.py` | built (2.4) |
 | Research | `research/native_metrics.py` | built (2.10) |
 | Research | `research/selection.py` | built (2.11) |
+| Research | `research/fold_runs.py` | built (2.12) |
 | Research | `research/holdout.py` | planned (2.13) |
 | Research | `research/paper_report.py` | planned (5.14) |
 | Decision | `decision/smc_confirm.py` | planned (3.2) |

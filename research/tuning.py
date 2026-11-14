@@ -9,7 +9,9 @@ score of those probabilities against the validation labels, to be minimised. Tes
 and the purged rows never reach the model; the threshold is still chosen by the harness.
 
 The clock is read at the start and before each trial, so a trial that starts inside the
-budget runs to the end. A contender with no search space is evaluated once.
+budget runs to the end. A contender with no search space is evaluated once. A trial that
+repeats earlier parameters reuses their score instead of refitting; it still counts as a
+trial, so small categorical spaces cost one fit per choice.
 """
 from __future__ import annotations
 
@@ -36,6 +38,17 @@ class TuningResult:
     seconds: float
     stopped_by: str                           # trials | time | no_space
     history: list = field(default_factory=list)   # (params, value) per trial, in order
+
+    def to_dict(self) -> dict:
+        return {"best_params": self.best_params, "best_value": self.best_value,
+                "trials": self.trials, "seconds": self.seconds, "stopped_by": self.stopped_by,
+                "history": [[p, v] for p, v in self.history]}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "TuningResult":
+        return cls(dict(data["best_params"]), float(data["best_value"]), int(data["trials"]),
+                   float(data["seconds"]), data["stopped_by"],
+                   [(dict(p), float(v)) for p, v in data["history"]])
 
 
 def brier_score(proba: pd.Series, label: pd.Series) -> float:
@@ -68,7 +81,7 @@ def tune(build: Callable[..., SetupModel], space: SearchSpace | None, events: pd
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     study = optuna.create_study(direction="minimize",
                                 sampler=optuna.samplers.TPESampler(seed=config.SEED))
-    history, stopped_by = [], "trials"
+    history, stopped_by, seen = [], "trials", {}
     while True:
         now = clock()
         if len(history) >= n_trials:
@@ -78,11 +91,13 @@ def tune(build: Callable[..., SetupModel], space: SearchSpace | None, events: pd
             break
         trial = study.ask()
         params = space(trial)
+        key = tuple(sorted(params.items()))
         try:
-            value = score(params)
+            value = seen[key] if key in seen else score(params)
         except BaseException:
             study.tell(trial, state=optuna.trial.TrialState.FAIL)
             raise
+        seen[key] = value
         study.tell(trial, value)
         history.append((dict(params), value))
     best_params, best_value = min(history, key=lambda h: h[1])
