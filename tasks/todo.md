@@ -392,7 +392,7 @@ One global model on the last 60 days of about 20 normalised features per event, 
 
 ## Sub-phase 2C: Evaluation and champion
 
-### - [ ] Task 2.10: Native metrics and GARCH ablation
+### - [x] Task 2.10: Native metrics and GARCH ablation
 Forecast MAE against a random walk (1-day and 20-day) for ARIMA and ETS, QLIKE for GARCH, and XGBoost with and without the GARCH feature.
 - **Tests first:** `test_mae_vs_random_walk_on_known_series`; `test_qlike_on_known_series`; `test_native_metrics_use_out_of_sample_forecasts_only`; `test_ablation_runs_on_same_event_ids`.
 - **Verify:** `pytest tests/test_native_metrics.py`.

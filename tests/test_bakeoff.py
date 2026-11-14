@@ -309,3 +309,32 @@ def test_main_timing_runs_every_registered_contender_on_fold1(monkeypatch, tmp_p
                                       if contender_class(n).search_space is None)}
     assert calls["untuned"] == ("rule_baseline",)
     assert (tmp_path / "bakeoff_timing.md").read_text(encoding="utf-8") == "# Bake-off timing\n"
+
+
+# --- models built per fold (Task 2.10, for tuned parameters) ---------------------------
+
+def test_per_fold_models_are_built_for_each_fold(frames, ranked, folds):  # noqa: F811
+    from research.bakeoff import PerFold
+    built = []
+
+    def build(fold):
+        built.append(fold.name)
+        return Column("alpha", "f1" if fold.name == "fold1" else "f2")
+
+    params = {f.name: {"k": i} for i, f in enumerate(folds)}
+    out = run_bakeoff([PerFold("alpha", build, params), Column("beta", "f2")], ranked, folds,
+                      reader=FakeReader(frames), sample_cap=CAP)
+    assert built == [f.name for f in folds]
+    assert out.params == {"alpha": params, "beta": {f.name: {} for f in folds}}
+    res = out.results
+    a1 = res[(res["model"] == "alpha") & (res["fold"] == "fold1")]
+    a2 = res[(res["model"] == "alpha") & (res["fold"] == "fold2")]
+    assert np.allclose(a1["proba"], ranked.set_index("event_id").loc[a1["event_id"], "f1"])
+    assert np.allclose(a2["proba"], ranked.set_index("event_id").loc[a2["event_id"], "f2"])
+
+
+def test_per_fold_model_must_keep_its_name(frames, ranked, folds):  # noqa: F811
+    from research.bakeoff import PerFold
+    with pytest.raises(ValueError, match="gamma"):
+        run_bakeoff([PerFold("gamma", lambda f: Column("alpha", "f1"))], ranked, folds[:1],
+                    reader=FakeReader(frames), sample_cap=CAP)

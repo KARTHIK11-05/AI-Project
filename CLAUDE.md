@@ -187,7 +187,15 @@ def write_results(result: BakeoffResult, path: Path | None = None) -> Path: ... 
 def load_results(path: Path | None = None) -> tuple[pd.DataFrame, dict]: ...
 def harness_hash() -> str: ...   # research/harness.py + core/trade_rule.py
 def main(argv=None) -> int: ...   # python -m research.bakeoff timing [--sample N] [--fold NAME] -> reports/bakeoff_timing.md (D39)
-# BakeoffResult: results (RESULT_COLUMNS), reports (per model), runtimes, samples, event_table_hash
+# BakeoffResult: results (RESULT_COLUMNS), reports (per model), runtimes, samples, event_table_hash, params (model -> fold -> params)
+class PerFold:   # PerFold(name, build: Callable[[Fold], SetupModel], params={}) — a model built per fold (D40)
+
+# research/native_metrics.py  (TRD 9.2, D40) — forecasts at the signal date, scored on what followed
+def forecast_rows(model, events: pd.DataFrame, *, reader=None, scoring_asof=None) -> pd.DataFrame: ...   # FORECAST_COLUMNS
+def native_table(rows: pd.DataFrame) -> pd.DataFrame: ...   # model, horizon, n, mae, mae_random_walk, mae_ratio, qlike, qlike_naive
+def mae_vs_random_walk(actual, forecast) -> dict: ...
+def qlike(forecast_var, realised_var) -> float: ...
+def garch_ablation(events, folds=None, *, reader=None, sample_cap=None, params=None) -> BakeoffResult: ...   # xgb vs xgb_no_garch
 
 # research/tuning.py  (TRD 9.3, D32) — same budget for all: TUNING_TRIALS or TUNING_HOURS, Brier on validation only
 def tune(build: Callable[..., SetupModel], space: Callable | None, events: pd.DataFrame, fold: Fold, *, n_trials=None, hours=None, clock=time.monotonic) -> TuningResult: ...
@@ -273,7 +281,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/report.py` | built: backtest report (1.19), event counts (2.2); bake-off report planned (2.14) |
 | Research | `research/bakeoff.py` | built (2.3) |
 | Research | `research/tuning.py` | built (2.4) |
-| Research | `research/native_metrics.py` | planned (2.10) |
+| Research | `research/native_metrics.py` | built (2.10) |
 | Research | `research/selection.py` | planned (2.11) |
 | Research | `research/holdout.py` | planned (2.13) |
 | Research | `research/paper_report.py` | planned (5.14) |

@@ -134,6 +134,7 @@ REGIMES = (
 TUNING_TRIALS = 50              # per model per fold, or TUNING_HOURS, whichever ends first
 TUNING_HOURS = 2
 BAKEOFF_SAMPLE_CAP = 5000       # test events scored per fold, at most; stratified by month
+NATIVE_HORIZONS = (1, 20)       # days ahead for the native forecast metrics (MAE, QLIKE)
 
 # --- Contenders (TRD 9.1) ------------------------------------------------------------
 # XGBoost: untuned defaults, and the tuner's search ranges (name, low, high, int | float | log).
@@ -356,6 +357,8 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "TUNING_TRIALS": (_int(1), "an int >= 1"),
     "TUNING_HOURS": (_num(0, lo_open=True), "a number > 0"),
     "BAKEOFF_SAMPLE_CAP": (_int(1), "an int >= 1"),
+    "NATIVE_HORIZONS": (lambda v: isinstance(v, tuple) and bool(v) and all(_int(1)(h) for h in v)
+                        and len(set(v)) == len(v), "a tuple of distinct ints >= 1"),
     "XGB_DEFAULTS": (_defaults, "a tuple of (name, number) pairs with unique names"),
     "XGB_SEARCH": (_search, "a tuple of (name, low, high, int | float | log) with low < high"),
     "SIM_PATHS": (_int(100), "an int >= 100"),

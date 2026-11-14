@@ -17,8 +17,9 @@ import hashlib
 import io
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Callable
 
 import numpy as np
 import pandas as pd
@@ -49,6 +50,17 @@ class BakeoffResult:
     runtimes: pd.DataFrame                   # RUNTIME_COLUMNS
     samples: dict[str, list[str]]            # fold name -> sorted scored event_ids
     event_table_hash: str
+    params: dict = field(default_factory=dict)   # model -> fold name -> parameters used
+
+
+@dataclass(frozen=True)
+class PerFold:
+    """A model built afresh for each fold, e.g. with that fold's tuned parameters.
+    `params` (fold name -> parameters) is recorded in the result; `build(fold)` must
+    return a model named `name`."""
+    name: str
+    build: Callable[[Fold], SetupModel]
+    params: dict = field(default_factory=dict)
 
 
 def harness_hash() -> str:
@@ -123,9 +135,11 @@ def _concat(frames: list[pd.DataFrame]) -> pd.DataFrame:
     return pd.concat(full, ignore_index=True)
 
 
-def run_bakeoff(models: list[SetupModel], events: pd.DataFrame, folds: list[Fold] | None = None,
-                *, reader=None, sample_cap: int | None = None) -> BakeoffResult:
-    """Runs every model through `run_backtest` on the same folds and sampled test events."""
+def run_bakeoff(models: list[SetupModel | PerFold], events: pd.DataFrame,
+                folds: list[Fold] | None = None, *, reader=None,
+                sample_cap: int | None = None) -> BakeoffResult:
+    """Runs every model through `run_backtest` on the same folds and sampled test events.
+    A `PerFold` entry is built afresh for each fold."""
     if not models:
         raise ValueError("run_bakeoff needs at least one model")
     names = [m.name for m in models]
@@ -136,13 +150,20 @@ def run_bakeoff(models: list[SetupModel], events: pd.DataFrame, folds: list[Fold
     digest = event_table_hash(events)
     truth = events.set_index("event_id")[["label", "r_multiple"]]
     per_model = {n: [] for n in names}
+    used = {n: {} for n in names}
     runtimes, samples = [], {}
     for fold in folds:
         test = split_fold(events, fold).test
         sample = sample_test_events(test, sample_cap)
         samples[fold.name] = sorted(sample["event_id"])
         fold_events = events.drop(index=test.index.difference(sample.index))
-        for model in models:
+        for entry in models:
+            model = entry.build(fold) if isinstance(entry, PerFold) else entry
+            if model.name != entry.name:
+                raise ValueError(f"{entry.name}: the model built for {fold.name} is named "
+                                 f"{model.name!r}")
+            used[entry.name][fold.name] = (dict(entry.params.get(fold.name, {}))
+                                           if isinstance(entry, PerFold) else {})
             timed = _Timed(model)
             start = time.perf_counter()
             report = run_backtest(timed, fold_events, [fold], reader=reader)
@@ -179,7 +200,7 @@ def run_bakeoff(models: list[SetupModel], events: pd.DataFrame, folds: list[Fold
     results = _concat(rows)[list(RESULT_COLUMNS)]
     return BakeoffResult(results=results, reports=reports,
                          runtimes=pd.DataFrame(runtimes, columns=RUNTIME_COLUMNS),
-                         samples=samples, event_table_hash=digest)
+                         samples=samples, event_table_hash=digest, params=used)
 
 
 def write_results(result: BakeoffResult, path: Path | None = None) -> Path:
