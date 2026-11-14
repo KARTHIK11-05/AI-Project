@@ -89,7 +89,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `research/native_metrics.py` | Measures how well ARIMA, ETS and GARCH forecast prices and volatility, against simple yardsticks, and runs XGBoost with and without the GARCH feature. | Exists |
 | `research/fold_runs.py` | The overnight run: tunes every model with the same budget, freezes the settings, then scores every model on the four test periods and saves everything the report needs. | Exists |
 | `research/selection.py` | The fixed rule that decides which model wins, written before any result existed. | Exists |
-| `research/holdout.py` | Makes sure the final test data is scored only once. | Planned (2.13) |
+| `research/holdout.py` | Makes sure the final test data is scored only once, after the settings are frozen, and logs every run. | Exists |
 | `research/paper_report.py` | Compares paper-trading results with the backtest. | Planned (5.14) |
 
 ## `decision/` — the scan
@@ -152,6 +152,9 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/tuning_log.md` | The tuning summary: tries, time and chosen settings per model and period. | Planned (2.12 run) |
 | `reports/native_forecasts.parquet` | ARIMA, ETS and GARCH forecasts on the scored setups and what actually happened. | Planned (2.12 run) |
 | `reports/ablation_results.parquet` | XGBoost with and without the GARCH feature, on the same setups. | Planned (2.12 run) |
+| `reports/holdout_results.parquet` | Every model's probabilities on the holdout, scored once. | Planned (2.13 run) |
+| `reports/holdout_runs.json` | The full record of every holdout run, with fingerprints and frozen settings. | Planned (2.13 run) |
+| `reports/holdout_run_log.md` | The readable holdout run log: when it ran, on what, with which settings. | Planned (2.13 run) |
 | `reports/bakeoff_timing.md` | How long each model takes on a small sample, and the projected time of the full bake-off (Checkpoint 2B). | Exists |
 | `reports/event_counts.md` | How many past setups there are per test period and per year, with the fingerprint of the table they came from. | Exists |
 | `reports/baseline.md` | The simple rule model's backtest: overall and one table per market period. The floor every other model must beat. | Exists |

@@ -215,6 +215,10 @@ def run_folds(events: pd.DataFrame, *, reader=None, folds=None, names=None, regi
 def tune_all(events: pd.DataFrame, folds: list[Fold], names: list[str], *, reader=None, path=None) -> dict: ...   # checkpointed in reports/tuning_results.json
 # outputs: reports/bakeoff_results.parquet, native_forecasts.parquet, ablation_results.parquet, tuning_results.json, tuning_log.md; models/registry/frozen_params.json
 
+# research/holdout.py  (PRD 4, TRD 9.3, D43) — python -m research.holdout [--decision D<n>]; once, after tuning is frozen
+def run_holdout(events: pd.DataFrame, *, reader=None, fold=None, registry_root=None, decision_id=None, names=None, now=None) -> BakeoffResult: ...
+# raises HoldoutError: not frozen, table or harness changed, or a repeat run without a D<n> decision id
+
 # research/report.py  (TRD 8.3) — deterministic Markdown, no timestamps
 def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
@@ -297,7 +301,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/native_metrics.py` | built (2.10) |
 | Research | `research/selection.py` | built (2.11) |
 | Research | `research/fold_runs.py` | built (2.12) |
-| Research | `research/holdout.py` | planned (2.13) |
+| Research | `research/holdout.py` | built (2.13) |
 | Research | `research/paper_report.py` | planned (5.14) |
 | Decision | `decision/smc_confirm.py` | planned (3.2) |
 | Decision | `decision/analogs.py` | planned (3.3) |
