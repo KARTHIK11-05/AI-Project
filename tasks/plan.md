@@ -69,6 +69,7 @@ config.py ── CLAUDE.md
               models/base.py (SetupModel) ────┤
                                               ▼
                               research/harness.py ── research/report.py
+                                              │      research/baseline.py (Phase 1 floor)
                                               │
                     models/contenders/* ── research/bakeoff.py ── models/registry
                                               │

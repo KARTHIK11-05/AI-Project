@@ -279,7 +279,7 @@ Deterministic Markdown reports from a `PerformanceReport`.
 - **Verify:** `pytest tests/test_report.py`.
 - **Depends on:** 1.17. **Files:** `research/report.py`, `tests/test_report.py`. **Size:** S
 
-### - [ ] Task 1.20: Rule baseline contender and baseline report
+### - [x] Task 1.20: Rule baseline contender and baseline report
 The floor model, run through the harness on the full Phase 1 event table.
 - **Tests first:** `test_baseline_fires_only_on_support_bounce_in_uptrend`; `test_baseline_probability_is_training_hit_rate`; `test_baseline_uses_no_test_period_data`; `test_baseline_save_load_roundtrip`.
 - **Acceptance:** `reports/baseline.md` saved with one table per regime; the result is read by the owner before any other model is built.

@@ -135,6 +135,13 @@ def month_block_bootstrap(r_multiple, signal_dates) -> np.ndarray: ...   # BOOTS
 def equity_curve(trades: pd.DataFrame) -> EquityCurve: ...   # drawdown only: 1% risk, at most 10 open (equity, taken, max_open, max_drawdown_pct)
 # PerformanceReport: model_name, folds (FoldResult: fold, threshold, counts), predictions, trades, summary, event_table_hash, config_hash
 
+# models/contenders/rule_baseline.py  (TRD 9.1) — the floor
+class RuleBaseline:   # SetupModel; RuleBaseline(reader=None); fires(ticker, signal_date) -> bool; hit_rate
+
+# research/baseline.py — python -m research.baseline [--rebuild]
+def build_events(path=None, *, tickers=None, asof=None, reader=None) -> tuple[pd.DataFrame, str]: ...
+def run_baseline(events: pd.DataFrame, *, reader=None, report_path=None, universe_date=None, trading_days=None) -> PerformanceReport: ...
+
 # research/report.py  (TRD 8.3) — deterministic Markdown, no timestamps
 def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
@@ -192,13 +199,14 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/volatility.py` | built (1.10) |
 | Models | `models/path_sim.py` | planned (2.6) |
 | Models | `models/calibration.py` | planned (3.1) |
-| Models | `models/contenders/rule_baseline.py` | planned (1.20) |
+| Models | `models/contenders/rule_baseline.py` | built (1.20) |
 | Models | `models/contenders/xgb.py` | planned (2.5) |
 | Models | `models/contenders/garch.py` | planned (2.6) |
 | Models | `models/contenders/arima.py` | planned (2.7) |
 | Models | `models/contenders/ets.py` | planned (2.8) |
 | Models | `models/contenders/lstm.py` | planned (2.9) |
 | Research | `research/harness.py` | built (1.15-1.18) |
+| Research | `research/baseline.py` | built (1.20) |
 | Research | `research/report.py` | built: backtest report (1.19); bake-off report planned (2.14) |
 | Research | `research/bakeoff.py` | planned (2.3) |
 | Research | `research/tuning.py` | planned (2.4) |

@@ -66,7 +66,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `models/base.py` | The shape every model must have, so any model can be swapped in. | Exists |
 | `models/volatility.py` | Fits the GARCH volatility forecast used as a feature. | Exists |
 | `models/path_sim.py` | Simulates future price paths to estimate the chance of hitting the target before the stop. | Planned (2.6) |
-| `models/contenders/rule_baseline.py` | The simple rule-based model that sets the floor every other model must beat. | Planned (1.20) |
+| `models/contenders/rule_baseline.py` | The simple rule-based model that sets the floor every other model must beat. | Exists |
 | `models/contenders/xgb.py` | The XGBoost model. | Planned (2.5) |
 | `models/contenders/garch.py` | The GARCH volatility-only benchmark model. | Planned (2.6) |
 | `models/contenders/arima.py` | The ARIMA model. | Planned (2.7) |
@@ -80,6 +80,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | File | What it does | Status |
 | --- | --- | --- |
 | `research/harness.py` | The backtest engine: splits history into train and test periods, simulates trades and measures results. | Exists |
+| `research/baseline.py` | Builds the full table of past setups and runs the simple rule model through the backtest, writing `reports/baseline.md`. | Exists |
 | `research/report.py` | Writes the backtest and bake-off reports. | Exists (backtest report); bake-off report to come (2.14) |
 | `research/bakeoff.py` | Runs every model through the same backtest on the same events. | Planned (2.3) |
 | `research/tuning.py` | Gives every model the same tuning budget. | Planned (2.4) |
@@ -141,3 +142,4 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tracker/__main__.py` | The command that updates the phase tracker (`python -m tracker status`). | Exists |
 | `reports/` | Saved evidence produced by code: data quality, backtests, the bake-off, calibration and more. Never edited by hand. | Exists |
 | `reports/data_quality.txt` | The quality gate's result: counts, and one line per quarantined, trimmed or missing stock. | Exists |
+| `reports/baseline.md` | The simple rule model's backtest: overall and one table per market period. The floor every other model must beat. | Exists |

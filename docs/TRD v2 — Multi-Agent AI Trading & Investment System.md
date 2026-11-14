@@ -18,7 +18,8 @@ CORE, used by every lane:  config.py · trade_rule.py · state.py (SQLite) · ca
              funnel.py (stages 1-4) ──► events.py (event table; labels from trade_rule.py)
                                                                                    │
 3 RESEARCH   base.py (SetupModel) · contenders: rule_baseline.py xgb.py lstm.py arima.py ets.py garch.py
-             (path_sim.py) ──► harness.py ──► bakeoff.py · tuning.py · native_metrics.py · selection.py
+             (path_sim.py) ──► harness.py ──► baseline.py (Phase 1 floor run, reports/baseline.md)
+             ──► bakeoff.py · tuning.py · native_metrics.py · selection.py
              holdout.py ──► report.py ──► calibration.py ──► models/registry/champion.json
                                                                                    │
 4 SCANNER    vetoes.py (stage 5) ──► champion score (stage 6) ──► smc_confirm.py ──► gate.py
@@ -110,6 +111,7 @@ trading-system-v2/
     calibration.py
   research/
     harness.py              walk-forward splitter, simulator, metrics
+    baseline.py             Phase 1 run: full event table, rule baseline, reports/baseline.md
     bakeoff.py              runs every contender, writes results
     report.py               builds the bake-off and backtest reports
   decision/
@@ -448,6 +450,8 @@ Each contender returns P(target before stop) for every event, and `research/bake
 | ARIMA | statsforecast AutoARIMA | Trailing 500 daily log returns of the ticker | Simulate 2,000 paths of 60 days: ARIMA mean, GARCH variance; share of paths that hit target before stop | Order search bounds |
 | ETS | statsforecast AutoETS | Trailing 500 days of log price | Same simulation, using the model's own error variance | Model form (additive or damped trend) |
 | GARCH(1,1) | arch | Trailing 500 daily log returns | Same simulation with zero drift and GARCH variance: a pure-volatility benchmark | Distribution (normal or Student-t) |
+
+**Rule baseline, exactly (D27).** `models/contenders/rule_baseline.RuleBaseline` fires when `price_action.support_bounce` is true and `trend_state` is `up` on the signal date, computed from prices it reads itself up to that date (so the harness's as-of cap applies). Its probability is the share of targets among the events it was fitted on; it returns 0 where it does not fire, for a ticker it cannot read, or a date with no bar. Every event in the table is a support bounce in an uptrend by construction, so on real events it fires every time, its validation predictions are one constant and the threshold falls to 0: the floor is "take every event". A real event on which it does not fire means a flag came out differently with less data, which would be lookahead. `research/baseline.py` (`python -m research.baseline [--rebuild]`) builds the full event table with the GARCH fit, saves it to `events.parquet` unless one exists, runs the baseline through folds 1-4 and writes `reports/baseline.md`.
 
 ### 9.2 Things to state in the report
 
