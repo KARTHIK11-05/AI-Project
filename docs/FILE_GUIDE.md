@@ -73,7 +73,8 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `models/contenders/ets.py` | The Exponential Smoothing model. | Planned (2.8) |
 | `models/contenders/lstm.py` | The LSTM neural network model. | Planned (2.9) |
 | `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. | Planned (3.1) |
-| `models/registry/` | Saved models, plus `champion.json`, which names the model currently in use. | Planned (2.1) |
+| `models/registry/__init__.py` | Lists the models that can compete, saves and loads each one by name and version, and reads and writes `champion.json`. | Exists |
+| `models/registry/` | Saved models (kept out of git), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` planned (2.14) |
 
 ## `research/` — testing models fairly
 

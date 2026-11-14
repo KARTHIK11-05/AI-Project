@@ -321,7 +321,7 @@ A separate review pass over `core/trade_rule.py`, `data/db.py`, `features/events
 
 ## Sub-phase 2A: Model slot and bake-off runner
 
-### - [ ] Task 2.1: Model registry
+### - [x] Task 2.1: Model registry
 Save and load models by name and version; `champion.json` with the fields in TRD section 14.
 - **Tests first:** `test_registry_save_load_roundtrip`; `test_champion_json_schema`; `test_load_champion_returns_setup_model`; `test_missing_champion_raises_clear_error`; **`test_no_model_imports_outside_models`** (source scan for `xgboost`, `torch`, `statsforecast`, `arch`).
 - **Verify:** `pytest tests/test_registry.py tests/test_import_rules.py`.

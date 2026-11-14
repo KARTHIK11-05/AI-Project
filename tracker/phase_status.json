@@ -24,7 +24,7 @@
     {
       "phase": 2,
       "name": "Model bake-off (M1)",
-      "status": "Not started",
+      "status": "In progress",
       "evidence": [],
       "verified": null
     },
@@ -86,6 +86,12 @@
       "phase": 1,
       "action": "complete",
       "detail": "reports/baseline.md, reports/harness_review.md, reports/charts"
+    },
+    {
+      "date": "2026-11-14",
+      "phase": 2,
+      "action": "start",
+      "detail": ""
     }
   ]
 }

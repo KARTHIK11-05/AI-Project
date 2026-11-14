@@ -137,6 +137,17 @@ def month_block_bootstrap(r_multiple, signal_dates) -> np.ndarray: ...   # BOOTS
 def equity_curve(trades: pd.DataFrame) -> EquityCurve: ...   # drawdown only: 1% risk, at most 10 open (equity, taken, max_open, max_drawdown_pct)
 # PerformanceReport: model_name, folds (FoldResult: fold, threshold, counts), predictions, trades, summary, event_table_hash, config_hash
 
+# models/registry/__init__.py  (TRD 5.3, 14, D29) — lanes 4-7 reach a model only via load_champion
+CONTENDERS: dict[str, str]   # name -> "module:Class", imported on demand; the contract suite runs over it
+def contender_class(name: str) -> type: ...
+def save_model(model: SetupModel, version: str | None = None, *, root=None) -> str: ...   # REGISTRY_DIR/<name>/<vN>/model, never overwritten
+def load_model(name: str, version: str, *, root=None) -> SetupModel: ...
+def versions(name: str, *, root=None) -> list[str]: ...
+def write_champion(champion: Champion, *, root=None) -> Path: ...   # validated, sorted JSON
+def read_champion(*, root=None) -> Champion: ...   # RegistryError if missing or malformed
+def load_champion(*, root=None) -> SetupModel: ...
+# Champion: model_name, version, model_path, calibration_path, threshold, quadrant_medians, trained_through, event_table_hash
+
 # models/contenders/rule_baseline.py  (TRD 9.1) — the floor
 class RuleBaseline:   # SetupModel; RuleBaseline(reader=None); fires(ticker, signal_date) -> bool; hit_rate
 
@@ -208,6 +219,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/path_sim.py` | planned (2.6) |
 | Models | `models/calibration.py` | planned (3.1) |
 | Models | `models/contenders/rule_baseline.py` | built (1.20) |
+| Models | `models/registry/__init__.py` | built (2.1): contender list, versioned saves, `champion.json` |
 | Models | `models/contenders/xgb.py` | planned (2.5) |
 | Models | `models/contenders/garch.py` | planned (2.6) |
 | Models | `models/contenders/arima.py` | planned (2.7) |
