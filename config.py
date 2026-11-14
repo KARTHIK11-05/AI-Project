@@ -146,6 +146,12 @@ VETO_PE = 150
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
 
+# --- Chart (TRD 13) -------------------------------------------------------------------
+CHART_BARS = 250                # bars drawn, ending at the last bar given
+CHART_WIDTH = 1100              # pixels, page and screenshot
+CHART_HEIGHT = 560
+CHART_AFTER_BARS = 20           # visual check: bars drawn after a trade's exit
+
 # --- Market hours, IST (TRD 2 change 11, 12.2) ---------------------------------------
 MARKET_OPEN = "09:15"           # first minute the market is open
 MARKET_CLOSE = "15:30"          # last minute the market is open
@@ -274,6 +280,10 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "BOOTSTRAP_LEVEL": (_num(0.5, 1, lo_open=True), "a number in (0.5, 1]"),
     "EQUITY_RISK_PCT": (_num(0, 10, lo_open=True), "a number in (0, 10]"),
     "EQUITY_MAX_OPEN": (_int(1), "an int >= 1"),
+    "CHART_BARS": (_int(20, 2000), "an int in [20, 2000]"),
+    "CHART_WIDTH": (_int(200, 4000), "an int in [200, 4000]"),
+    "CHART_HEIGHT": (_int(200, 4000), "an int in [200, 4000]"),
+    "CHART_AFTER_BARS": (_int(0, 250), "an int in [0, 250]"),
     "DATA_START": (_date, "a date"),
     "HOLDOUT_START": (_date, "a date"),
     "REGIMES": (_regimes, "a tuple of (unique name, date) pairs with rising dates"),

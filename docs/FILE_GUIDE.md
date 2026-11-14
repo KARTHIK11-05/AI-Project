@@ -124,8 +124,8 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `ui/pages_scan.py` | The Status and Scan pages and the candidate card. | Planned (5.7) |
 | `ui/pages_monitor.py` | The Watchlist, Positions, Alerts and Learning pages. | Planned (5.8) |
 | `ui/chat.py` | The chat box for filtering candidates and asking about one of them. | Planned (5.9) |
-| `charts/component.py` | Draws the candle chart with swings, zones and trade lines. | Planned (1.21) |
-| `charts/frontend/` | The self-hosted chart library files. | Planned (1.21) |
+| `charts/component.py` | Draws the candle chart with swings, zones and trade lines, and saves pictures of past setups for checking by eye. | Exists |
+| `charts/frontend/` | The self-hosted chart library (Lightweight Charts v4.2.0) and its licence. | Exists |
 | `ops/system_controller.py` | Starts the whole system, makes sure only one copy runs, and shuts it down cleanly. | Planned (5.10, 5.12) |
 | `ops/selftest.py` | Checks at start-up that everything the system needs is working. | Planned (5.11) |
 
@@ -142,4 +142,5 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tracker/__main__.py` | The command that updates the phase tracker (`python -m tracker status`). | Exists |
 | `reports/` | Saved evidence produced by code: data quality, backtests, the bake-off, calibration and more. Never edited by hand. | Exists |
 | `reports/data_quality.txt` | The quality gate's result: counts, and one line per quarantined, trimmed or missing stock. | Exists |
+| `reports/charts/` | Pictures of sample past setups, drawn by `charts/component.py` for the check by eye. | Exists |
 | `reports/baseline.md` | The simple rule model's backtest: overall and one table per market period. The floor every other model must beat. | Exists |

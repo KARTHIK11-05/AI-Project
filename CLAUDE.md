@@ -146,6 +146,12 @@ def run_baseline(events: pd.DataFrame, *, reader=None, report_path=None, univers
 def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
 
+# charts/component.py  (TRD 13) — Lightweight Charts v4.2.0, inlined from charts/frontend/
+def chart_payload(ohlcv: pd.DataFrame, ticker: str, *, signal_date=None) -> dict: ...   # candles, markers, zones, lines, trade
+def render_html(payload: dict) -> str: ...
+def screenshot(html_path: Path, png_path: Path, *, browser: str | None = None, run=subprocess.run) -> Path: ...
+def save_chart(ticker: str, signal_date, out_dir: Path | None = None, *, reader=None) -> Path: ...   # python -m charts.component
+
 # decision/scanner.py  (TRD 10)
 def scan(asof: date) -> ScanResult: ...
 
@@ -235,7 +241,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Dashboard | `ui/pages_scan.py` | planned (5.7) |
 | Dashboard | `ui/pages_monitor.py` | planned (5.8) |
 | Dashboard | `ui/chat.py` | planned (5.9) |
-| Dashboard | `charts/component.py` | planned (1.21) |
+| Dashboard | `charts/component.py` | built (1.21) |
 | Ops | `ops/system_controller.py` | planned (5.10, 5.12) |
 | Ops | `ops/selftest.py` | planned (5.11) |
 

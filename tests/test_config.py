@@ -121,6 +121,7 @@ def test_config_validates_missing(tmp_path, name):
         ("BOOTSTRAP_LEVEL", "1.5", "BOOTSTRAP_LEVEL"),
         ("EQUITY_RISK_PCT", "0", "EQUITY_RISK_PCT"),
         ("EQUITY_MAX_OPEN", "0", "EQUITY_MAX_OPEN"),
+        ("CHART_BARS", "5", "CHART_BARS"),
     ],
 )
 def test_config_validates(tmp_path, name, bad_value, match):

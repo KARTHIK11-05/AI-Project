@@ -286,7 +286,7 @@ The floor model, run through the harness on the full Phase 1 event table.
 - **Verify:** `pytest tests/test_rule_baseline.py`; open `reports/baseline.md`.
 - **Depends on:** 1.19. **Files:** `models/contenders/rule_baseline.py`, `tests/test_rule_baseline.py`, `reports/baseline.md`. **Size:** M
 
-### - [ ] Task 1.21: Chart renderer and visual check
+### - [x] Task 1.21: Chart renderer and visual check
 Lightweight Charts component drawing candles, swings, zones, patterns and entry, stop, target lines.
 - **Tests first:** `test_chart_payload_has_candles_markers_zones_lines` (the JSON handed to the component); `test_markers_use_confirmation_dates`; `test_chart_library_is_self_hosted` (no CDN URL in the component).
 - **Acceptance:** screenshots for 5-10 stocks saved under `reports/charts/`; the owner has checked detections by eye and noted any that look wrong.

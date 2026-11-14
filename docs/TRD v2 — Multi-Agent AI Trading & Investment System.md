@@ -178,6 +178,8 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `HOLDOUT_START` | 2025-01-01 | splitter |
 | `TUNING_TRIALS`, `TUNING_HOURS` | 50, 2 | bake-off |
 | `MAX_CANDIDATES` | 5 | scanner |
+| `CHART_BARS`, `CHART_WIDTH`, `CHART_HEIGHT` | 250 bars, 1100 x 560 pixels | chart |
+| `CHART_AFTER_BARS` | 20 bars after a trade's exit | chart visual check |
 | `MIN_TARGET_PCT` | 12% | gate |
 | `EVENT_VETO_HOURS` | 72 | stage 5 |
 | `VETO_DE`, `VETO_PE` | 200, 150 | stage 5 |
@@ -591,6 +593,10 @@ Monthly: drop duplicate and expired news items, prune scan caches older than 90 
 | Learning | Closed-trade statistics against the backtest, drift status, retrain history with before and after metrics |
 
 **Chart.** One Lightweight Charts component draws candles with swing markers, support/resistance zones, pattern markers and the entry, stop and target lines. The same component is used for visual checks in Phase 1.
+
+- `charts/component.chart_payload(ohlcv, ticker, *, signal_date=None)` returns plain JSON for the last `CHART_BARS` bars: candles; markers for confirmed swings on their confirmation date (arrows; the swing price is kept in the payload), candle patterns on their bar and the signal; the zones known at the last bar that were touched inside the window and lie in its price range, drawn from the later of their `known_at` and the window start; and the entry, stop and target lines from `simulate_trade`, from entry to exit (or the last bar while open). Markers are sorted by date.
+- `render_html(payload)` writes a self-contained page with Lightweight Charts v4.2.0 inlined from `charts/frontend/` (Apache 2.0, licence file alongside); no script or stylesheet is fetched from the network. `screenshot(html, png)` captures it with headless Edge or Chrome.
+- Visual check: `python -m charts.component --sample 8` draws a seeded mix of targets, stops and timeouts from `events.parquet` into `reports/charts/`, each chart ending `CHART_AFTER_BARS` bars after the exit; `python -m charts.component TICKER:YYYY-MM-DD` draws chosen events.
 
 **Explanation.** `agents/reasoning.py` sends the candidate record as JSON to Qwen2.5 through Ollama with an instruction to explain it and add no figure. After generation, a check extracts every number from the text and confirms each one appears in the input JSON. If any does not, the text is discarded and a fixed template is shown instead.
 
