@@ -340,7 +340,7 @@ Runs a list of contenders through `run_backtest` on the same folds and the same 
 - **Verify:** `pytest tests/test_bakeoff.py`.
 - **Depends on:** 2.1. **Files:** `research/bakeoff.py`, `tests/test_bakeoff.py`. **Size:** M
 
-### - [ ] Task 2.4: Equal tuning budget and contender contract tests
+### - [x] Task 2.4: Equal tuning budget and contender contract tests
 A shared tuner (50 Optuna trials or 2 hours, whichever ends first, tuning on the validation slice only) and one parametrised contract suite every contender must pass.
 - **Tests first:** `test_tuner_stops_at_trial_limit`; `test_tuner_stops_at_time_limit`; `test_tuner_never_sees_test_events`; and the contract suite `tests/test_contender_contract.py`, parametrised over all registered contenders: `predict_proba` returns one value per event in [0, 1]; save then load gives identical predictions; a fixed seed gives identical predictions; `fit` reads no data after `asof`; the class exposes `name`.
 - **Acceptance:** the rule baseline passes the contract suite; adding a contender to the registry list automatically adds it to the suite.

@@ -164,6 +164,12 @@ def load_results(path: Path | None = None) -> tuple[pd.DataFrame, dict]: ...
 def harness_hash() -> str: ...   # research/harness.py + core/trade_rule.py
 # BakeoffResult: results (RESULT_COLUMNS), reports (per model), runtimes, samples, event_table_hash
 
+# research/tuning.py  (TRD 9.3, D32) — same budget for all: TUNING_TRIALS or TUNING_HOURS, Brier on validation only
+def tune(build: Callable[..., SetupModel], space: Callable | None, events: pd.DataFrame, fold: Fold, *, n_trials=None, hours=None, clock=time.monotonic) -> TuningResult: ...
+def brier_score(proba: pd.Series, label: pd.Series) -> float: ...
+# TuningResult: best_params, best_value, trials, seconds, stopped_by (trials | time | no_space), history
+# Contender contract (tests/test_contender_contract.py): name == registry key; cls(reader=None, **params); search_space None or trial -> params
+
 # research/report.py  (TRD 8.3) — deterministic Markdown, no timestamps
 def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
@@ -240,7 +246,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/baseline.py` | built (1.20; resolvable cut and counts report 2.2) |
 | Research | `research/report.py` | built: backtest report (1.19), event counts (2.2); bake-off report planned (2.14) |
 | Research | `research/bakeoff.py` | built (2.3) |
-| Research | `research/tuning.py` | planned (2.4) |
+| Research | `research/tuning.py` | built (2.4) |
 | Research | `research/native_metrics.py` | planned (2.10) |
 | Research | `research/selection.py` | planned (2.11) |
 | Research | `research/holdout.py` | planned (2.13) |

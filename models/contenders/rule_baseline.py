@@ -23,6 +23,7 @@ from features.price_action import support_bounce, trend_state
 
 class RuleBaseline:
     name = "rule_baseline"
+    search_space = None              # nothing to tune (TRD 9.1)
 
     def __init__(self, reader=None):
         self.reader = reader
