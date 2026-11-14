@@ -153,6 +153,20 @@ ARIMA_SEARCH = (("max_p", 1, 5, "int"), ("max_q", 1, 5, "int"))
 ETS_FORMS = ("additive", "damped")
 ETS_DEFAULT_FORM = "additive"
 ETS_INTERVAL_LEVEL = 80         # % interval the forecast spread is read from (any level gives the same sd)
+# LSTM: one global model on the last SEQUENCE_DAYS of SEQUENCE_FEATURES per event (TRD 9.1).
+SEQUENCE_DAYS = 60
+SEQUENCE_FEATURES = ("ret_1", "ret_5", "ret_20", "body_pct", "upper_wick_pct", "lower_wick_pct",
+                     "gap_pct", "close_sma_10", "close_sma_20", "close_sma_50", "sma_ratio_10_50",
+                     "rsi_14", "atr_pct_14", "realized_vol_10", "realized_vol_20",
+                     "volume_ratio_20", "volume_trend_5_20", "dist_high_20", "dist_low_20",
+                     "range_pos_20")
+LSTM_SEEDS = 3                  # models trained with SEED, SEED + 1, ...; probabilities averaged
+LSTM_EPOCHS = 15
+LSTM_BATCH_SIZE = 256
+LSTM_CLIP = 5.0                 # normalised inputs are clipped to [-LSTM_CLIP, LSTM_CLIP]
+LSTM_DEFAULTS = (("layers", 1), ("hidden", 32), ("dropout", 0.1), ("learning_rate", 0.001))
+LSTM_SEARCH = (("layers", 1, 2, "int"), ("hidden", 32, 64, "int"), ("dropout", 0.0, 0.5, "float"),
+               ("learning_rate", 0.0001, 0.01, "log"))
 
 # --- Scanner and gate (TRD 10) --------------------------------------------------------
 MAX_CANDIDATES = 5              # D14
@@ -354,6 +368,14 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
                   "a tuple of distinct names from 'additive' and 'damped'"),
     "ETS_DEFAULT_FORM": (_str, "a non-empty string"),
     "ETS_INTERVAL_LEVEL": (_int(1, 99), "an int in [1, 99]"),
+    "SEQUENCE_DAYS": (_int(5), "an int >= 5"),
+    "SEQUENCE_FEATURES": (_unique_names, "a non-empty tuple of unique column names"),
+    "LSTM_SEEDS": (_int(1), "an int >= 1"),
+    "LSTM_EPOCHS": (_int(1), "an int >= 1"),
+    "LSTM_BATCH_SIZE": (_int(1), "an int >= 1"),
+    "LSTM_CLIP": (_num(0, lo_open=True), "a number > 0"),
+    "LSTM_DEFAULTS": (_defaults, "a tuple of (name, number) pairs with unique names"),
+    "LSTM_SEARCH": (_search, "a tuple of (name, low, high, int | float | log) with low < high"),
     "MAX_CANDIDATES": (_int(5, 5), "exactly 5 (D14)"),
     "MIN_TARGET_PCT": (_num(0, lo_open=True), "a number > 0"),
     "EVENT_VETO_HOURS": (_num(0, lo_open=True), "a number > 0"),
@@ -398,6 +420,9 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("ARIMA_DEFAULTS", "ARIMA_SEARCH"),
      lambda c: _inside(c["ARIMA_DEFAULTS"], c["ARIMA_SEARCH"]),
      "ARIMA_DEFAULTS must name the ARIMA_SEARCH parameters, in order, each inside its range"),
+    (("LSTM_DEFAULTS", "LSTM_SEARCH"),
+     lambda c: _inside(c["LSTM_DEFAULTS"], c["LSTM_SEARCH"]),
+     "LSTM_DEFAULTS must name the LSTM_SEARCH parameters, in order, each inside its range"),
     (("ETS_DEFAULT_FORM", "ETS_FORMS"),
      lambda c: c["ETS_DEFAULT_FORM"] in c["ETS_FORMS"],
      "ETS_DEFAULT_FORM must be one of ETS_FORMS"),

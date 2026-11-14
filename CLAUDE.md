@@ -105,6 +105,7 @@ FEATURE_FUNCTIONS: dict[str, tuple[Callable, str]]
 
 # features/ml_features.py  (TRD 7.1) — columns are config.FEATURE_COLUMNS, in order
 def indicator_vector(ohlcv: pd.DataFrame, vol_forecast=None, garch_dates=None) -> pd.DataFrame: ...
+def sequence_features(ohlcv: pd.DataFrame) -> pd.DataFrame: ...   # config.SEQUENCE_FEATURES per date, the LSTM's inputs (D38)
 
 # models/volatility.py — passed into indicator_vector as vol_forecast; features/ never imports arch
 def garch_vol_forecast(log_returns: pd.Series, horizon: int) -> float: ...   # % over horizon days
@@ -164,6 +165,9 @@ class ArimaContender:  # ArimaContender(reader=None, **params); max_p, max_q fro
 
 # models/contenders/ets.py  (TRD 9.1, D37) — AutoETS "AAN" on trailing GARCH_WINDOW log closes, own forecast variance
 class EtsContender:  # EtsContender(reader=None, *, form=None); form in ETS_FORMS (additive | damped)
+
+# models/contenders/lstm.py  (TRD 9.1, D38) — last SEQUENCE_DAYS of sequence_features; LSTM_SEEDS nets averaged; CPU
+class LstmContender:  # LstmContender(reader=None, **params); layers, hidden, dropout, learning_rate from LSTM_DEFAULTS / LSTM_SEARCH; sequences(events), member_proba(events)
 
 # models/contenders/garch.py  (TRD 9.1, D35) — zero drift, GARCH(1,1) on trailing GARCH_WINDOW returns; fallback = training hit rate
 class GarchContender:  # GarchContender(reader=None, *, dist=None); dist in GARCH_DISTS
@@ -248,7 +252,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Features | `features/__init__.py` | built (1.11): `FEATURE_FUNCTIONS` registry for the lookahead suite |
 | Features | `features/price_action.py` | built (1.5-1.7, trigger 1.14) |
 | Features | `features/smc_features.py` | built (1.8-1.9) |
-| Features | `features/ml_features.py` | built (1.10) |
+| Features | `features/ml_features.py` | built (1.10; sequence features 2.9) |
 | Features | `features/funnel.py` | built (1.12-1.13) |
 | Features | `features/events.py` | built (1.14) |
 | Models | `models/base.py` | built (1.16) |
@@ -261,7 +265,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/contenders/garch.py` | built (2.6) |
 | Models | `models/contenders/arima.py` | built (2.7) |
 | Models | `models/contenders/ets.py` | built (2.8) |
-| Models | `models/contenders/lstm.py` | planned (2.9) |
+| Models | `models/contenders/lstm.py` | built (2.9) |
 | Research | `research/harness.py` | built (1.15-1.18) |
 | Research | `research/baseline.py` | built (1.20; resolvable cut and counts report 2.2) |
 | Research | `research/report.py` | built: backtest report (1.19), event counts (2.2); bake-off report planned (2.14) |

@@ -379,7 +379,7 @@ AutoETS on trailing 500 days of log price, own error variance, shared simulator.
 - **Verify:** `pytest tests/test_ets.py tests/test_contender_contract.py`.
 - **Depends on:** 2.6. **Files:** `models/contenders/ets.py`, `tests/test_ets.py`. **Size:** S
 
-### - [ ] Task 2.9: LSTM contender
+### - [x] Task 2.9: LSTM contender
 One global model on the last 60 days of about 20 normalised features per event, three seeds averaged.
 - **Tests first:** `test_sequence_window_ends_at_signal_date`; `test_normalisation_fitted_on_training_events_only`; `test_lstm_learns_planted_sequence_signal`; `test_three_seeds_averaged`; `test_lstm_search_space_matches_trd`; `test_lstm_cpu_deterministic`.
 - **Verify:** `pytest tests/test_lstm.py tests/test_contender_contract.py`.

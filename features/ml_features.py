@@ -339,3 +339,11 @@ def indicator_vector(ohlcv: pd.DataFrame, vol_forecast: VolForecast | None = Non
         else:
             columns[name] = _column(ohlcv, name)
     return pd.DataFrame(columns, index=ohlcv.index)
+
+
+def sequence_features(ohlcv: pd.DataFrame) -> pd.DataFrame:
+    """The columns of config.SEQUENCE_FEATURES, in order, one row per date: the daily
+    inputs of the LSTM contender (Task 2.9, D38), built with the same builders as the
+    indicator vector, so each uses only data up to its own date."""
+    return pd.DataFrame({name: _column(ohlcv, name) for name in config.SEQUENCE_FEATURES},
+                        index=ohlcv.index)

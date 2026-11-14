@@ -28,6 +28,7 @@ FEATURE_FUNCTIONS = {
     "smc_features.structure_breaks": (smc_features.structure_breaks, ASOF),
     "smc_features.premium_discount": (smc_features.premium_discount, FRAME),
     "ml_features.indicator_vector": (ml_features.indicator_vector, FRAME),
+    "ml_features.sequence_features": (ml_features.sequence_features, FRAME),
 }
 
 # Public functions in feature modules that are not features, and why the suite skips them.

@@ -55,7 +55,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `features/__init__.py` | Lists every feature function, so the lookahead test checks each one. | Exists |
 | `features/price_action.py` | Finds swing highs and lows, support and resistance zones, candle patterns and the trend. Each is dated on the day it becomes known. | Exists |
 | `features/smc_features.py` | Finds fair value gaps, order blocks, liquidity sweeps and structure breaks. Used only to confirm a setup. | Exists |
-| `features/ml_features.py` | Calculates the 60 indicators (RSI, MACD, ATR and others) the models learn from. | Exists |
+| `features/ml_features.py` | Calculates the 60 indicators (RSI, MACD, ATR and others) the models learn from, and the 20 daily measures the LSTM reads. | Exists |
 | `features/funnel.py` | Screening stages 1 to 4: liquidity, trend, relative strength and volume. Says which stage a stock failed and why. | Exists |
 | `features/events.py` | Builds the table of every past setup with its features and whether it won or lost, and saves it with a fingerprint (hash). | Exists |
 
@@ -71,7 +71,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `models/contenders/garch.py` | The GARCH model: assumes no trend, only the stock's own volatility, as a benchmark. | Exists |
 | `models/contenders/arima.py` | The ARIMA model: forecasts each stock's trend from its last 500 days of returns and simulates paths with that trend. | Exists |
 | `models/contenders/ets.py` | The Exponential Smoothing model: smooths each stock's last 500 days of prices into a trend (plain or flattening) and simulates paths from its own forecast spread. | Exists |
-| `models/contenders/lstm.py` | The LSTM neural network model. | Planned (2.9) |
+| `models/contenders/lstm.py` | The LSTM neural network model: one network for all stocks that reads the last 60 days of 20 daily measures before each setup; three copies are averaged. | Exists |
 | `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. | Planned (3.1) |
 | `models/registry/__init__.py` | Lists the models that can compete, saves and loads each one by name and version, and reads and writes `champion.json`. | Exists |
 | `models/registry/` | Saved models (kept out of git), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` planned (2.14) |

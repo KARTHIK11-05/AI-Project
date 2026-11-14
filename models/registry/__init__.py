@@ -27,6 +27,7 @@ CONTENDERS: dict[str, str] = {
     "garch": "models.contenders.garch:GarchContender",
     "arima": "models.contenders.arima:ArimaContender",
     "ets": "models.contenders.ets:EtsContender",
+    "lstm": "models.contenders.lstm:LstmContender",
 }
 
 CHAMPION_FILE = "champion.json"
