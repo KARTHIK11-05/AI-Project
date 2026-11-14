@@ -117,6 +117,8 @@ def test_config_validates_missing(tmp_path, name):
         ("VALIDATION_FRACTION", "0.6", "VALIDATION_FRACTION"),
         ("THRESHOLD_STEP", "0", "THRESHOLD_STEP"),
         ("THRESHOLD_MIN_TRADES", "0", "THRESHOLD_MIN_TRADES"),
+        ("BOOTSTRAP_DRAWS", "10", "BOOTSTRAP_DRAWS"),
+        ("BOOTSTRAP_LEVEL", "1.5", "BOOTSTRAP_LEVEL"),
     ],
 )
 def test_config_validates(tmp_path, name, bad_value, match):

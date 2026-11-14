@@ -114,6 +114,8 @@ PURGE_DAYS = 60                 # trading days dropped from the end of every tra
 VALIDATION_FRACTION = 0.2       # last share of each training window, by trading days, for tuning
 THRESHOLD_STEP = 0.05           # threshold candidates 0, 0.05, ..., 0.95 (chosen on validation)
 THRESHOLD_MIN_TRADES = 30       # a candidate must keep at least this many validation trades
+BOOTSTRAP_DRAWS = 2000          # month-block bootstrap of expectancy (TRD 8.3)
+BOOTSTRAP_LEVEL = 0.95          # central interval reported
 DATA_START = date(2011, 1, 1)   # first date downloaded into the lake
 HOLDOUT_START = date(2025, 1, 1)  # locked holdout, scored once (D19)
 # Regime of an event = the last regime starting on or before its signal date (TRD 8.1).
@@ -266,6 +268,8 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "VALIDATION_FRACTION": (_num(0, 0.5, lo_open=True), "a number in (0, 0.5]"),
     "THRESHOLD_STEP": (_num(0, 0.5, lo_open=True), "a number in (0, 0.5]"),
     "THRESHOLD_MIN_TRADES": (_int(1), "an int >= 1"),
+    "BOOTSTRAP_DRAWS": (_int(100), "an int >= 100"),
+    "BOOTSTRAP_LEVEL": (_num(0.5, 1, lo_open=True), "a number in (0.5, 1]"),
     "DATA_START": (_date, "a date"),
     "HOLDOUT_START": (_date, "a date"),
     "REGIMES": (_regimes, "a tuple of (unique name, date) pairs with rising dates"),

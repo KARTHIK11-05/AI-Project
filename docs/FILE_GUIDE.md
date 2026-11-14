@@ -79,7 +79,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 
 | File | What it does | Status |
 | --- | --- | --- |
-| `research/harness.py` | The backtest engine: splits history into train and test periods, simulates trades and measures results. | Exists (splitting and simulation); results to come (1.17-1.18) |
+| `research/harness.py` | The backtest engine: splits history into train and test periods, simulates trades and measures results. | Exists (splitting, simulation, results); drawdown to come (1.18) |
 | `research/report.py` | Writes the backtest and bake-off reports. | Planned (1.19, 2.14) |
 | `research/bakeoff.py` | Runs every model through the same backtest on the same events. | Planned (2.3) |
 | `research/tuning.py` | Gives every model the same tuning budget. | Planned (2.4) |

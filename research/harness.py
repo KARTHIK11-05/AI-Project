@@ -21,6 +21,11 @@ Simulation (TRD 8.2, D27), the same for every model, with no branch on which mod
 6. settle every test event at or above the threshold with `core.trade_rule.simulate_trade`
    on prices read up to the table's last exit date.
 Fits run inside `simulated_asof(asof)` as well. `predict_proba` never sees a trade column.
+
+Metrics (TRD 8.3) treat every trade independently, overall and per regime: trade count,
+win rate (R > 0, so a timeout counts by its realised R), expectancy in R, mean ROI%, median
+days held, and the BOOTSTRAP_LEVEL interval of expectancy from BOOTSTRAP_DRAWS resamples of
+whole calendar months (by signal date), because trades cluster in time.
 """
 from __future__ import annotations
 
@@ -147,6 +152,7 @@ class PerformanceReport:
     folds: list[FoldResult]
     predictions: pd.DataFrame   # validation and test rows: identity, fold, slice, proba, taken
     trades: pd.DataFrame        # test rows at or above the threshold, settled by the trade rule
+    summary: pd.DataFrame       # performance_summary(trades): overall, then each regime
     event_table_hash: str
     config_hash: str
 
@@ -246,13 +252,64 @@ def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold], *,
         results.append(FoldResult(fold, threshold, len(split.fit), len(split.validation),
                                   len(split.train), len(split.test), len(taken)))
     columns = _IDENTITY + ["fold", "proba"] + _TRADE_FIELDS
+    trades = (pd.concat(trades, ignore_index=True)[columns] if trades
+              else pd.DataFrame(columns=columns))
     return PerformanceReport(
         model_name=model.name,
         folds=results,
         predictions=(pd.concat(predictions, ignore_index=True) if predictions
                      else pd.DataFrame(columns=_IDENTITY + ["fold", "slice", "proba", "taken"])),
-        trades=(pd.concat(trades, ignore_index=True)[columns] if trades
-                else pd.DataFrame(columns=columns)),
+        trades=trades,
+        summary=performance_summary(trades),
         event_table_hash=event_table_hash(events),
         config_hash=config.config_hash(),
     )
+
+
+# --- metrics (Task 1.17) ------------------------------------------------------------
+
+SUMMARY_COLUMNS = ("trades", "win_rate", "expectancy_r", "mean_roi_pct", "median_days_held",
+                   "ci_low", "ci_high")
+
+
+def month_block_bootstrap(r_multiple, signal_dates) -> np.ndarray:
+    """BOOTSTRAP_DRAWS resampled expectancies: each draw picks as many calendar months as
+    there are, with replacement, and takes the mean R of every trade in the months picked."""
+    r = np.asarray(r_multiple, dtype=float)
+    months = pd.DatetimeIndex(pd.to_datetime(signal_dates)).to_period("M")
+    codes, uniques = pd.factorize(months, sort=True)
+    sums = np.bincount(codes, weights=r, minlength=len(uniques))
+    counts = np.bincount(codes, minlength=len(uniques))
+    rng = np.random.default_rng(config.SEED)
+    picks = rng.integers(0, len(uniques), size=(config.BOOTSTRAP_DRAWS, len(uniques)))
+    return sums[picks].sum(axis=1) / counts[picks].sum(axis=1)
+
+
+def _summary_row(trades: pd.DataFrame) -> dict:
+    if trades.empty:
+        return {"trades": 0, **{c: np.nan for c in SUMMARY_COLUMNS[1:]}}
+    r = trades["r_multiple"].to_numpy(dtype=float)
+    means = month_block_bootstrap(r, trades["signal_date"])
+    tail = (1 - config.BOOTSTRAP_LEVEL) / 2 * 100
+    return {"trades": len(trades),
+            "win_rate": float((r > 0).mean()),
+            "expectancy_r": float(r.mean()),
+            "mean_roi_pct": float(trades["return_pct"].astype(float).mean()),
+            "median_days_held": float(trades["days_held"].astype(float).median()),
+            "ci_low": float(np.percentile(means, tail)),
+            "ci_high": float(np.percentile(means, 100 - tail))}
+
+
+def performance_summary(trades: pd.DataFrame) -> pd.DataFrame:
+    """One row for all trades ("overall"), then one per regime that has trades, in
+    config.REGIMES order; columns SUMMARY_COLUMNS."""
+    rows = {"overall": _summary_row(trades)}
+    present = set(trades["regime"])
+    for name, _ in config.REGIMES:
+        if name in present:
+            rows[name] = _summary_row(trades[trades["regime"] == name])
+    table = pd.DataFrame.from_dict(rows, orient="index", columns=list(SUMMARY_COLUMNS))
+    table["trades"] = table["trades"].astype("int64")
+    table.index.name = "scope"
+    return table
+

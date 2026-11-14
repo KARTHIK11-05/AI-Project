@@ -130,7 +130,9 @@ def split_fold(events: pd.DataFrame, fold: Fold) -> FoldSplit: ...   # fit, vali
 # Fold: name, regime, train_start, fit_end, validation_start, train_end, test_start, test_end (None for holdout)
 def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold]) -> PerformanceReport: ...   # also *, reader=
 def choose_threshold(proba: pd.Series, r_multiple: pd.Series) -> float: ...   # validation slice only
-# PerformanceReport: model_name, folds (FoldResult: fold, threshold, counts), predictions, trades, event_table_hash, config_hash
+def performance_summary(trades: pd.DataFrame) -> pd.DataFrame: ...   # overall + per regime; SUMMARY_COLUMNS
+def month_block_bootstrap(r_multiple, signal_dates) -> np.ndarray: ...   # BOOTSTRAP_DRAWS means, whole calendar months
+# PerformanceReport: model_name, folds (FoldResult: fold, threshold, counts), predictions, trades, summary, event_table_hash, config_hash
 
 # decision/scanner.py  (TRD 10)
 def scan(asof: date) -> ScanResult: ...
@@ -191,7 +193,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/contenders/arima.py` | planned (2.7) |
 | Models | `models/contenders/ets.py` | planned (2.8) |
 | Models | `models/contenders/lstm.py` | planned (2.9) |
-| Research | `research/harness.py` | built: splitter and simulation (1.15-1.16); metrics planned (1.17-1.18) |
+| Research | `research/harness.py` | built: splitter, simulation, metrics (1.15-1.17); equity curve planned (1.18) |
 | Research | `research/report.py` | planned (1.19, 2.14) |
 | Research | `research/bakeoff.py` | planned (2.3) |
 | Research | `research/tuning.py` | planned (2.4) |

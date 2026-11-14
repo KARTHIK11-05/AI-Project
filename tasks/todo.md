@@ -261,7 +261,7 @@ The `SetupModel` protocol, and `run_backtest` stepping through dates with `asof`
 - **Verify:** `pytest tests/test_harness_sim.py`.
 - **Depends on:** 1.15. **Files:** `models/base.py`, `research/harness.py`, `tests/test_harness_sim.py`. **Size:** M
 
-### - [ ] Task 1.17: Metrics and month-block bootstrap
+### - [x] Task 1.17: Metrics and month-block bootstrap
 Trade count, win rate, expectancy in R, mean ROI%, median days held, 95% interval, overall and per regime.
 - **Tests first:** `test_expectancy_on_known_trades`; `test_win_rate_counts_timeouts_by_realised_r_not_as_wins`; `test_bootstrap_resamples_whole_months`; `test_bootstrap_deterministic_with_seed`; `test_interval_contains_point_estimate`; `test_per_regime_tables_sum_to_overall`.
 - **Verify:** `pytest tests/test_harness_metrics.py`.

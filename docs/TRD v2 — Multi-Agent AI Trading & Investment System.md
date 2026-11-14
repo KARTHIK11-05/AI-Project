@@ -171,6 +171,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `PURGE_DAYS` | 60 trading days | splitter |
 | `VALIDATION_FRACTION` | 0.2 (the last 20% of a training window's trading days) | splitter |
 | `THRESHOLD_STEP`, `THRESHOLD_MIN_TRADES` | 0.05 (candidates 0, 0.05, ..., 0.95), 30 validation trades | harness threshold choice |
+| `BOOTSTRAP_DRAWS`, `BOOTSTRAP_LEVEL` | 2,000 draws, 95% interval | harness metrics |
 | `HOLDOUT_START` | 2025-01-01 | splitter |
 | `TUNING_TRIALS`, `TUNING_HOURS` | 50, 2 | bake-off |
 | `MAX_CANDIDATES` | 5 | scanner |
@@ -412,6 +413,10 @@ The harness is written once in Phase 1 and frozen. Every model, including future
 ```python
 def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold]) -> PerformanceReport: ...
 ```
+
+- **Exact metrics (D27).** `performance_summary(trades)` gives one row for all trades (`overall`), then one per regime that has trades, in `REGIMES` order, with columns `trades`, `win_rate`, `expectancy_r`, `mean_roi_pct`, `median_days_held`, `ci_low`, `ci_high`. A win is a trade with R above zero, so a timeout counts by its realised R and a zero is not a win. Expectancy is the mean R; mean ROI% is the mean `return_pct`, both after costs.
+- **Bootstrap.** `month_block_bootstrap` groups trades by the calendar month of their signal date. Each of `BOOTSTRAP_DRAWS` draws picks as many months as there are, with replacement, seeded by `SEED`, and takes the mean R of every trade in the months picked. The interval is the central `BOOTSTRAP_LEVEL` of the draws. Each regime row is bootstrapped on its own trades.
+- `PerformanceReport` holds `model_name`, `folds` (per fold: the threshold and the fit, validation, train, test and taken counts), `predictions` (every validation and test event with its probability and whether it was taken), `trades` (each taken event's settled trade), `summary`, `event_table_hash` and `config_hash`.
 
 `PerformanceReport` holds, overall and per regime: trade count, win rate, expectancy in R, mean ROI%, max drawdown, median days held, and the 95% bootstrap interval of expectancy. The bootstrap resamples by calendar month with 2,000 draws, because trades cluster in time. Every report prints the survivorship note, the event-table hash and the config hash.
 
