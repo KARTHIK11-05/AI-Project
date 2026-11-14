@@ -214,6 +214,8 @@ def paired_advantage(a: pd.DataFrame, b: pd.DataFrame) -> tuple[float, np.ndarra
 def run_folds(events: pd.DataFrame, *, reader=None, folds=None, names=None, registry_root=None, sample_cap=None, scoring_asof=None) -> BakeoffResult: ...
 def tune_all(events: pd.DataFrame, folds: list[Fold], names: list[str], *, reader=None, path=None) -> dict: ...   # checkpointed in reports/tuning_results.json
 # outputs: reports/bakeoff_results.parquet, native_forecasts.parquet, ablation_results.parquet, tuning_results.json, tuning_log.md; models/registry/frozen_params.json
+def record_champion(events: pd.DataFrame, selection: Selection, *, reader=None, fold=None, registry_root=None) -> Champion: ...   # refit on 2011-2024, champion.json (D44)
+# python -m research.fold_runs [run | report | champion]
 
 # research/holdout.py  (PRD 4, TRD 9.3, D43) — python -m research.holdout [--decision D<n>]; once, after tuning is frozen
 def run_holdout(events: pd.DataFrame, *, reader=None, fold=None, registry_root=None, decision_id=None, names=None, now=None) -> BakeoffResult: ...
@@ -224,6 +226,8 @@ def render_backtest(report: PerformanceReport, *, universe_date: str | None = No
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
 def render_event_counts(events: pd.DataFrame, event_table_hash: str, *, trading_days=None, universe_date=None, reader=None) -> str: ...
 def render_tuning_log(tuned: dict) -> str: ...   # reports/tuning_log.md
+def render_bakeoff(results, events, *, folds, holdout=None, runtimes=None, native=None, ablation=None, tuning=None, selection_commit: str, universe_date=None, meta=None) -> str: ...   # TRD 9.4, D44
+def write_bakeoff_report(path=None, *, reports_dir=None, events=None, folds=None, selection_commit: str, universe_date=None, reader=None) -> Path: ...   # from saved files only
 def render_timing(result: BakeoffResult, events: pd.DataFrame, folds: list[Fold], *, sample_cap: int) -> str: ...   # Checkpoint 2B
 def write_event_counts(events: pd.DataFrame, event_table_hash: str, path: Path | None = None, *, trading_days=None, universe_date=None, reader=None) -> Path: ...   # reports/event_counts.md
 
@@ -295,7 +299,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/contenders/lstm.py` | built (2.9) |
 | Research | `research/harness.py` | built (1.15-1.18) |
 | Research | `research/baseline.py` | built (1.20; resolvable cut and counts report 2.2) |
-| Research | `research/report.py` | built: backtest report (1.19), event counts (2.2); bake-off report planned (2.14) |
+| Research | `research/report.py` | built: backtest report (1.19), event counts (2.2), timing and tuning log (2.12), bake-off report (2.14) |
 | Research | `research/bakeoff.py` | built (2.3) |
 | Research | `research/tuning.py` | built (2.4) |
 | Research | `research/native_metrics.py` | built (2.10) |

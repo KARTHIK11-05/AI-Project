@@ -83,7 +83,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | --- | --- | --- |
 | `research/harness.py` | The backtest engine: splits history into train and test periods, simulates trades and measures results. | Exists |
 | `research/baseline.py` | Builds the full table of past setups (leaving out the most recent ones whose outcome cannot be known yet), writes `reports/event_counts.md`, and runs the simple rule model through the backtest, writing `reports/baseline.md`. | Exists |
-| `research/report.py` | Writes the backtest, event-count and bake-off reports. | Exists (backtest and event-count reports); bake-off report to come (2.14) |
+| `research/report.py` | Writes the backtest, event-count, timing, tuning and bake-off reports. | Exists |
 | `research/bakeoff.py` | Runs every model through the same backtest on the same events, times them, and saves every prediction to `reports/bakeoff_results.parquet`. | Exists |
 | `research/tuning.py` | Gives every model the same tuning budget (50 tries or 2 hours) and tunes it only on the validation part of the training years. | Exists |
 | `research/native_metrics.py` | Measures how well ARIMA, ETS and GARCH forecast prices and volatility, against simple yardsticks, and runs XGBoost with and without the GARCH feature. | Exists |
@@ -152,6 +152,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/tuning_log.md` | The tuning summary: tries, time and chosen settings per model and period. | Planned (2.12 run) |
 | `reports/native_forecasts.parquet` | ARIMA, ETS and GARCH forecasts on the scored setups and what actually happened. | Planned (2.12 run) |
 | `reports/ablation_results.parquet` | XGBoost with and without the GARCH feature, on the same setups. | Planned (2.12 run) |
+| `reports/bakeoff.md` | The bake-off report for the mentor: every model on every period, probability quality, forecasting accuracy, run times, the holdout and the recommendation. | Planned (2.14 run) |
 | `reports/holdout_results.parquet` | Every model's probabilities on the holdout, scored once. | Planned (2.13 run) |
 | `reports/holdout_runs.json` | The full record of every holdout run, with fingerprints and frozen settings. | Planned (2.13 run) |
 | `reports/holdout_run_log.md` | The readable holdout run log: when it ran, on what, with which settings. | Planned (2.13 run) |

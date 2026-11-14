@@ -19,7 +19,9 @@
 """
 from __future__ import annotations
 
+import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -30,9 +32,10 @@ from features.events import event_table_hash, load_event_table
 from models import registry
 from models.path_sim import PathContender
 from research.bakeoff import BakeoffResult, PerFold, harness_hash, run_bakeoff, write_results
-from research.harness import Fold, make_folds
+from research.harness import Fold, _fit, make_folds, split_fold
 from research.native_metrics import forecast_rows, garch_ablation
-from research.report import render_tuning_log
+from research.report import render_tuning_log, write_bakeoff_report
+from research.selection import Selection, select_champion
 from research.tuning import TuningResult, tune
 
 
@@ -141,10 +144,56 @@ def run_folds(events: pd.DataFrame, *, reader=None, folds: list[Fold] | None = N
     return result
 
 
+def record_champion(events: pd.DataFrame, selection: Selection, *, reader=None,
+                    fold: Fold | None = None, registry_root: Path | None = None) -> registry.Champion:
+    """Refits the selected champion on the holdout fold's training rows (2011-2024, purged),
+    as of the day before HOLDOUT_START, with its frozen holdout-fold parameters; saves it as
+    a new registry version and names it in `champion.json`. Calibration, threshold and
+    quadrant medians stay empty until Phase 3."""
+    fold = fold if fold is not None else make_folds(include_holdout=True, reader=reader)[-1]
+    frozen = registry.read_frozen_params(root=registry_root)
+    name = selection.champion
+    model = registry.contender_class(name)(reader=reader, **frozen["params"][name]["holdout"])
+    asof = fold.test_start - pd.Timedelta(days=1)
+    _fit(model, split_fold(events, fold).train, asof)
+    version = registry.save_model(model, root=registry_root)
+    champion = registry.Champion(
+        model_name=name, version=version, model_path=f"{name}/{version}/{registry.MODEL_FILE}",
+        calibration_path=None, threshold=None, quadrant_medians=None,
+        trained_through=asof.date().isoformat(), event_table_hash=event_table_hash(events))
+    registry.write_champion(champion, root=registry_root)
+    return champion
+
+
+def _selection_commit() -> str:
+    out = subprocess.run(["git", "log", "-1", "--format=%h", "--", "research/selection.py"],
+                         capture_output=True, text=True, check=True,
+                         cwd=Path(__file__).resolve().parents[1])
+    return out.stdout.strip()
+
+
 def main(argv: list[str] | None = None) -> int:
+    """`python -m research.fold_runs [run | report | champion]`: the fold runs (default),
+    the bake-off report from the saved files, or recording the selected champion."""
+    parser = argparse.ArgumentParser(prog="python -m research.fold_runs")
+    parser.add_argument("command", nargs="?", default="run", choices=["run", "report", "champion"])
+    args = parser.parse_args(argv)
+    if args.command == "report":
+        path = write_bakeoff_report(selection_commit=_selection_commit())
+        print(f"wrote {path}")
+        return 0
     events, _ = load_event_table()
-    run_folds(events)
-    print("fold runs done: reports/bakeoff_results.parquet, reports/tuning_log.md")
+    if args.command == "run":
+        run_folds(events)
+        print("fold runs done: reports/bakeoff_results.parquet, reports/tuning_log.md")
+        return 0
+    from research.bakeoff import load_results
+    reports = Path(config.REPORTS_DIR)
+    results, meta = load_results(reports / "bakeoff_results.parquet")
+    holdout, _ = load_results(reports / "holdout_results.parquet")
+    totals = meta["runtimes"].groupby("model")["total_seconds"].sum().to_dict()
+    champion = record_champion(events, select_champion(results, holdout, runtimes=totals))
+    print(f"champion: {champion.model_name} {champion.version}")
     return 0
 
 

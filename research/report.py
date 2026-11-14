@@ -11,13 +11,14 @@ import datetime as dt
 import math
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 import config
 from data.build_universe import read_universe
 from data.db import get_ohlcv
 from data.quality_checker import SURVIVORSHIP_NOTE
-from research.harness import PerformanceReport, make_folds, split_fold
+from research.harness import PerformanceReport, make_folds, performance_summary, split_fold
 
 NOTES = (
     "2011-13 can only ever be training data in an expanding design, and so is the rest of "
@@ -268,3 +269,252 @@ def render_tuning_log(tuned: dict) -> str:
             lines.append(f"| {model} | {fold} | {r.trials} | {r.seconds / 60:.1f} | "
                          f"{r.stopped_by} | {r.best_value:.4f} | {params} |")
     return "\n".join(lines) + "\n"
+
+
+# --- the bake-off report (Task 2.14, TRD 9.4) ---------------------------------------------
+
+CLOSE_NOTE = ("ARIMA, ETS and GARCH check both barriers on daily closes: simulated paths have "
+              "no intraday highs, so their target hits are slightly understated.")
+_TRADE_EXTRA = ["return_pct", "days_held", "entry_date", "exit_date", "outcome"]
+_EMPTY_ROW = "| 0 | n/a | n/a | n/a | n/a | n/a | n/a |"
+
+
+def _model_order(models) -> list:
+    rank = {m: i for i, m in enumerate(config.SELECTION_COMPLEXITY)}
+    return sorted(set(models), key=lambda m: (rank.get(m, len(rank)), m))
+
+
+def _sorted(rows: pd.DataFrame) -> pd.DataFrame:
+    keys = [k for k in ("model", "fold", "horizon", "signal_date", "event_id") if k in rows]
+    return rows.sort_values(keys, kind="stable").reset_index(drop=True)
+
+
+def _with_trade_fields(rows: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
+    trades = rows[rows["taken"].astype(bool)]
+    extra = events.set_index("event_id")[_TRADE_EXTRA]
+    missing = set(trades["event_id"]) - set(extra.index)
+    if missing:
+        raise ValueError(f"{len(missing)} traded events are not in the event table")
+    return trades.join(extra, on="event_id")
+
+
+def _summary_table(trades: pd.DataFrame, models: list, header: str, scope: str) -> list:
+    top, rule = header.split("\n")
+    lines = ["| Model " + top, "| --- " + rule]
+    for m in models:
+        rows = trades[trades["model"] == m]
+        summary = performance_summary(rows) if len(rows) else None
+        if summary is None or scope not in summary.index:
+            lines.append(f"| {m} {_EMPTY_ROW}")
+        else:
+            lines.append(f"| {m} " + _summary_row(summary.loc[scope]))
+    return lines
+
+
+def _probability_lines(results: pd.DataFrame, models: list) -> list:
+    from sklearn.metrics import average_precision_score
+    edges = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+    lines = ["| Model | Scored events | Base rate | PR-AUC | Brier score | Precision at threshold |",
+             "| --- | --- | --- | --- | --- | --- |"]
+    calib = ["| Model | " + " | ".join(f"{a:.1f}-{b:.1f}" for a, b in zip(edges, edges[1:])) + " |",
+             "| --- |" + " --- |" * (len(edges) - 1)]
+    for m in models:
+        rows = results[results["model"] == m]
+        y, p = rows["label"].to_numpy(dtype=float), rows["proba"].to_numpy(dtype=float)
+        taken = rows[rows["taken"].astype(bool)]
+        pr_auc = average_precision_score(y, p) if 0 < y.sum() < len(y) else float("nan")
+        precision = taken["label"].mean() * 100 if len(taken) else float("nan")
+        lines.append(f"| {m} | {len(rows)} | {y.mean() * 100:.1f}% | {_num(pr_auc, '.3f')} | "
+                     f"{np.mean((p - y) ** 2):.4f} | {_num(precision, '.1f')}% |")
+        cells = []
+        for a, b in zip(edges, edges[1:]):
+            inside = (p >= a) & ((p < b) if b < 1.0 else (p <= b))
+            cells.append("-" if not inside.any() else
+                         f"{p[inside].mean():.2f} / {y[inside].mean():.2f} ({int(inside.sum())})")
+        calib.append(f"| {m} | " + " | ".join(cells) + " |")
+    return lines + ["", "Calibration: mean predicted / observed target rate (events) per "
+                    "probability band, over all scored test events.", ""] + calib
+
+
+def _native_lines(native: pd.DataFrame | None, ablation: pd.DataFrame | None) -> list:
+    from research.native_metrics import native_table
+    from research.selection import paired_advantage
+    lines = []
+    if native is not None and len(native):
+        lines += ["| Model | Horizon (days) | Forecasts | MAE | Random-walk MAE | MAE ratio | "
+                  "QLIKE | Naive QLIKE |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+        for r in native_table(_sorted(native)).itertuples():
+            lines.append(f"| {r.model} | {r.horizon} | {r.n} | {r.mae:.5f} | "
+                         f"{r.mae_random_walk:.5f} | {r.mae_ratio:.3f} | {_num(r.qlike, '.3f')} | "
+                         f"{_num(r.qlike_naive, '.3f')} |")
+    else:
+        lines.append("No native forecasts were saved.")
+    if ablation is not None and len(ablation):
+        ab = _sorted(ablation)
+        with_g = ab[(ab["model"] == "xgb") & ab["taken"].astype(bool)]
+        without = ab[(ab["model"] == "xgb_no_garch") & ab["taken"].astype(bool)]
+        adv, draws = paired_advantage(with_g, without)
+        tail = (1 - config.BOOTSTRAP_LEVEL) / 2 * 100
+        low, high = np.nanpercentile(draws, tail), np.nanpercentile(draws, 100 - tail)
+        lines += ["", "GARCH ablation (XGBoost with and without `garch_vol_20`, same parameters "
+                  "and events):", "",
+                  "| Variant | Trades | Expectancy (R) |", "| --- | --- | --- |",
+                  f"| xgb | {len(with_g)} | {_num(with_g['r_multiple'].mean(), '+.3f')} |",
+                  f"| xgb_no_garch | {len(without)} | {_num(without['r_multiple'].mean(), '+.3f')} |",
+                  "",
+                  f"Advantage of the GARCH feature: {adv:+.3f} R "
+                  f"({config.BOOTSTRAP_LEVEL * 100:.0f}% interval {low:+.3f} to {high:+.3f})."]
+    return lines
+
+
+def _runtime_lines(models: list, runtimes: pd.DataFrame | None, tuning: dict | None):
+    lines = ["| Model | Fit (s) | Predict (s) | Total, folds 1-4 (s) | Tuning (min) | Trials |",
+             "| --- | --- | --- | --- | --- | --- |"]
+    totals = {}
+    for m in models:
+        rt = runtimes[runtimes["model"] == m] if runtimes is not None else pd.DataFrame()
+        fit_s = float(rt["fit_seconds"].sum()) if len(rt) else float("nan")
+        pred_s = float(rt["predict_seconds"].sum()) if len(rt) else float("nan")
+        total = float(rt["total_seconds"].sum()) if len(rt) else float("nan")
+        if not np.isnan(total):
+            totals[m] = total
+        tuned = (tuning or {}).get(m, {})
+        minutes = sum(r.seconds for r in tuned.values()) / 60 if tuned else float("nan")
+        trials = sum(r.trials for r in tuned.values()) if tuned else 0
+        lines.append(f"| {m} | {_num(fit_s, '.1f')} | {_num(pred_s, '.1f')} | "
+                     f"{_num(total, '.1f')} | {_num(minutes, '.1f')} | {trials} |")
+    return lines, totals
+
+
+def _recommendation_lines(selection) -> list:
+    lines = [f"**Recommended champion: {selection.champion}**", "",
+             f"Incumbent: {selection.incumbent}. A challenger replaces it only if the "
+             f"{config.BOOTSTRAP_LEVEL * 100:.0f}% interval of its expectancy advantage excludes "
+             f"zero, it is worse in at most {config.SELECTION_MAX_WORSE_REGIMES} regime(s), and "
+             "the advantage holds on the holdout; ties go to the simpler, then faster, model.", "",
+             "| Challenger | Advantage (R) | Interval | Worse regimes | Holdout advantage (R) "
+             "| Passes | Why not |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for m in _model_order(selection.verdicts):
+        v = selection.verdicts[m]
+        hold = "n/a" if v.holdout_advantage is None else f"{v.holdout_advantage:+.3f}"
+        lines.append(f"| {m} | {v.advantage:+.3f} | {v.ci_low:+.3f} to {v.ci_high:+.3f} | "
+                     f"{', '.join(v.worse_regimes) or 'none'} | {hold} | "
+                     f"{'yes' if v.passes else 'no'} | {'; '.join(v.reasons) or '-'} |")
+    lines.append("")
+    if selection.tied:
+        lines.append(f"Passing challengers not clearly beaten by another: "
+                     f"{', '.join(selection.tied)}.")
+    if selection.baseline_verdict is not None:
+        b = selection.baseline_verdict
+        verdict = "a clear advantage" if selection.beats_baseline else "not a clear advantage"
+        lines.append(f"Against the rule baseline, {selection.champion} gains {b.advantage:+.3f} R "
+                     f"({b.ci_low:+.3f} to {b.ci_high:+.3f}): {verdict}.")
+    return lines + ["", "Findings:", ""] + [f"- {f}" for f in selection.findings or ["None."]]
+
+
+def render_bakeoff(results: pd.DataFrame, events: pd.DataFrame, *, folds: list,
+                   holdout: pd.DataFrame | None = None, runtimes: pd.DataFrame | None = None,
+                   native: pd.DataFrame | None = None, ablation: pd.DataFrame | None = None,
+                   tuning: dict | None = None, selection_commit: str,
+                   universe_date: str | None = None, meta: dict | None = None) -> str:
+    """The bake-off report in the TRD section 9.4 layout, from saved results only."""
+    from features.events import event_table_hash
+    from research.selection import select_champion
+
+    date = universe_date if universe_date is not None else _universe_date()
+    events = events.sort_values(["signal_date", "ticker"], kind="stable").reset_index(drop=True)
+    results = _sorted(results)
+    holdout = None if holdout is None or holdout.empty else _sorted(holdout)
+    runtimes = None if runtimes is None else runtimes.sort_values(["model", "fold"])
+    models = _model_order(results["model"])
+    meta = meta or {"event_table_hash": event_table_hash(events),
+                    "config_hash": config.config_hash()}
+    header = _HEADER.format(level=config.BOOTSTRAP_LEVEL * 100)
+    trades = _with_trade_fields(results, events)
+    lines = ["# Bake-off report", "", SURVIVORSHIP_NOTE.format(universe_date=date), "",
+             "## 1. Setup", "",
+             f"- Event table hash: `{meta['event_table_hash']}`",
+             f"- Config hash: `{meta['config_hash']}`"]
+    if meta.get("harness_hash"):
+        lines.append(f"- Harness hash: `{meta['harness_hash']}`")
+    lines += [
+        f"- Selection rule (PRD section 4) fixed in `research/selection.py` at commit "
+        f"`{selection_commit}`, before any result existed.",
+        f"- Every model answers the same question on the same events: will the setup reach its "
+        f"target before its stop within {config.LABEL_WINDOW_DAYS} trading days? Costs "
+        f"{config.COST_PER_SIDE_PCT:.2f}% per side; tuning {config.TUNING_TRIALS} trials or "
+        f"{config.TUNING_HOURS} hours per model per fold, on validation slices only.", "",
+        "| Fold | Training events | Test events | Scored events | Tests |",
+        "| --- | --- | --- | --- | --- |"]
+    for f in folds:
+        if f.name == "holdout":
+            continue
+        split = split_fold(events, f)
+        scored = results.loc[results["fold"] == f.name, "event_id"].nunique()
+        lines.append(f"| {f.name} | {len(split.train)} | {len(split.test)} | {scored} | "
+                     f"{f.score_start.date()} to {f.test_end.date()} |")
+    lines += ["", "## 2. Overall", "", f"- {CLOSE_NOTE}",
+              "- Each model trades the events at or above its own threshold, chosen on the "
+              "validation slice; a win is a trade with R above zero.", ""]
+    lines += _summary_table(trades, models, header, "overall")
+    lines += ["", "## 3. Per regime", ""]
+    for regime, _ in config.REGIMES:
+        if regime in set(results["regime"]):
+            lines += [f"### {regime}", ""]
+            lines += _summary_table(trades[trades["regime"] == regime], models, header, regime)
+            lines.append("")
+    lines += ["## 4. Probability quality", ""] + _probability_lines(results, models)
+    lines += ["", "## 5. Native forecasting metrics", "", f"- {CLOSE_NOTE}",
+              "- MAE ratio below 1 beats a random walk that forecasts no change; QLIKE is zero "
+              "for a perfect variance forecast and is shown beside a naive trailing-variance "
+              "forecast.", ""]
+    lines += _native_lines(native, ablation)
+    runtime, totals = _runtime_lines(models, runtimes, tuning)
+    lines += ["", "## 6. Runtime", ""] + runtime
+    lines += ["", "## 7. Holdout", ""]
+    if holdout is None:
+        lines.append("The holdout has not been scored yet.")
+    else:
+        lines += ["Scored once, with the parameters frozen before it was touched "
+                  "(`reports/holdout_run_log.md`).", ""]
+        lines += _summary_table(_with_trade_fields(holdout, events), models, header, "overall")
+    selection = select_champion(results, holdout, runtimes=totals)
+    lines += ["", "## 8. Recommendation", ""] + _recommendation_lines(selection)
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def write_bakeoff_report(path: Path | None = None, *, reports_dir: Path | None = None,
+                         events: pd.DataFrame | None = None, folds: list | None = None,
+                         selection_commit: str, universe_date: str | None = None,
+                         reader=None) -> Path:
+    """Builds `reports/bakeoff.md` from the saved files only: bakeoff_results.parquet (and
+    its metadata), holdout_results.parquet, native_forecasts.parquet,
+    ablation_results.parquet and tuning_results.json, whichever exist."""
+    import json
+    from features.events import load_event_table
+    from research.bakeoff import load_results
+    from research.tuning import TuningResult
+
+    reports = Path(reports_dir if reports_dir is not None else config.REPORTS_DIR)
+    results, meta = load_results(reports / "bakeoff_results.parquet")
+    holdout = (load_results(reports / "holdout_results.parquet")[0]
+               if (reports / "holdout_results.parquet").exists() else None)
+    native = (pd.read_parquet(reports / "native_forecasts.parquet")
+              if (reports / "native_forecasts.parquet").exists() else None)
+    ablation = (load_results(reports / "ablation_results.parquet")[0]
+                if (reports / "ablation_results.parquet").exists() else None)
+    tuning = None
+    if (reports / "tuning_results.json").exists():
+        saved = json.loads((reports / "tuning_results.json").read_text(encoding="utf-8"))
+        tuning = {m: {f: TuningResult.from_dict(r) for f, r in fs.items()}
+                  for m, fs in saved["results"].items()}
+    events = events if events is not None else load_event_table()[0]
+    folds = folds if folds is not None else make_folds(include_holdout=True, reader=reader)
+    text = render_bakeoff(results, events, folds=folds, holdout=holdout, runtimes=meta["runtimes"],
+                          native=native, ablation=ablation, tuning=tuning,
+                          selection_commit=selection_commit, universe_date=universe_date,
+                          meta=meta)
+    path = Path(path if path is not None else reports / "bakeoff.md")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return path
