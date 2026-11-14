@@ -135,6 +135,11 @@ TUNING_TRIALS = 50              # per model per fold, or TUNING_HOURS, whichever
 TUNING_HOURS = 2
 BAKEOFF_SAMPLE_CAP = 5000       # test events scored per fold, at most; stratified by month
 NATIVE_HORIZONS = (1, 20)       # days ahead for the native forecast metrics (MAE, QLIKE)
+# Selection rule (PRD 4), fixed before any results exist (D41).
+SELECTION_INCUMBENT = "xgb"     # a challenger must beat this model to replace it
+SELECTION_BASELINE = "rule_baseline"
+SELECTION_MAX_WORSE_REGIMES = 1  # a challenger may be worse than the incumbent in at most this many
+SELECTION_COMPLEXITY = ("rule_baseline", "garch", "ets", "arima", "xgb", "lstm")  # simplest first
 
 # --- Contenders (TRD 9.1) ------------------------------------------------------------
 # XGBoost: untuned defaults, and the tuner's search ranges (name, low, high, int | float | log).
@@ -357,6 +362,10 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "TUNING_TRIALS": (_int(1), "an int >= 1"),
     "TUNING_HOURS": (_num(0, lo_open=True), "a number > 0"),
     "BAKEOFF_SAMPLE_CAP": (_int(1), "an int >= 1"),
+    "SELECTION_INCUMBENT": (_str, "a non-empty string"),
+    "SELECTION_BASELINE": (_str, "a non-empty string"),
+    "SELECTION_MAX_WORSE_REGIMES": (_int(0), "an int >= 0"),
+    "SELECTION_COMPLEXITY": (_unique_names, "a non-empty tuple of unique model names"),
     "NATIVE_HORIZONS": (lambda v: isinstance(v, tuple) and bool(v) and all(_int(1)(h) for h in v)
                         and len(set(v)) == len(v), "a tuple of distinct ints >= 1"),
     "XGB_DEFAULTS": (_defaults, "a tuple of (name, number) pairs with unique names"),
@@ -429,6 +438,10 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("ETS_DEFAULT_FORM", "ETS_FORMS"),
      lambda c: c["ETS_DEFAULT_FORM"] in c["ETS_FORMS"],
      "ETS_DEFAULT_FORM must be one of ETS_FORMS"),
+    (("SELECTION_INCUMBENT", "SELECTION_BASELINE", "SELECTION_COMPLEXITY"),
+     lambda c: {c["SELECTION_INCUMBENT"], c["SELECTION_BASELINE"]} <= set(c["SELECTION_COMPLEXITY"])
+     and c["SELECTION_INCUMBENT"] != c["SELECTION_BASELINE"],
+     "SELECTION_INCUMBENT and SELECTION_BASELINE must differ and both appear in SELECTION_COMPLEXITY"),
     (("GARCH_DEFAULT_DIST", "GARCH_DISTS"),
      lambda c: c["GARCH_DEFAULT_DIST"] in c["GARCH_DISTS"],
      "GARCH_DEFAULT_DIST must be one of GARCH_DISTS"),

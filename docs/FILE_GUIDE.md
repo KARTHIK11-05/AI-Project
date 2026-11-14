@@ -86,7 +86,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `research/bakeoff.py` | Runs every model through the same backtest on the same events, times them, and saves every prediction to `reports/bakeoff_results.parquet`. | Exists |
 | `research/tuning.py` | Gives every model the same tuning budget (50 tries or 2 hours) and tunes it only on the validation part of the training years. | Exists |
 | `research/native_metrics.py` | Measures how well ARIMA, ETS and GARCH forecast prices and volatility, against simple yardsticks, and runs XGBoost with and without the GARCH feature. | Exists |
-| `research/selection.py` | The fixed rule that decides which model wins. | Planned (2.11) |
+| `research/selection.py` | The fixed rule that decides which model wins, written before any result existed. | Exists |
 | `research/holdout.py` | Makes sure the final test data is scored only once. | Planned (2.13) |
 | `research/paper_report.py` | Compares paper-trading results with the backtest. | Planned (5.14) |
 

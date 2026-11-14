@@ -398,7 +398,7 @@ Forecast MAE against a random walk (1-day and 20-day) for ARIMA and ETS, QLIKE f
 - **Verify:** `pytest tests/test_native_metrics.py`.
 - **Depends on:** Checkpoint 2B. **Files:** `research/native_metrics.py`, `tests/test_native_metrics.py`. **Size:** S
 
-### - [ ] Task 2.11: Selection rule
+### - [x] Task 2.11: Selection rule
 The PRD section 4 rule as a pure function, written and tested before any real results exist.
 - **Tests first:** `test_challenger_wins_when_all_three_conditions_hold`; `test_fails_when_interval_includes_zero`; `test_fails_when_worse_in_two_regimes`; `test_fails_when_advantage_absent_on_holdout`; `test_tie_goes_to_simpler_faster_model`; `test_reports_nothing_beats_baseline_as_valid_finding`.
 - **Acceptance:** the function is committed before Task 2.12 runs; the commit hash is cited in the bake-off report.

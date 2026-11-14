@@ -203,6 +203,11 @@ def brier_score(proba: pd.Series, label: pd.Series) -> float: ...
 # TuningResult: best_params, best_value, trials, seconds, stopped_by (trials | time | no_space), history
 # Contender contract (tests/test_contender_contract.py): name == registry key; cls(reader=None, **params); search_space None or trial -> params
 
+# research/selection.py  (PRD 4, TRD 9.4, D41) — pure; committed before any result
+def select_champion(results: pd.DataFrame, holdout: pd.DataFrame | None = None, *, runtimes=None, incumbent=None, baseline=None, complexity=None) -> Selection: ...
+def paired_advantage(a: pd.DataFrame, b: pd.DataFrame) -> tuple[float, np.ndarray]: ...   # same months for both
+# Selection: champion, incumbent, verdicts (Verdict per challenger), tied, beats_baseline, baseline_verdict, findings
+
 # research/report.py  (TRD 8.3) — deterministic Markdown, no timestamps
 def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
@@ -282,7 +287,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/bakeoff.py` | built (2.3) |
 | Research | `research/tuning.py` | built (2.4) |
 | Research | `research/native_metrics.py` | built (2.10) |
-| Research | `research/selection.py` | planned (2.11) |
+| Research | `research/selection.py` | built (2.11) |
 | Research | `research/holdout.py` | planned (2.13) |
 | Research | `research/paper_report.py` | planned (5.14) |
 | Decision | `decision/smc_confirm.py` | planned (3.2) |
