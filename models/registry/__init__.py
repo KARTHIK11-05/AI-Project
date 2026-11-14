@@ -24,6 +24,7 @@ from models.base import SetupModel
 CONTENDERS: dict[str, str] = {
     "rule_baseline": "models.contenders.rule_baseline:RuleBaseline",
     "xgb": "models.contenders.xgb:XGBContender",
+    "garch": "models.contenders.garch:GarchContender",
 }
 
 CHAMPION_FILE = "champion.json"

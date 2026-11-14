@@ -361,7 +361,7 @@ Each contender must pass the contract suite from Task 2.4 in addition to its own
 - **Verify:** `pytest tests/test_xgb.py tests/test_contender_contract.py`.
 - **Depends on:** 2.4. **Files:** `models/contenders/xgb.py`, `tests/test_xgb.py`. **Size:** S
 
-### - [ ] Task 2.6: Path simulator and GARCH contender
+### - [x] Task 2.6: Path simulator and GARCH contender
 A shared simulator (2,000 paths, 60 days, both barriers checked on closes) and the zero-drift GARCH(1,1) benchmark.
 - **Tests first:** `test_simulator_zero_drift_zero_vol_never_hits`; `test_simulator_strong_drift_almost_always_hits_target`; `test_simulator_matches_closed_form_within_tolerance` (driftless random walk with symmetric barriers); `test_simulator_deterministic_with_seed`; `test_garch_uses_trailing_500_returns_ending_at_signal_date`; `test_garch_distribution_option_normal_or_student_t`.
 - **Verify:** `pytest tests/test_path_sim.py tests/test_garch.py tests/test_contender_contract.py`.

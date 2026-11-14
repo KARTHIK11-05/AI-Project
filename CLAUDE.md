@@ -151,6 +151,15 @@ def load_champion(*, root=None) -> SetupModel: ...
 # models/contenders/rule_baseline.py  (TRD 9.1) — the floor
 class RuleBaseline:   # SetupModel; RuleBaseline(reader=None); fires(ticker, signal_date) -> bool; hit_rate
 
+# models/path_sim.py  (TRD 9.1, 9.2, D35) — closes only; SIM_PATHS paths, LABEL_WINDOW_DAYS days, SEED for every event
+def hit_probability(sigma, up: float, down: float, *, mu=0.0, df=None, n_paths=None, n_days=None, seed=None) -> float: ...
+def trade_barriers(ohlcv: pd.DataFrame, signal_date) -> tuple[float, float]: ...   # log distances, from the signal close
+def trailing_log_returns(ohlcv: pd.DataFrame, signal_date, n: int) -> pd.Series: ...
+# models/volatility.py: garch_variance_path(log_returns, horizon, dist="normal") -> (daily sigma, Student-t df or None)
+
+# models/contenders/garch.py  (TRD 9.1, D35) — zero drift, GARCH(1,1) on trailing GARCH_WINDOW returns; fallback = training hit rate
+class GarchContender:  # GarchContender(reader=None, *, dist=None); dist in GARCH_DISTS
+
 # models/contenders/xgb.py  (TRD 9.1, D34) — FEATURE_COLUMNS only; reads no prices
 class XGBContender:  # XGBContender(reader=None, *, use_garch=True, **params); params from XGB_DEFAULTS / XGB_SEARCH; use_garch=False -> name "xgb_no_garch"
 
@@ -235,13 +244,13 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Features | `features/funnel.py` | built (1.12-1.13) |
 | Features | `features/events.py` | built (1.14) |
 | Models | `models/base.py` | built (1.16) |
-| Models | `models/volatility.py` | built (1.10) |
-| Models | `models/path_sim.py` | planned (2.6) |
+| Models | `models/volatility.py` | built (1.10; variance path 2.6) |
+| Models | `models/path_sim.py` | built (2.6) |
 | Models | `models/calibration.py` | planned (3.1) |
 | Models | `models/contenders/rule_baseline.py` | built (1.20) |
 | Models | `models/registry/__init__.py` | built (2.1): contender list, versioned saves, `champion.json` |
 | Models | `models/contenders/xgb.py` | built (2.5) |
-| Models | `models/contenders/garch.py` | planned (2.6) |
+| Models | `models/contenders/garch.py` | built (2.6) |
 | Models | `models/contenders/arima.py` | planned (2.7) |
 | Models | `models/contenders/ets.py` | planned (2.8) |
 | Models | `models/contenders/lstm.py` | planned (2.9) |

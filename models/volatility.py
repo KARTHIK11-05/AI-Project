@@ -36,3 +36,29 @@ def garch_vol_forecast(log_returns: pd.Series, horizon: int) -> float:
         return float("nan")
     vol = float(np.sqrt(variance.sum()))
     return vol if np.isfinite(vol) else float("nan")
+
+
+def garch_variance_path(log_returns: pd.Series, horizon: int,
+                        dist: str = "normal") -> tuple[np.ndarray, float | None]:
+    """Daily volatility forecasts for the next `horizon` days from a zero-mean GARCH(1,1)
+    fit, and the Student-t degrees of freedom (None for normal errors). Used by the GARCH
+    contender's path simulation (Task 2.6, D35).
+
+    `log_returns` are daily log returns (fractions); the fit runs on them in percent and the
+    result is returned in fractions per day. Raises ValueError (or LinAlgError) when the
+    fit fails or gives a non-finite forecast; the caller falls back."""
+    if dist not in ("normal", "t"):
+        raise ValueError(f"dist must be 'normal' or 't'; got {dist!r}")
+    r = np.asarray(log_returns, dtype=float) * 100
+    if not len(r) or not np.isfinite(r).all():
+        raise ValueError("returns must be finite and non-empty")
+    model = arch_model(r, mean="Zero", vol="GARCH", p=1, q=1, dist=dist, rescale=False)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")               # convergence notes; checked below
+        fit = model.fit(disp="off", show_warning=False)
+    variance = fit.forecast(horizon=horizon, reindex=False).variance.to_numpy()[-1]
+    sigma = np.sqrt(variance) / 100
+    if not np.isfinite(sigma).all():
+        raise ValueError("GARCH forecast is not finite")
+    df = float(fit.params["nu"]) if dist == "t" else None
+    return sigma, df
