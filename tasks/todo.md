@@ -373,7 +373,7 @@ AutoARIMA mean on trailing 500 log returns, GARCH variance, shared simulator.
 - **Verify:** `pytest tests/test_arima.py tests/test_contender_contract.py`.
 - **Depends on:** 2.6. **Files:** `models/contenders/arima.py`, `tests/test_arima.py`. **Size:** S
 
-### - [ ] Task 2.8: ETS contender
+### - [x] Task 2.8: ETS contender
 AutoETS on trailing 500 days of log price, own error variance, shared simulator.
 - **Tests first:** `test_ets_trend_series_gives_higher_probability_than_flat`; `test_ets_model_form_additive_or_damped`; `test_ets_reads_nothing_after_signal_date`; `test_ets_short_history_returns_fallback_probability`.
 - **Verify:** `pytest tests/test_ets.py tests/test_contender_contract.py`.

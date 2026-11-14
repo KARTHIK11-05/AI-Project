@@ -70,7 +70,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `models/contenders/xgb.py` | The XGBoost model: learns from the 60 features of each setup; can leave out the GARCH feature to measure what it adds. | Exists |
 | `models/contenders/garch.py` | The GARCH model: assumes no trend, only the stock's own volatility, as a benchmark. | Exists |
 | `models/contenders/arima.py` | The ARIMA model: forecasts each stock's trend from its last 500 days of returns and simulates paths with that trend. | Exists |
-| `models/contenders/ets.py` | The Exponential Smoothing model. | Planned (2.8) |
+| `models/contenders/ets.py` | The Exponential Smoothing model: smooths each stock's last 500 days of prices into a trend (plain or flattening) and simulates paths from its own forecast spread. | Exists |
 | `models/contenders/lstm.py` | The LSTM neural network model. | Planned (2.9) |
 | `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. | Planned (3.1) |
 | `models/registry/__init__.py` | Lists the models that can compete, saves and loads each one by name and version, and reads and writes `champion.json`. | Exists |

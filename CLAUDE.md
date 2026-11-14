@@ -162,6 +162,9 @@ class PathContender:  # base of ARIMA, ETS, GARCH (D36): subclass sets name, sea
 # models/contenders/arima.py  (TRD 9.1, D36) — AutoARIMA mean on trailing GARCH_WINDOW returns, GARCH(1,1) on its residuals
 class ArimaContender:  # ArimaContender(reader=None, **params); max_p, max_q from ARIMA_DEFAULTS / ARIMA_SEARCH
 
+# models/contenders/ets.py  (TRD 9.1, D37) — AutoETS "AAN" on trailing GARCH_WINDOW log closes, own forecast variance
+class EtsContender:  # EtsContender(reader=None, *, form=None); form in ETS_FORMS (additive | damped)
+
 # models/contenders/garch.py  (TRD 9.1, D35) — zero drift, GARCH(1,1) on trailing GARCH_WINDOW returns; fallback = training hit rate
 class GarchContender:  # GarchContender(reader=None, *, dist=None); dist in GARCH_DISTS
 
@@ -257,7 +260,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/contenders/xgb.py` | built (2.5) |
 | Models | `models/contenders/garch.py` | built (2.6) |
 | Models | `models/contenders/arima.py` | built (2.7) |
-| Models | `models/contenders/ets.py` | planned (2.8) |
+| Models | `models/contenders/ets.py` | built (2.8) |
 | Models | `models/contenders/lstm.py` | planned (2.9) |
 | Research | `research/harness.py` | built (1.15-1.18) |
 | Research | `research/baseline.py` | built (1.20; resolvable cut and counts report 2.2) |

@@ -149,6 +149,10 @@ GARCH_DEFAULT_DIST = "normal"
 # ARIMA: order search bounds for statsforecast AutoARIMA (non-seasonal), and their tuning ranges.
 ARIMA_DEFAULTS = (("max_p", 3), ("max_q", 3))
 ARIMA_SEARCH = (("max_p", 1, 5, "int"), ("max_q", 1, 5, "int"))
+# ETS: additive-error, additive-trend AutoETS on log price; the trend is plain or damped (tuned).
+ETS_FORMS = ("additive", "damped")
+ETS_DEFAULT_FORM = "additive"
+ETS_INTERVAL_LEVEL = 80         # % interval the forecast spread is read from (any level gives the same sd)
 
 # --- Scanner and gate (TRD 10) --------------------------------------------------------
 MAX_CANDIDATES = 5              # D14
@@ -346,6 +350,10 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "GARCH_DEFAULT_DIST": (_str, "a non-empty string"),
     "ARIMA_DEFAULTS": (_defaults, "a tuple of (name, number) pairs with unique names"),
     "ARIMA_SEARCH": (_search, "a tuple of (name, low, high, int | float | log) with low < high"),
+    "ETS_FORMS": (lambda v: _unique_names(v) and set(v) <= {"additive", "damped"},
+                  "a tuple of distinct names from 'additive' and 'damped'"),
+    "ETS_DEFAULT_FORM": (_str, "a non-empty string"),
+    "ETS_INTERVAL_LEVEL": (_int(1, 99), "an int in [1, 99]"),
     "MAX_CANDIDATES": (_int(5, 5), "exactly 5 (D14)"),
     "MIN_TARGET_PCT": (_num(0, lo_open=True), "a number > 0"),
     "EVENT_VETO_HOURS": (_num(0, lo_open=True), "a number > 0"),
@@ -390,6 +398,9 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("ARIMA_DEFAULTS", "ARIMA_SEARCH"),
      lambda c: _inside(c["ARIMA_DEFAULTS"], c["ARIMA_SEARCH"]),
      "ARIMA_DEFAULTS must name the ARIMA_SEARCH parameters, in order, each inside its range"),
+    (("ETS_DEFAULT_FORM", "ETS_FORMS"),
+     lambda c: c["ETS_DEFAULT_FORM"] in c["ETS_FORMS"],
+     "ETS_DEFAULT_FORM must be one of ETS_FORMS"),
     (("GARCH_DEFAULT_DIST", "GARCH_DISTS"),
      lambda c: c["GARCH_DEFAULT_DIST"] in c["GARCH_DISTS"],
      "GARCH_DEFAULT_DIST must be one of GARCH_DISTS"),
