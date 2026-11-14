@@ -77,10 +77,16 @@ def test_prd_records_d19_and_d20():
 
 
 def test_prd_open_decisions_only_mentor_items():
+    """Only the two mentor decisions were left open after Phase 0; each is either still
+    open or closed by a decision-log row (D33, Checkpoint 2A)."""
     block = PRD.split("**Open decisions**", 1)[1].split("##", 1)[0]
-    items = [ln for ln in block.splitlines() if ln.strip().startswith("- [ ]")]
+    items = [ln for ln in block.splitlines() if ln.strip().startswith(("- [ ]", "- [x]"))]
     assert len(items) == 2
     assert all("mentor" in ln for ln in items)
+    for ln in items:
+        if ln.strip().startswith("- [x]"):
+            ref = re.search(r"Closed by (D\d+)\.", ln)
+            assert ref and f"| {ref.group(1)} |" in PRD, ln
 
 
 def test_prd_salvage_and_phase4_gate_have_no_v1_assets():
