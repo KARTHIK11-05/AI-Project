@@ -123,7 +123,10 @@ def get_ohlcv(ticker: str, start: date | None, end: date, asof: date) -> pd.Data
 def sync_universe_data(tickers: list[str] | None = None, full: bool = False) -> SyncReport: ...
 def run_quality_gate() -> QualityReport: ...
 
-# research/harness.py  (TRD 8.3)
+# research/harness.py  (TRD 8, D27) — expanding purged folds; windows are [start, end)
+def make_folds(trading_days=None, *, include_holdout: bool = False, reader=None) -> list[Fold]: ...
+def split_fold(events: pd.DataFrame, fold: Fold) -> FoldSplit: ...   # fit, validation, train, test
+# Fold: name, regime, train_start, fit_end, validation_start, train_end, test_start, test_end (None for holdout)
 def run_backtest(model: SetupModel, events: pd.DataFrame, folds: list[Fold]) -> PerformanceReport: ...
 
 # decision/scanner.py  (TRD 10)
@@ -185,7 +188,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/contenders/arima.py` | planned (2.7) |
 | Models | `models/contenders/ets.py` | planned (2.8) |
 | Models | `models/contenders/lstm.py` | planned (2.9) |
-| Research | `research/harness.py` | planned (1.15-1.18) |
+| Research | `research/harness.py` | built: splitter (1.15); simulation and metrics planned (1.16-1.18) |
 | Research | `research/report.py` | planned (1.19, 2.14) |
 | Research | `research/bakeoff.py` | planned (2.3) |
 | Research | `research/tuning.py` | planned (2.4) |

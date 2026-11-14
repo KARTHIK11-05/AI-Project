@@ -248,7 +248,7 @@ One row per funnel-pass ticker-date with a price-action trigger, its features, r
 
 ## Sub-phase 1D: Harness and baseline
 
-### - [ ] Task 1.15: Purged walk-forward splitter
+### - [x] Task 1.15: Purged walk-forward splitter
 Four expanding folds and the locked holdout from TRD section 8.1.
 - **Tests first:** **`test_purge`** (no training row's 60-day label window reaches the test start); `test_folds_match_trd_table`; `test_validation_slice_is_last_20pct_by_date`; `test_train_always_before_test`; `test_holdout_not_returned_by_default`; **`test_no_random_split`** (source scan: no `shuffle=True`, `train_test_split`, `KFold` or random sampling of rows into train and test anywhere in the repo).
 - **Verify:** `pytest tests/test_harness_split.py`.

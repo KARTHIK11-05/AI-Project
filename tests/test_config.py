@@ -113,6 +113,8 @@ def test_config_validates_missing(tmp_path, name):
         ("TREND_SMA_SHORT", "200", "TREND_SMA_SHORT"),
         ("FUNNEL_RSI_MIN", "80.0", "FUNNEL_RSI_MIN"),
         ("VOLUME_SURGE_RATIO", "0.9", "VOLUME_SURGE_RATIO"),
+        ("VALIDATION_FRACTION", "0.0", "VALIDATION_FRACTION"),
+        ("VALIDATION_FRACTION", "0.6", "VALIDATION_FRACTION"),
     ],
 )
 def test_config_validates(tmp_path, name, bad_value, match):

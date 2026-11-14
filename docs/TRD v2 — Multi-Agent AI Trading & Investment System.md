@@ -169,6 +169,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `EVENT_COOLOFF_DAYS` | 10 trading days per ticker | event table |
 | `REGIMES` | 2011-16, 2017-18, 2019-20, 2021-22, 2023-24, holdout (from 2025-01-01) | event table, harness reports |
 | `PURGE_DAYS` | 60 trading days | splitter |
+| `VALIDATION_FRACTION` | 0.2 (the last 20% of a training window's trading days) | splitter |
 | `HOLDOUT_START` | 2025-01-01 | splitter |
 | `TUNING_TRIALS`, `TUNING_HOURS` | 50, 2 | bake-off |
 | `MAX_CANDIDATES` | 5 | scanner |
@@ -384,6 +385,10 @@ The harness is written once in Phase 1 and frozen. Every model, including future
 
 - The last 60 trading days of every training window are dropped, because their labels look into the test period.
 - Inside each training window, the final 20% by date is the validation slice for tuning and threshold choice.
+- **Exact rules (D27).** `make_folds(trading_days=None, *, include_holdout=False, reader=None)` builds the folds from `REGIMES`; the holdout fold is returned only with `include_holdout=True`. Every window is half-open, [start, end). Trading days are the benchmark's dates, read through `get_ohlcv` unless a calendar is passed.
+  - **Purge:** a training row has its signal before `train_end`, the trading day `PURGE_DAYS` before the first trading day of the test, so exactly the last 60 trading days are dropped. A row whose stored exit date is on or after the test start is dropped as well.
+  - **Validation slice:** the last `VALIDATION_FRACTION` of the training window's trading days, from `validation_start` to `train_end`. The fit rows before it are purged against it the same way: signal before `fit_end`, `PURGE_DAYS` trading days before `validation_start`, and exit before `validation_start`.
+  - `split_fold(events, fold)` returns `fit`, `validation`, `train` (fit, validation and the rows the inner purge drops) and `test`, each in the caller's row order. The holdout fold has no test end.
 - 2011-13 can only ever be training data in an expanding design. Reports say so and do not present it as a tested regime.
 
 ### 8.2 Simulation
