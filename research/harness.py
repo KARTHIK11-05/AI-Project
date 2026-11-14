@@ -5,7 +5,10 @@ Folds (TRD 8.1) are expanding and purged. Fold k trains on everything from DATA_
 the start of regime k and tests on regime k (`config.REGIMES`); the holdout is a fifth fold
 that is returned only on request. Windows are half-open: a start is included, an end is not.
 The holdout ends LABEL_WINDOW_DAYS + 1 trading days before the calendar's last day, so every
-signal it scores has had time to resolve; the event table must reach the same date.
+signal it scores has had time to resolve; the event table must reach the same date. It trains
+as of HOLDOUT_START but scores only from `score_start`, LABEL_WINDOW_DAYS trading days later:
+a fold 4 trade can exit as late as that day's open, so no holdout outcome shares a price with
+a fold 4 outcome (D28). For folds 1-4 `score_start` is the test start.
 
 Purge: the last PURGE_DAYS trading days before a test start are dropped from training,
 because their labels look into the test period, and so is any row whose stored exit date is
@@ -67,7 +70,8 @@ class Fold:
     fit_end: pd.Timestamp           # fit rows signal before this (purged against validation)
     validation_start: pd.Timestamp
     train_end: pd.Timestamp         # training rows signal before this (purged against test)
-    test_start: pd.Timestamp
+    test_start: pd.Timestamp        # training is purged against this; fit as of the day before
+    score_start: pd.Timestamp       # first signal scored: test_start, holdout + LABEL_WINDOW_DAYS
     test_end: pd.Timestamp | None   # holdout: where the last complete label window ends
 
 
@@ -110,6 +114,14 @@ def make_folds(trading_days=None, *, include_holdout: bool = False, reader=None)
         if holdout and not include_holdout:
             break
         train_end = _back(days, test_start, config.PURGE_DAYS)
+        score_start, test_end = test_start, (starts[k + 1][1] if not holdout else None)
+        if holdout:
+            ahead = days[days >= test_start]
+            if len(ahead) <= 2 * config.LABEL_WINDOW_DAYS + 1:
+                raise ValueError(f"the trading days end ({days[-1].date()}) too soon after "
+                                 f"{test_start.date()} to score the holdout")
+            score_start = ahead[config.LABEL_WINDOW_DAYS]
+            test_end = days[-(config.LABEL_WINDOW_DAYS + 1)]
         window = days[(days >= train_start) & (days < train_end)]
         validation_start = window[int(len(window) * (1 - config.VALIDATION_FRACTION))]
         folds.append(Fold(
@@ -120,7 +132,8 @@ def make_folds(trading_days=None, *, include_holdout: bool = False, reader=None)
             validation_start=validation_start,
             train_end=train_end,
             test_start=test_start,
-            test_end=days[-(config.LABEL_WINDOW_DAYS + 1)] if holdout else starts[k + 1][1],
+            score_start=score_start,
+            test_end=test_end,
         ))
     return folds
 
@@ -135,7 +148,7 @@ def split_fold(events: pd.DataFrame, fold: Fold) -> FoldSplit:
              & (exit_ < fold.test_start))
     validation = train & (signal >= fold.validation_start)
     fit = train & (signal < fold.fit_end) & (exit_ < fold.validation_start)
-    test = signal >= fold.test_start
+    test = signal >= fold.score_start
     if fold.test_end is not None:
         test &= signal < fold.test_end
     return FoldSplit(events[fit], events[validation], events[train], events[test])

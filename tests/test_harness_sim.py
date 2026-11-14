@@ -243,6 +243,20 @@ def test_bad_probabilities_rejected(frames, events, folds):
             run_backtest(model, events, folds[:1], reader=FakeReader(frames))
 
 
+def test_holdout_fits_before_holdout_start_and_scores_from_score_start(frames, events):
+    """D28: the holdout model is fit as of the day before HOLDOUT_START, so it reads no 2025
+    price, and only signals from the scoring start are predicted and settled."""
+    holdout = make_folds(DAYS, include_holdout=True)[-1]
+    model = Recorder()
+    report = run_backtest(model, events, [holdout], reader=FakeReader(frames))
+    assert model.fits[-1][1] == pd.Timestamp(config.HOLDOUT_START) - pd.Timedelta(days=1)
+    test = report.predictions[report.predictions["slice"] == "test"]
+    assert len(test) and test["signal_date"].min() >= holdout.score_start
+    early = events[(events["signal_date"] >= holdout.test_start)
+                   & (events["signal_date"] < holdout.score_start)]
+    assert len(early) and not set(early["event_id"]) & set(report.trades["event_id"])
+
+
 def test_empty_training_window_raises(frames, events, folds):
     late = events[events["signal_date"] >= folds[0].test_start]
     with pytest.raises(HarnessError, match="training"):

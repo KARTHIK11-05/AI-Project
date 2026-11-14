@@ -389,7 +389,7 @@ The harness is written once in Phase 1 and frozen. Every model, including future
 | 2 | 2011-2018 | 2019-2020 | 2020 crash and recovery |
 | 3 | 2011-2020 | 2021-2022 | 2022 drawdown |
 | 4 | 2011-2022 | 2023-2024 | 2023-24 bull run |
-| Holdout | 2011-2024 | Jan 2025 - Oct 2026 | Scored once |
+| Holdout | 2011-2024 | 27 Mar 2025 - 17 Aug 2026 (D28) | Scored once |
 
 - The last 60 trading days of every training window are dropped, because their labels look into the test period.
 - Inside each training window, the final 20% by date is the validation slice for tuning and threshold choice.
@@ -398,6 +398,7 @@ The harness is written once in Phase 1 and frozen. Every model, including future
   - **Validation slice:** the last `VALIDATION_FRACTION` of the training window's trading days, from `validation_start` to `train_end`. The fit rows before it are purged against it the same way: signal before `fit_end`, `PURGE_DAYS` trading days before `validation_start`, and exit before `validation_start`.
   - `split_fold(events, fold)` returns `fit`, `validation`, `train` (fit, validation and the rows the inner purge drops) and `test`, each in the caller's row order.
   - **Holdout end (Task 1.23 review):** the holdout's test window ends `LABEL_WINDOW_DAYS` + 1 trading days before the calendar's last day (2026-08-17 on the data to 2026-11-13), so every signal it scores has its whole label window; without this, the table's resolved-only rule would keep quick trades and drop slow ones. The event table must be built to the same date as the calendar.
+  - **Holdout scoring start (D28, review finding 3):** the holdout trains exactly as before, purged against `test_start` = `HOLDOUT_START` and fitted as of the day before it, but scores only signals from `score_start`, the trading day `LABEL_WINDOW_DAYS` after the first trading day on or after `HOLDOUT_START` (2025-03-27). A fold 4 trade signalled on the last day of 2024 can exit as late as that day's open, so the first holdout entry comes after every fold 4 outcome and no price is shared between tuning results and the holdout. For folds 1-4 `score_start` equals `test_start`. `make_folds` raises `ValueError` when the calendar leaves no scoring window.
 - 2011-13 can only ever be training data in an expanding design. Reports say so and do not present it as a tested regime.
 
 ### 8.2 Simulation

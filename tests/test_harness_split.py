@@ -128,13 +128,64 @@ def test_folds_expand(folds):
 
 
 def test_test_periods_do_not_overlap_and_cover_the_regimes(folds, events):
+    """Every signal from the first test start on is scored exactly once, except the
+    holdout's first LABEL_WINDOW_DAYS trading days, which are never scored (D28)."""
     seen = set()
     for fold in folds:
         ids = set(split_fold(events, fold).test["event_id"])
         assert not ids & seen
         seen |= ids
-    after_first = events[events["signal_date"] >= folds[0].test_start]
+    holdout = folds[-1]
+    gap = ((events["signal_date"] >= holdout.test_start)
+           & (events["signal_date"] < holdout.score_start))
+    assert gap.sum() > 0
+    after_first = events[(events["signal_date"] >= folds[0].test_start) & ~gap]
     assert seen == set(after_first["event_id"])
+
+
+def test_holdout_scoring_starts_after_the_last_fold4_outcome(folds, events):
+    """Review finding 3 (Task 1.23, owner chose (b), D28): a fold 4 trade signalled on the
+    last day before HOLDOUT_START can exit as late as the open LABEL_WINDOW_DAYS + 1 trading
+    days later. The holdout scores signals from that day on, so its first entry (the next
+    open) comes after every fold 4 outcome and no price is shared. Training is anchored at
+    HOLDOUT_START as before."""
+    fold4, holdout = folds[-2], folds[-1]
+    assert holdout.test_start == pd.Timestamp(config.HOLDOUT_START)
+    assert _pos(holdout.score_start) - _pos(holdout.test_start) == config.LABEL_WINDOW_DAYS
+    last_fold4_signal = DAYS[DAYS < holdout.test_start][-1]
+    latest_fold4_exit = DAYS[_pos(last_fold4_signal) + 1 + config.LABEL_WINDOW_DAYS]
+    assert latest_fold4_exit == holdout.score_start      # one day earlier would share an open
+    assert split_fold(events, fold4).test["exit_date"].max() <= latest_fold4_exit
+    scored = split_fold(events, holdout).test
+    assert scored["signal_date"].min() == holdout.score_start
+    first_entry = DAYS[_pos(scored["signal_date"].min()) + 1]
+    assert first_entry > split_fold(events, fold4).test["exit_date"].max()
+    # the holdout's training rows are cut at HOLDOUT_START, not at the scoring start
+    train = split_fold(events, holdout).train
+    assert (train["exit_date"] < holdout.test_start).all()
+    assert _pos(holdout.test_start) - _pos(holdout.train_end) == config.PURGE_DAYS
+
+
+@pytest.mark.parametrize("end", ["2025-02-15", "2025-06-15"])
+def test_holdout_needs_calendar_past_its_scoring_window(end):
+    """Too short to reach the scoring start, or to leave any signal with a complete label
+    window after it: a clear error, not an IndexError or an empty holdout."""
+    with pytest.raises(ValueError, match="trading days"):
+        make_folds(DAYS[DAYS < end], include_holdout=True)
+
+
+def test_holdout_calendar_boundary():
+    """With 2 x LABEL_WINDOW_DAYS + 1 trading days from HOLDOUT_START the scoring window is
+    empty; one more day gives exactly one scored signal date."""
+    first = DAYS.searchsorted(pd.Timestamp(config.HOLDOUT_START))
+    with pytest.raises(ValueError, match="trading days"):
+        make_folds(DAYS[:first + 2 * config.LABEL_WINDOW_DAYS + 1], include_holdout=True)
+    holdout = make_folds(DAYS[:first + 2 * config.LABEL_WINDOW_DAYS + 2], include_holdout=True)[-1]
+    assert _pos(holdout.test_end) - _pos(holdout.score_start) == 1
+
+
+def test_regime_folds_score_from_their_test_start(folds):
+    assert all(f.score_start == f.test_start for f in folds[:-1])
 
 
 def test_split_keeps_row_order_and_columns(events, folds):

@@ -82,8 +82,8 @@ def render_backtest(report: PerformanceReport, *, universe_date: str | None = No
     ]
     for r in report.folds:
         f = r.fold
-        tests = (f"{f.test_start.date()} to {f.test_end.date()}" if f.test_end is not None
-                 else f"from {f.test_start.date()}")
+        tests = (f"{f.score_start.date()} to {f.test_end.date()}" if f.test_end is not None
+                 else f"from {f.score_start.date()}")
         lines.append(f"| {f.name} | {tests} | {f.train_end.date()} | {f.validation_start.date()} "
                      f"| {r.n_train} | {r.n_fit} | {r.n_validation} | {r.n_test} "
                      f"| {r.threshold:.2f} | {r.n_taken} |")
