@@ -405,7 +405,7 @@ The PRD section 4 rule as a pure function, written and tested before any real re
 - **Verify:** `pytest tests/test_selection_rule.py`.
 - **Depends on:** 2.3. **Files:** `research/selection.py`, `tests/test_selection_rule.py`. **Size:** S
 
-### - [ ] Task 2.12: Fold runs
+### - [x] Task 2.12: Fold runs
 Operational task: tune and evaluate all contenders on folds 1-4.
 - **Tests first:** `test_results_cover_all_models_and_folds` (`slow`, reads the results Parquet); `test_tuning_log_shows_equal_budget`; `test_results_carry_event_config_harness_hashes`.
 - **Acceptance:** `reports/bakeoff_results.parquet` saved; all tuning is frozen and the frozen parameters are written to the registry before the holdout is touched.

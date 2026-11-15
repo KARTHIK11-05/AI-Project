@@ -74,7 +74,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `models/contenders/lstm.py` | The LSTM neural network model: one network for all stocks that reads the last 60 days of 20 daily measures before each setup; three copies are averaged. | Exists |
 | `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. | Planned (3.1) |
 | `models/registry/__init__.py` | Lists the models that can compete, saves and loads each one by name and version, and reads and writes `champion.json`. | Exists |
-| `models/registry/frozen_params.json` | Every model's tuned settings per period, frozen before the holdout is touched. | Planned (2.12 run) |
+| `models/registry/frozen_params.json` | Every model's tuned settings per period, frozen before the holdout is touched. | Exists |
 | `models/registry/` | Saved models (kept out of git), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` planned (2.14) |
 
 ## `research/` — testing models fairly
@@ -147,11 +147,11 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/data_quality.txt` | The quality gate's result: counts, and one line per quarantined, trimmed or missing stock. | Exists |
 | `reports/charts/` | Pictures of sample past setups, drawn by `charts/component.py` for the check by eye. | Exists |
 | `reports/harness_review.md` | The separate review of the backtest code for lookahead and off-by-one errors: what was checked, what was found and the test added for each finding. | Exists |
-| `reports/bakeoff_results.parquet` | Every model's probability for every scored setup, with whether it was taken and its result. | Planned (2.12 run) |
-| `reports/tuning_results.json` | The full record of every tuning trial, also used to resume an interrupted run. | Planned (2.12 run) |
-| `reports/tuning_log.md` | The tuning summary: tries, time and chosen settings per model and period. | Planned (2.12 run) |
-| `reports/native_forecasts.parquet` | ARIMA, ETS and GARCH forecasts on the scored setups and what actually happened. | Planned (2.12 run) |
-| `reports/ablation_results.parquet` | XGBoost with and without the GARCH feature, on the same setups. | Planned (2.12 run) |
+| `reports/bakeoff_results.parquet` | Every model's probability for every scored setup, with whether it was taken and its result. | Exists |
+| `reports/tuning_results.json` | The full record of every tuning trial, also used to resume an interrupted run. | Exists |
+| `reports/tuning_log.md` | The tuning summary: tries, time and chosen settings per model and period. | Exists |
+| `reports/native_forecasts.parquet` | ARIMA, ETS and GARCH forecasts on the scored setups and what actually happened. | Exists |
+| `reports/ablation_results.parquet` | XGBoost with and without the GARCH feature, on the same setups. | Exists |
 | `reports/bakeoff.md` | The bake-off report for the mentor: every model on every period, probability quality, forecasting accuracy, run times, the holdout and the recommendation. | Planned (2.14 run) |
 | `reports/holdout_results.parquet` | Every model's probabilities on the holdout, scored once. | Planned (2.13 run) |
 | `reports/holdout_runs.json` | The full record of every holdout run, with fingerprints and frozen settings. | Planned (2.13 run) |
