@@ -1,0 +1,10 @@
+{
+  "calibration_path": null,
+  "event_table_hash": "83ff59bf8be2d9bcc609fdb65931327e138f30608a8d76291b0530d15d1ff921",
+  "model_name": "xgb",
+  "model_path": "xgb/v1/model",
+  "quadrant_medians": null,
+  "threshold": null,
+  "trained_through": "2024-12-31",
+  "version": "v1"
+}

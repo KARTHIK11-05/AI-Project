@@ -75,7 +75,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. | Planned (3.1) |
 | `models/registry/__init__.py` | Lists the models that can compete, saves and loads each one by name and version, and reads and writes `champion.json`. | Exists |
 | `models/registry/frozen_params.json` | Every model's tuned settings per period, frozen before the holdout is touched. | Exists |
-| `models/registry/` | Saved models (kept out of git), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` planned (2.14) |
+| `models/registry/` | Saved models (kept out of git), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` exists (xgb v1, proposed by the selection rule; recorded in the decision log after mentor review) |
 
 ## `research/` — testing models fairly
 
@@ -152,7 +152,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/tuning_log.md` | The tuning summary: tries, time and chosen settings per model and period. | Exists |
 | `reports/native_forecasts.parquet` | ARIMA, ETS and GARCH forecasts on the scored setups and what actually happened. | Exists |
 | `reports/ablation_results.parquet` | XGBoost with and without the GARCH feature, on the same setups. | Exists |
-| `reports/bakeoff.md` | The bake-off report for the mentor: every model on every period, probability quality, forecasting accuracy, run times, the holdout and the recommendation. | Planned (2.14 run) |
+| `reports/bakeoff.md` | The bake-off report for the mentor: every model on every period, probability quality, forecasting accuracy, run times, the holdout and the recommendation. | Exists |
 | `reports/holdout_results.parquet` | Every model's probabilities on the holdout, scored once. | Exists |
 | `reports/holdout_runs.json` | The full record of every holdout run, with fingerprints and frozen settings. | Exists |
 | `reports/holdout_run_log.md` | The readable holdout run log: when it ran, on what, with which settings. | Exists |
