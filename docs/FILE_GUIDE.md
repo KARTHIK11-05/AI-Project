@@ -153,9 +153,9 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/native_forecasts.parquet` | ARIMA, ETS and GARCH forecasts on the scored setups and what actually happened. | Exists |
 | `reports/ablation_results.parquet` | XGBoost with and without the GARCH feature, on the same setups. | Exists |
 | `reports/bakeoff.md` | The bake-off report for the mentor: every model on every period, probability quality, forecasting accuracy, run times, the holdout and the recommendation. | Planned (2.14 run) |
-| `reports/holdout_results.parquet` | Every model's probabilities on the holdout, scored once. | Planned (2.13 run) |
-| `reports/holdout_runs.json` | The full record of every holdout run, with fingerprints and frozen settings. | Planned (2.13 run) |
-| `reports/holdout_run_log.md` | The readable holdout run log: when it ran, on what, with which settings. | Planned (2.13 run) |
+| `reports/holdout_results.parquet` | Every model's probabilities on the holdout, scored once. | Exists |
+| `reports/holdout_runs.json` | The full record of every holdout run, with fingerprints and frozen settings. | Exists |
+| `reports/holdout_run_log.md` | The readable holdout run log: when it ran, on what, with which settings. | Exists |
 | `reports/bakeoff_timing.md` | How long each model takes on a small sample, and the projected time of the full bake-off (Checkpoint 2B). | Exists |
 | `reports/event_counts.md` | How many past setups there are per test period and per year, with the fingerprint of the table they came from. | Exists |
 | `reports/baseline.md` | The simple rule model's backtest: overall and one table per market period. The floor every other model must beat. | Exists |

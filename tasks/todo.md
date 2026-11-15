@@ -412,7 +412,7 @@ Operational task: tune and evaluate all contenders on folds 1-4.
 - **Verify:** `pytest -m "phase2 and slow" tests/test_bakeoff_results.py`.
 - **Depends on:** 2.10, 2.11, 2.2. **Files:** `reports/bakeoff_results.parquet`, `reports/tuning_log.md`, `tests/test_bakeoff_results.py`. **Size:** S (long-running)
 
-### - [ ] Task 2.13: Holdout, scored once
+### - [x] Task 2.13: Holdout, scored once
 A lock that allows exactly one holdout run and logs it.
 - **Tests first:** `test_holdout_refused_before_tuning_frozen`; `test_holdout_run_writes_log_row`; `test_second_holdout_run_refused_without_decision_id`; `test_holdout_events_never_reach_fit_or_tuner`.
 - **Acceptance:** the holdout is run once on the real data; `reports/holdout_run_log.md` shows one run with timestamp, hashes and the frozen parameter set.
