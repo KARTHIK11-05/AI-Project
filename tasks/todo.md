@@ -427,13 +427,13 @@ Build `reports/bakeoff.md` in the TRD section 9.4 layout, apply the selection ru
 - **Depends on:** 2.13. **Files:** `research/report.py`, `tests/test_bakeoff_report.py`, `reports/bakeoff.md`, `docs/PRD v2 ...md`. **Size:** M
 
 ### GATE 2 — Model bake-off (M1)
-- [ ] **`test_no_model_imports_outside_models`**, **`test_no_random_split`**, **`test_same_events_all_models`** pass.
-- [ ] Every contender ran through the same harness call (`test_no_model_specific_branches` passes).
-- [ ] `pytest` (everything) is green; all Phase 0 and Phase 1 gate tests still pass.
-- [ ] Holdout scored exactly once; `reports/holdout_run_log.md` shows it.
-- [ ] `reports/bakeoff.md` saved with per-regime tables, intervals and runtimes.
+- [x] **`test_no_model_imports_outside_models`**, **`test_no_random_split`**, **`test_same_events_all_models`** pass.
+- [x] Every contender ran through the same harness call (`test_no_model_specific_branches` passes).
+- [x] `pytest` (everything) is green; all Phase 0 and Phase 1 gate tests still pass.
+- [x] Holdout scored exactly once; `reports/holdout_run_log.md` shows it.
+- [x] `reports/bakeoff.md` saved with per-regime tables, intervals and runtimes.
 - [ ] Champion recorded in the decision log after mentor review.
-- [ ] PRD, TRD and flow diagram match the code as built.
+- [x] PRD, TRD and flow diagram match the code as built.
 - [ ] Tracker shows Phase 2 Complete with evidence linked.
 
 ---
