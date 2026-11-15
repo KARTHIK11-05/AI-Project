@@ -261,6 +261,11 @@ class Tracker:
     def add_evidence(self, phase: int, paths: list[Path], today: date | None = None) -> None: ...
     def complete(self, phase: int, evidence: list[Path], today: date | None = None) -> None: ...
     def reopen(self, phase: int, reason: str, today: date | None = None) -> None: ...
+
+# tracker/suite_report.py  (D45) — python -m tracker.suite_report [-m EXPR] [--out PATH] -> reports/test_results.md
+def run_tests(args: Sequence[str]) -> tuple[list[CaseResult], float, int]: ...   # pytest in-process: results, seconds, exit code
+def render_suite_report(results, *, selection: str | None, seconds: float, exit_code: int) -> str: ...
+# CaseResult: nodeid, outcome (passed | failed | skipped | error), seconds, markers; .file, .phase, .gate
 ```
 
 ## Modules
@@ -275,6 +280,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Core | `core/trade_rule.py` | built (1.1-1.4) |
 | Tracker | `tracker/__init__.py` | built (0.6) |
 | Tracker | `tracker/__main__.py` | built (0.6) |
+| Tracker | `tracker/suite_report.py` | built (D45): test results report |
 | Data | `data/build_universe.py` | built (0.7) |
 | Data | `data/downloader.py` | built (0.8) |
 | Data | `data/db.py` | built (0.9) |

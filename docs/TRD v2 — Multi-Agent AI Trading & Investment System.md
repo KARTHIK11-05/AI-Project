@@ -8,6 +8,7 @@ The system is seven lanes that feed downward, with one loop back. The diagram be
 
 ```text
 CORE, used by every lane:  config.py · trade_rule.py · state.py (SQLite) · calendar.py · tracker/
+                           (suite_report.py: test results -> reports/test_results.md)
 
 1 DATA       build_universe.py ──► downloader.py ──► data/lake/ ──► db.py: get_ohlcv() with as-of guard
              (NSE list + BSE bhavcopies)               (Parquet)       ▲   refuses quarantined tickers,
@@ -131,7 +132,7 @@ trading-system-v2/
   charts/                   Lightweight Charts component, self-hosted
   tests/                    one test file per module, plus conftest.py and fixtures/
   reports/                  generated evidence, never hand-edited
-  tracker/                  phase_status.json and the tracker CLI (python -m tracker)
+  tracker/                  phase_status.json and the tracker CLI (python -m tracker); suite_report.py writes reports/test_results.md (D45)
 ```
 
 ## 5. Core contracts

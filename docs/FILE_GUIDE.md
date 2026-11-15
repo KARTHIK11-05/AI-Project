@@ -143,6 +143,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Exists |
 | `tracker/__init__.py` | The tracker's rules: what each status change needs, and a check that finds a broken file. | Exists |
 | `tracker/__main__.py` | The command that updates the phase tracker (`python -m tracker status`). | Exists |
+| `tracker/suite_report.py` | Runs the tests and writes their results as tables (`python -m tracker.suite_report`). | Exists |
 | `reports/` | Saved evidence produced by code: data quality, backtests, the bake-off, calibration and more. Never edited by hand. | Exists |
 | `reports/data_quality.txt` | The quality gate's result: counts, and one line per quarantined, trimmed or missing stock. | Exists |
 | `reports/charts/` | Pictures of sample past setups, drawn by `charts/component.py` for the check by eye. | Exists |
@@ -156,6 +157,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/holdout_results.parquet` | Every model's probabilities on the holdout, scored once. | Exists |
 | `reports/holdout_runs.json` | The full record of every holdout run, with fingerprints and frozen settings. | Exists |
 | `reports/holdout_run_log.md` | The readable holdout run log: when it ran, on what, with which settings. | Exists |
+| `reports/test_results.md` | The latest full test run in tables: totals, per phase, gate tests, per file, and anything that did not pass. | Exists |
 | `reports/bakeoff_timing.md` | How long each model takes on a small sample, and the projected time of the full bake-off (Checkpoint 2B). | Exists |
 | `reports/event_counts.md` | How many past setups there are per test period and per year, with the fingerprint of the table they came from. | Exists |
 | `reports/baseline.md` | The simple rule model's backtest: overall and one table per market period. The floor every other model must beat. | Exists |
