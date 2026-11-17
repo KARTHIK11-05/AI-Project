@@ -47,7 +47,7 @@
     {
       "phase": 4,
       "name": "Event risk and live overlays",
-      "status": "Not started",
+      "status": "In progress",
       "evidence": [],
       "verified": null
     },
@@ -119,6 +119,12 @@
       "phase": 3,
       "action": "complete",
       "detail": "reports/calibration.md, reports/smc_delta.md, reports/scan_timing.md, reports/test_results.md"
+    },
+    {
+      "date": "2026-11-17",
+      "phase": 4,
+      "action": "start",
+      "detail": ""
     }
   ]
 }
