@@ -35,9 +35,14 @@
     {
       "phase": 3,
       "name": "Decision engine and scanner",
-      "status": "In progress",
-      "evidence": [],
-      "verified": null
+      "status": "Complete",
+      "evidence": [
+        "reports/calibration.md",
+        "reports/smc_delta.md",
+        "reports/scan_timing.md",
+        "reports/test_results.md"
+      ],
+      "verified": "2026-11-17"
     },
     {
       "phase": 4,
@@ -108,6 +113,12 @@
       "phase": 3,
       "action": "start",
       "detail": ""
+    },
+    {
+      "date": "2026-11-17",
+      "phase": 3,
+      "action": "complete",
+      "detail": "reports/calibration.md, reports/smc_delta.md, reports/scan_timing.md, reports/test_results.md"
     }
   ]
 }

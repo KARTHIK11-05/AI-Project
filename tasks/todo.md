@@ -502,12 +502,12 @@ Operational task: time a real scan and replay scans on past dates.
 - **Depends on:** 3.7. **Files:** `tests/test_scanner_replay.py`, `reports/scan_timing.md`. **Size:** S
 
 ### GATE 3 — Decision engine and scanner
-- [ ] **`test_gate_boundaries`**, **`test_cap_five`**, **`test_wait`**, **`test_smc_cannot_originate`** pass.
-- [ ] `pytest` (everything) is green; all earlier gate tests still pass.
+- [x] **`test_gate_boundaries`**, **`test_cap_five`**, **`test_wait`**, **`test_smc_cannot_originate`** pass.
+- [x] `pytest` (everything) is green; all earlier gate tests still pass.
 - [ ] `reports/calibration.png` saved; each bucket within 5 points of its realised rate. **Deferred to final training (D56):** plot saved; one forward-check bucket is 8.2 points off on the interim champion.
-- [ ] `reports/scan_timing.md` saved.
-- [ ] PRD, TRD and flow diagram match the code as built.
-- [ ] Tracker shows Phase 3 Complete with evidence linked.
+- [x] `reports/scan_timing.md` saved.
+- [x] PRD, TRD and flow diagram match the code as built.
+- [x] Tracker shows Phase 3 Complete with evidence linked.
 
 ---
 

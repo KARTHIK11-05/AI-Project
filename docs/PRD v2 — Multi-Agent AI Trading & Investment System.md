@@ -193,12 +193,12 @@ Everything the bake-off stands on. The harness is the riskiest module in the pro
 
 **Gate**
 
-- [ ] Boundary tests pass just above and just below each gate threshold.
-- [ ] A test built to return more than 5 candidates returns 5.
-- [ ] A test with no qualifying setup returns Wait.
-- [ ] A test proves SMC/ICT cannot create a candidate.
+- [x] Boundary tests pass just above and just below each gate threshold.
+- [x] A test built to return more than 5 candidates returns 5.
+- [x] A test with no qualifying setup returns Wait.
+- [x] A test proves SMC/ICT cannot create a candidate.
 - [ ] Calibration plot saved; each probability bucket is within 5 points of its realised rate. *Deferred to the final training (D56): the plot is saved; one forward-check bucket is 8.2 points off on the interim champion.*
-- [ ] Full-universe scan time recorded.
+- [x] Full-universe scan time recorded.
 
 ### Phase 4 - Event risk and live overlays (about 2 weeks)
 
