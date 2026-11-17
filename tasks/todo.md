@@ -475,7 +475,7 @@ A pure function applying the four gate conditions.
 - **Verify:** `pytest tests/test_gate.py`.
 - **Depends on:** 3.3. **Files:** `decision/gate.py`, `tests/test_gate.py`. **Size:** S
 
-### - [ ] Task 3.5: Fundamentals snapshots and Stage 5 vetoes
+### - [x] Task 3.5: Fundamentals snapshots and Stage 5 vetoes
 Fetch and store yfinance fundamentals with their fetch time; apply the debt-to-equity and P/E vetoes with the financial-sector exemption; expose the event-veto hook that reads `news_events`.
 - **Tests first:** `test_de_veto_boundary_at_200`; `test_pe_veto_boundary_at_150`; `test_banks_nbfcs_insurers_exempt_from_de_veto`; `test_missing_fundamentals_does_not_veto_and_is_flagged`; `test_snapshot_stored_with_as_of`; `test_event_veto_rejects_confirmed_high_event_within_72h`; `test_event_veto_ignores_developing_or_older_events`; `test_fundamentals_never_imported_by_features_models_research` (source scan).
 - **Acceptance:** the fetch function is injectable; quality figures are returned for display and never scored.

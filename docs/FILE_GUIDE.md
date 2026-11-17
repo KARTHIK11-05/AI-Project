@@ -45,7 +45,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `data/downloader.py` | Downloads daily prices from Yahoo and saves one file per stock (`python -m data.downloader`). | Exists |
 | `data/db.py` | The only way to read prices. Blocks any read of data from after the date being simulated. | Exists |
 | `data/quality_checker.py` | Runs five checks on each stock's data. Skips the part before a stock's last bad day, and sets aside stocks with too little clean data left (`python -m data.quality_checker`). | Exists |
-| `data/fundamentals.py` | Fetches company figures such as debt and P/E and stores them with the date fetched. | Planned (3.5) |
+| `data/fundamentals.py` | Fetches company figures such as debt and P/E from Yahoo once a day and stores them with the date fetched. Also notes whether the company is a bank, NBFC or insurer. Used in live scans only. | Exists |
 | `data/lake/` | The stored price files, one per stock plus NIFTY 50 (4,340 files, about 420 MB on 2026-11-13). Not kept in git. | Exists |
 
 ## `features/` — turning prices into signals
@@ -99,7 +99,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `decision/smc_confirm.py` | Measures how much an SMC confirmation should raise or lower a score. Today the answer is zero: SMC is shown but does not change the score. | Exists |
 | `decision/analogs.py` | Estimates expected return and days to target from the 200 most similar past setups, and sets the champion's pass mark and the two medians behind the time/ROI label. | Exists |
 | `decision/gate.py` | The final pass or fail check on a candidate: score above the pass mark, reward at least 3 times the risk, risk at most 5%, target at least 12% above entry. Says which checks failed. | Exists |
-| `decision/vetoes.py` | Stage 5: rejects stocks with too much debt, an extreme P/E or a serious recent news event. | Planned (3.5) |
+| `decision/vetoes.py` | Stage 5: rejects stocks with too much debt (banks, NBFCs and insurers excused), an extreme P/E or a serious recent news event. Missing figures are flagged, never rejected. | Exists |
 | `decision/scanner.py` | Runs a full scan and returns up to five candidates, a watchlist, or "wait". | Planned (3.6-3.7) |
 
 ## `agents/` — background workers

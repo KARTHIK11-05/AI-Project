@@ -201,6 +201,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `CALIBRATION_BUCKETS`, `CALIBRATION_MIN_TRADES`, `CALIBRATION_TOLERANCE_PCT` | 10 equal-width buckets; a bucket with at least 30 events must sit within 5 points of its realised rate | calibration check (D47) |
 | `EVENT_VETO_HOURS` | 72 | stage 5 |
 | `VETO_DE`, `VETO_PE` | 200, 150 | stage 5 |
+| `FINANCIAL_EXEMPT_INDUSTRIES` | Yahoo's bank, credit-services, mortgage-finance, financial-conglomerate and insurance industries | stage 5 debt-to-equity exemption (D52) |
 | `DRIFT_MIN_TRADES` | 30 | learning |
 | `DATA_START` | 2011-01-01 | downloader, splitter |
 | `SEED` | 42 | every seeded draw (bootstrap, samples, model fits) |
@@ -596,6 +597,8 @@ The news agent keeps its v1 design: ingest from several trust tiers, verify, cla
 
 A Confirmed event rated high or critical within the last 72 hours makes Stage 5 reject that ticker. Any active alert on a candidate or a held stock is attached to its card and passed to the explanation step.
 
+*Exactly (D52).* `decision.vetoes.event_veto(ticker, *, store, now)` reads `news_events` rows of the ticker whose `state` is `confirmed`, whose `impact` JSON has `severity` high or critical, and whose `timestamp` (ISO, with its offset) lies in the `EVENT_VETO_HOURS` up to `now`, which must carry a timezone. The Phase 4 pipeline writes rows in that form.
+
 ### 11.3 Guardrails
 
 - The four news modules have no import of, and no write function for, the `positions` table. A test checks both.
@@ -606,6 +609,7 @@ A Confirmed event rated high or critical within the last 72 hours makes Stage 5 
 
 - **Sentiment.** FinBERT scores recent headlines per ticker. The score is shown on the card and stored in `sentiment_log` with its timestamp. It is not part of the score. After six months of logged history it can be tested as a model feature through the normal challenger route.
 - **Fundamentals.** A yfinance snapshot per ticker is stored in `fundamentals_snapshots` with `as_of` set to the fetch date. Stage 5 applies the two hard vetoes and shows the quality figures. From v2 onward these snapshots build a genuine point-in-time history.
+  *Exactly (D52).* `data.fundamentals.get_fundamentals(ticker, as_of, *, store, fetch)` serves the day's snapshot from the store or fetches it (`fetch` injectable, default Yahoo `info`) and stores six metrics, `debt_to_equity`, `trailing_pe`, `return_on_equity`, `revenue_growth`, `earnings_growth`, `free_cashflow`, plus `financial_exempt`: 1 when Yahoo's industry is in `FINANCIAL_EXEMPT_INDUSTRIES`, 0 for another industry, empty when Yahoo gives none (the table holds numbers only). A failed or empty fetch stores nothing and returns None. `decision.vetoes.stage5(ticker, *, snapshot, store, now)` returns a `VetoResult`: rejected when debt-to-equity is above `VETO_DE` and the company is not exempt, when P/E is above `VETO_PE` (a negative P/E passes), or on the event veto; equality passes. Missing figures never veto and are flagged (`fundamentals_missing`, `debt_to_equity_missing` unless exempt, `pe_missing`, `industry_missing`). Growth, ROE, debt-to-equity and free cash flow come back as quality figures for the card and are never scored.
 
 ## 12. Operations, monitors and the learning loop
 

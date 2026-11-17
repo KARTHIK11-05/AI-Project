@@ -230,6 +230,16 @@ def complete_champion(pool, *, registry_root=None) -> Champion: ...   # threshol
 def check_gate(*, p_adj, rr, risk_pct, target_pct, threshold) -> GateResult: ...   # passed, failed (GATE_CHECKS: probability, rr, risk, target)
 def trade_measures(entry, stop, target) -> dict: ...   # risk_pct, rr, target_pct
 
+# data/fundamentals.py  (TRD 11.4, D52) — live only; never imported by features, models, research or core
+def get_fundamentals(ticker, as_of, *, store=None, fetch=None) -> dict | None: ...   # day's snapshot, stored or fetched; as_of + METRICS + financial_exempt
+def latest_fundamentals(ticker, *, store=None, asof=None) -> dict | None: ...
+def snapshot_from_info(info) -> dict: ...   # Yahoo info -> metrics; financial_exempt 1/0/None from FINANCIAL_EXEMPT_INDUSTRIES
+
+# decision/vetoes.py  (TRD 7.2 stage 5, 11.2, D16, D52) — live scans only
+def stage5(ticker, *, snapshot, store, now) -> VetoResult: ...   # ticker, vetoed, reasons (debt_to_equity, pe, event), flags, quality, events
+def fundamentals_veto(snapshot) -> tuple[reasons, flags]: ...   # missing data flags, never vetoes
+def event_veto(ticker, *, store, now) -> list[str]: ...   # news_events: confirmed, impact.severity high|critical, within EVENT_VETO_HOURS
+
 # research/selection.py  (PRD 4, TRD 9.4, D41) — pure; committed before any result
 def select_champion(results: pd.DataFrame, holdout: pd.DataFrame | None = None, *, runtimes=None, incumbent=None, baseline=None, complexity=None) -> Selection: ...
 def paired_advantage(a: pd.DataFrame, b: pd.DataFrame) -> tuple[float, np.ndarray]: ...   # same months for both
@@ -314,7 +324,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Data | `data/downloader.py` | built (0.8) |
 | Data | `data/db.py` | built (0.9) |
 | Data | `data/quality_checker.py` | built (0.10) |
-| Data | `data/fundamentals.py` | planned (3.5) |
+| Data | `data/fundamentals.py` | built (3.5) |
 | Features | `features/__init__.py` | built (1.11): `FEATURE_FUNCTIONS` registry for the lookahead suite |
 | Features | `features/price_action.py` | built (1.5-1.7, trigger 1.14) |
 | Features | `features/smc_features.py` | built (1.8-1.9) |
@@ -345,7 +355,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Decision | `decision/smc_confirm.py` | built (3.2) |
 | Decision | `decision/analogs.py` | built (3.3) |
 | Decision | `decision/gate.py` | built (3.4) |
-| Decision | `decision/vetoes.py` | planned (3.5) |
+| Decision | `decision/vetoes.py` | built (3.5) |
 | Decision | `decision/scanner.py` | planned (3.6-3.7) |
 | Agents | `agents/news_agent.py` | planned (4.2, 4.6) |
 | Agents | `agents/source_verifier.py` | planned (4.3) |

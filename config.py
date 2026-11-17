@@ -190,6 +190,12 @@ CALIBRATION_MIN_STEP = 100      # every step of the isotonic map rests on at lea
 EVENT_VETO_HOURS = 72
 VETO_DE = 200                   # debt-to-equity as Yahoo reports it (percent); D16
 VETO_PE = 150
+# Yahoo industries exempt from the debt-to-equity veto: banks, NBFCs and insurers (D16, D52)
+FINANCIAL_EXEMPT_INDUSTRIES = ("Banks - Diversified", "Banks - Regional", "Credit Services",
+                               "Financial Conglomerates", "Insurance - Diversified",
+                               "Insurance - Life", "Insurance - Property & Casualty",
+                               "Insurance - Reinsurance", "Insurance - Specialty",
+                               "Mortgage Finance")
 
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
@@ -407,6 +413,7 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "EVENT_VETO_HOURS": (_num(0, lo_open=True), "a number > 0"),
     "VETO_DE": (_num(0, lo_open=True), "a number > 0"),
     "VETO_PE": (_num(0, lo_open=True), "a number > 0"),
+    "FINANCIAL_EXEMPT_INDUSTRIES": (_unique_names, "a non-empty tuple of distinct Yahoo industry names"),
     "DRIFT_MIN_TRADES": (_int(1), "an int >= 1"),
     "MARKET_OPEN": (_hhmm, "an 'HH:MM' string"),
     "MARKET_CLOSE": (_hhmm, "an 'HH:MM' string"),
