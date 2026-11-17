@@ -75,7 +75,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. Every step of the adjustment rests on at least 100 past events. | Exists |
 | `models/registry/__init__.py` | Lists the models that can compete, saves and loads each one by name and version, and reads and writes `champion.json`. | Exists |
 | `models/registry/frozen_params.json` | Every model's tuned settings per period, frozen before the holdout is touched. | Exists |
-| `models/registry/` | Saved models (kept out of git), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` exists (xgb v1, accepted by the mentor; D46) |
+| `models/registry/` | Saved models (kept out of git), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` exists (xgb v1, accepted by the mentor; D46), complete since Phase 3 (D47-D49) |
 
 ## `research/` — testing models fairly
 
@@ -97,7 +97,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | File | What it does | Status |
 | --- | --- | --- |
 | `decision/smc_confirm.py` | Measures how much an SMC confirmation should raise or lower a score. Today the answer is zero: SMC is shown but does not change the score. | Exists |
-| `decision/analogs.py` | Estimates expected return and days to target from similar past setups. | Planned (3.3) |
+| `decision/analogs.py` | Estimates expected return and days to target from the 200 most similar past setups, and sets the champion's pass mark and the two medians behind the time/ROI label. | Exists |
 | `decision/gate.py` | The final pass or fail check on a candidate. | Planned (3.4) |
 | `decision/vetoes.py` | Stage 5: rejects stocks with too much debt, an extreme P/E or a serious recent news event. | Planned (3.5) |
 | `decision/scanner.py` | Runs a full scan and returns up to five candidates, a watchlist, or "wait". | Planned (3.6-3.7) |

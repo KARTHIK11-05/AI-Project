@@ -456,7 +456,7 @@ Measure the out-of-sample hit-rate difference of confirm and conflict against ne
 - **Verify:** `pytest tests/test_smc_delta.py`.
 - **Depends on:** 3.1. **Files:** `decision/smc_confirm.py`, `tests/test_smc_delta.py`, `reports/smc_delta.md`. **Size:** S
 
-### - [ ] Task 3.3: Analogs, quadrant medians and the complete `champion.json`
+### - [x] Task 3.3: Analogs, quadrant medians and the complete `champion.json`
 Predicted ROI% and expected days from the 200 nearest out-of-sample events; the two historical medians; the threshold.
 - **Tests first:** `test_analogs_use_200_nearest_by_p_cal_and_setup_type`; `test_predicted_roi_is_mean_realised_return`; `test_expected_days_is_median_among_winners`; `test_analogs_exclude_events_after_asof`; `test_quadrant_labels_at_median_boundaries`; `test_champion_json_complete`.
 - **Verify:** `pytest tests/test_analogs.py tests/test_registry.py`.

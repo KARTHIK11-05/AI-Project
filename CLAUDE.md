@@ -217,6 +217,14 @@ def measure_smc_delta(events, results, *, model_name, fold_names, status_fn=None
 def render_smc_delta(delta, *, event_table_hash, universe_date, model_name="xgb", version="v1") -> str: ...   # reports/smc_delta.md
 # SmcDelta: effects (StatusEffect: status, n, hit_rate, diff, low, high, delta), n_events; effect(s), scored, adjust(p_cal, status), save, load   # <name>/<version>/smc_delta.json
 
+# decision/analogs.py  (TRD 10 step 5, D49) — python -m decision.analogs; pool, threshold, quadrant medians
+def analog_pool(results, events, calibration, *, model_name, fold_names, delta=None, statuses=None) -> pd.DataFrame: ...   # POOL_COLUMNS, folds 1-4 only
+def find_analogs(pool, p_cal: float, asof, *, setup_type=SETUP_TYPE, k=None) -> pd.DataFrame: ...   # ANALOG_COUNT nearest, closed by asof, ties to most recent
+def estimate(analogs) -> AnalogEstimate: ...   # predicted_roi_pct (mean return), expected_days (median among winners), n, winners
+def quadrant(predicted_roi_pct, expected_days, medians) -> str: ...   # "less|more time, high|low ROI"
+def historical_medians(pool) -> dict: ...   # expected_days, predicted_roi_pct
+def complete_champion(pool, *, registry_root=None) -> Champion: ...   # threshold on p_adj, medians; analog_pool.parquet beside the model
+
 # research/selection.py  (PRD 4, TRD 9.4, D41) — pure; committed before any result
 def select_champion(results: pd.DataFrame, holdout: pd.DataFrame | None = None, *, runtimes=None, incumbent=None, baseline=None, complexity=None) -> Selection: ...
 def paired_advantage(a: pd.DataFrame, b: pd.DataFrame) -> tuple[float, np.ndarray]: ...   # same months for both
@@ -330,7 +338,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/holdout.py` | built (2.13) |
 | Research | `research/paper_report.py` | planned (5.14) |
 | Decision | `decision/smc_confirm.py` | built (3.2) |
-| Decision | `decision/analogs.py` | planned (3.3) |
+| Decision | `decision/analogs.py` | built (3.3) |
 | Decision | `decision/gate.py` | planned (3.4) |
 | Decision | `decision/vetoes.py` | planned (3.5) |
 | Decision | `decision/scanner.py` | planned (3.6-3.7) |

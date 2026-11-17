@@ -178,6 +178,7 @@ LSTM_SEARCH = (("layers", 1, 2, "int"), ("hidden", 32, 64, "int"), ("dropout", 0
 # --- Scanner and gate (TRD 10) --------------------------------------------------------
 MAX_CANDIDATES = 5              # D14
 MIN_TARGET_PCT = 12.0           # target at least this far above entry
+ANALOG_COUNT = 200              # nearest out-of-sample events behind predicted ROI% and days
 
 # --- Calibration (TRD 10 step 2, D47) -----------------------------------------------
 CALIBRATION_BUCKETS = 10        # equal-width probability buckets for the calibration check
@@ -397,6 +398,7 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "LSTM_DEFAULTS": (_defaults, "a tuple of (name, number) pairs with unique names"),
     "LSTM_SEARCH": (_search, "a tuple of (name, low, high, int | float | log) with low < high"),
     "MAX_CANDIDATES": (_int(5, 5), "exactly 5 (D14)"),
+    "ANALOG_COUNT": (_int(10), "an int >= 10"),
     "CALIBRATION_BUCKETS": (_int(2, 100), "an int in [2, 100]"),
     "CALIBRATION_MIN_TRADES": (_int(1), "an int >= 1"),
     "CALIBRATION_TOLERANCE_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
