@@ -75,7 +75,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. | Planned (3.1) |
 | `models/registry/__init__.py` | Lists the models that can compete, saves and loads each one by name and version, and reads and writes `champion.json`. | Exists |
 | `models/registry/frozen_params.json` | Every model's tuned settings per period, frozen before the holdout is touched. | Exists |
-| `models/registry/` | Saved models (kept out of git), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` exists (xgb v1, proposed by the selection rule; recorded in the decision log after mentor review) |
+| `models/registry/` | Saved models (kept out of git), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` exists (xgb v1, accepted by the mentor; D46) |
 
 ## `research/` — testing models fairly
 

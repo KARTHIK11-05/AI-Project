@@ -419,7 +419,7 @@ A lock that allows exactly one holdout run and logs it.
 - **Verify:** `pytest tests/test_holdout_lock.py`; read the run log.
 - **Depends on:** 2.12. **Files:** `research/holdout.py`, `tests/test_holdout_lock.py`, `reports/holdout_run_log.md`. **Size:** S
 
-### - [ ] Task 2.14: Bake-off report and champion
+### - [x] Task 2.14: Bake-off report and champion
 Build `reports/bakeoff.md` in the TRD section 9.4 layout, apply the selection rule, refit the winner on 2011-2024 and record it.
 - **Tests first:** `test_bakeoff_report_has_all_eight_sections`; `test_report_rebuilds_from_parquet_without_refitting`; `test_report_notes_close_only_barriers_for_classical_models`; `test_report_recommendation_equals_selection_rule_output`; `test_bakeoff_report_deterministic`.
 - **Acceptance:** mentor has reviewed the report; the champion is in the PRD decision log; the refitted model is saved in the registry (the calibration and threshold fields of `champion.json` are completed in Phase 3).
@@ -432,7 +432,7 @@ Build `reports/bakeoff.md` in the TRD section 9.4 layout, apply the selection ru
 - [x] `pytest` (everything) is green; all Phase 0 and Phase 1 gate tests still pass.
 - [x] Holdout scored exactly once; `reports/holdout_run_log.md` shows it.
 - [x] `reports/bakeoff.md` saved with per-regime tables, intervals and runtimes.
-- [ ] Champion recorded in the decision log after mentor review.
+- [x] Champion recorded in the decision log after mentor review (D46).
 - [x] PRD, TRD and flow diagram match the code as built.
 - [ ] Tracker shows Phase 2 Complete with evidence linked.
 

@@ -23,7 +23,7 @@ Confirmed with the owner on 12 Nov 2026:
 Defaults I chose where the documents were silent (change any of them before the task that uses it):
 
 - The repository root is `C:\AI-Project` (the TRD calls it `trading-system-v2/`).
-- The mentor still reviews the bake-off report before the champion is recorded (PRD Phase 2 gate). That is the only place the plan waits on the mentor.
+- The mentor reviewed the bake-off report and accepted XGBoost as the champion (D46, 17 Nov 2026). The plan no longer waits on the mentor.
 - `events.py` is built in Phase 1, not Phase 2, because the rule baseline cannot run through the harness without an event table. Phase 2 does the full build from 2011.
 - `models/base.py` (the `SetupModel` interface) is also built in Phase 1, because `run_backtest` takes it as an argument.
 - Fundamentals snapshots move from Phase 4 to Phase 3, because the Stage 5 veto needs them. Sentiment stays in Phase 4.
