@@ -541,7 +541,7 @@ The winner is refitted on 2011-2024, calibrated (section 10), saved to `models/r
 
 ### 9.6 Final training (federated learning, reserved)
 
-Reserved for the owner (D50). The champion's final training will use federated learning; the owner is designing it and this section is written when the design is handed over. Nothing here is specified or built before then. Two things are fixed: the final model is a `SetupModel` recorded in `champion.json` through `models/registry`, so lanes 4-7 are unchanged; and after it is recorded `python -m research.fold_runs calibrate`, `python -m decision.smc_confirm` and `python -m decision.analogs` are run again for it, replacing the interim calibration, SMC delta, threshold and quadrant medians.
+Reserved for the owner (D50). The champion's final training will use federated learning; the owner is designing it and this section is written when the design is handed over. Nothing here is specified or built before then. Two things are fixed: the final model is a `SetupModel` recorded in `champion.json` through `models/registry`, so lanes 4-7 are unchanged; and after it is recorded `python -m research.fold_runs calibrate`, `python -m decision.smc_confirm` and `python -m decision.analogs` are run again for it, replacing the interim calibration, SMC delta, threshold and quadrant medians. The Gate 3 calibration check (every checked bucket within `CALIBRATION_TOLERANCE_PCT` of its realised rate) must pass on the final model's map (D56).
 
 ## 10. Decision engine and scoring
 

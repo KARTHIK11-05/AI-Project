@@ -504,7 +504,7 @@ Operational task: time a real scan and replay scans on past dates.
 ### GATE 3 — Decision engine and scanner
 - [ ] **`test_gate_boundaries`**, **`test_cap_five`**, **`test_wait`**, **`test_smc_cannot_originate`** pass.
 - [ ] `pytest` (everything) is green; all earlier gate tests still pass.
-- [ ] `reports/calibration.png` saved; each bucket within 5 points of its realised rate.
+- [ ] `reports/calibration.png` saved; each bucket within 5 points of its realised rate. **Deferred to final training (D56):** plot saved; one forward-check bucket is 8.2 points off on the interim champion.
 - [ ] `reports/scan_timing.md` saved.
 - [ ] PRD, TRD and flow diagram match the code as built.
 - [ ] Tracker shows Phase 3 Complete with evidence linked.
@@ -730,5 +730,6 @@ The bake-off chose the model; this is where its final training goes. The owner i
 Already fixed:
 - The final model enters through `SetupModel` and `champion.json`, so nothing downstream changes.
 - After it is recorded: re-run `python -m research.fold_runs calibrate`, `python -m decision.smc_confirm` and `python -m decision.analogs`, and re-check the calibration and threshold.
+- The Gate 3 calibration item deferred by D56 must pass here: every checked bucket within 5 points of its realised rate.
 
 Tasks: to be written from the owner's design.
