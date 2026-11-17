@@ -1,0 +1,335 @@
+"""The on-demand scan (TRD 10, Tasks 3.6-3.7, D53).
+
+`scan(asof)` runs the six steps on one date:
+
+1. Funnel stages 1-4 (`features.funnel.run_funnel`), then the price-action trigger: a
+   survivor is an event only when `live_event` finds that the event-table rule (funnel pass,
+   support bounce, cool-off) selects `asof` itself. Its features are the event table's.
+2. Stage 5 vetoes (`decision.vetoes.stage5`) on events only, before any model runs.
+3. Stage 6: the champion's raw score, loaded only through `models.registry`; calibration;
+   the SMC/ICT status of the event and `p_adj`.
+4. The gate (`decision.gate.check_gate`) on the trade levels.
+5. Analogs, predicted ROI%, expected days and the quadrant (`decision.analogs`).
+6. Rank by `p_adj` (ties by ticker); a passer whose close is more than
+   `WATCHLIST_TRIGGER_PCT` above its trigger level, the top of the support zone it bounced
+   from, goes to the watchlist with that level stored; the top `MAX_CANDIDATES` of the
+   rest are Immediate. No Immediate candidate means Wait.
+
+Trade levels on a card are the trade rule's, as if entered at the `asof` close: the next
+open is not known yet. Fundamentals are fetched live only when `asof` is the current date;
+a past date uses the snapshot stored on or before it, or none. The scan, its candidates and
+its watchlist entries are written to `state.sqlite`.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from datetime import date, datetime
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+
+import config
+from core.calendar import IST
+from core.trade_rule import simulate_trade
+from data.db import QuarantinedTickerError, UnknownTickerError, get_ohlcv
+from data.fundamentals import get_fundamentals, latest_fundamentals
+from decision.analogs import POOL_FILE, SETUP_TYPE, estimate, find_analogs, quadrant
+from decision.gate import GATE_CHECKS, check_gate, trade_measures
+from decision.smc_confirm import DELTA_FILE, SmcDelta
+from decision.vetoes import stage5
+from features.events import regime_of, select_events
+from features.funnel import MEASURE_COLUMNS, funnel_frame, run_funnel
+from features.ml_features import indicator_vector
+from features.price_action import support_bounce, zone_features
+from features.smc_features import smc_status
+from models import registry
+from models.calibration import Calibration
+
+CANDIDATE_FIELDS = ("ticker", "signal_date", "entry", "stop", "target", "risk_pct", "rr",
+                    "p_raw", "p_cal", "p_adj", "smc_status", "predicted_roi_pct",
+                    "expected_days", "quadrant", "drivers", "active_alerts", "trigger_level",
+                    "fundamentals")
+IMMEDIATE, WATCHLIST = "immediate", "watchlist"
+
+
+@dataclass(frozen=True)
+class LiveEvent:
+    ticker: str
+    signal_date: pd.Timestamp
+    close: float
+    entry: float
+    stop: float
+    target: float
+    risk_pct: float
+    trigger_level: float          # top of the support zone the bounce came off
+    support_low: float
+    support_touches: int
+    features: dict                # FEATURE_COLUMNS -> value
+
+
+@dataclass(frozen=True)
+class Candidate:
+    ticker: str
+    signal_date: str
+    entry: float
+    stop: float
+    target: float
+    risk_pct: float
+    rr: float
+    p_raw: float
+    p_cal: float
+    p_adj: float
+    smc_status: str
+    predicted_roi_pct: float
+    expected_days: float
+    quadrant: str
+    drivers: dict
+    active_alerts: list
+    trigger_level: float
+    fundamentals: dict
+
+    def to_record(self) -> dict:
+        """The candidate as JSON-safe values, in CANDIDATE_FIELDS order; NaN becomes None."""
+        return {f: _json_safe(getattr(self, f)) for f in CANDIDATE_FIELDS}
+
+
+@dataclass(frozen=True)
+class ScanResult:
+    scan_id: str
+    asof: str
+    immediate: list               # Candidate, at most MAX_CANDIDATES, best first
+    watchlist: list               # Candidate
+    wait: bool
+    stage_counts: dict
+    model_name: str
+    model_version: str
+
+
+@dataclass(frozen=True)
+class ScoringKit:
+    """The champion and everything Phase 3 measured for it."""
+    model: object
+    model_name: str
+    version: str
+    calibration: Calibration
+    delta: SmcDelta
+    pool: pd.DataFrame
+    threshold: float
+    medians: dict
+
+
+def _json_safe(value):
+    if isinstance(value, dict):
+        return {str(k): _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    if isinstance(value, (np.integer,)):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        return None if math.isnan(value) else float(value)
+    if isinstance(value, (pd.Timestamp, date)):
+        return value.isoformat()[:10]
+    return value
+
+
+def load_kit(registry_root: Path | None = None) -> ScoringKit:
+    """The champion, its calibration, SMC delta, analog pool, threshold and medians."""
+    root = Path(registry_root or config.REGISTRY_DIR)
+    champion = registry.read_champion(root=registry_root)
+    if champion.calibration_path is None or champion.threshold is None \
+            or champion.quadrant_medians is None:
+        raise registry.RegistryError("champion.json is incomplete; run the Phase 3 commands "
+                                     "(fold_runs calibrate, decision.smc_confirm, decision.analogs)")
+    folder = root / champion.model_name / champion.version
+    return ScoringKit(model=registry.load_champion(root=registry_root),
+                      model_name=champion.model_name, version=champion.version,
+                      calibration=Calibration.load(root / champion.calibration_path),
+                      delta=SmcDelta.load(folder / DELTA_FILE),
+                      pool=pd.read_parquet(folder / POOL_FILE),
+                      threshold=champion.threshold, medians=dict(champion.quadrant_medians))
+
+
+def planned_levels(ohlcv: pd.DataFrame, signal_date) -> dict | None:
+    """The trade rule's levels as if entered at the signal close: `simulate_trade` on the
+    data plus one flat bar at that close. None when the rule takes no trade."""
+    day = pd.Timestamp(signal_date)
+    close = float(ohlcv.loc[day, "close"])
+    cut = ohlcv.loc[:day]
+    flat = pd.DataFrame({"open": close, "high": close, "low": close, "close": close, "volume": 0},
+                        index=pd.DatetimeIndex([day + pd.Timedelta(days=1)], name=cut.index.name))
+    trade = simulate_trade(pd.concat([cut, flat]), day)
+    if trade.entry is None:
+        return None
+    return {"entry": trade.entry, "stop": trade.stop, "target": trade.target,
+            "risk_pct": trade.risk_pct}
+
+
+def live_event(ticker: str, ohlcv: pd.DataFrame, benchmark: pd.DataFrame, asof, *,
+               vol_forecast=None) -> LiveEvent | None:
+    """Today's event on `ticker`, or None: the event table's selection rule, with the
+    cool-off, must pick `asof` itself."""
+    day = pd.Timestamp(asof).normalize()
+    if not len(ohlcv) or ohlcv.index[-1] != day:
+        return None
+    dates = select_events(funnel_frame(ohlcv, benchmark)["passed"], support_bounce(ohlcv))
+    if day not in dates:
+        return None
+    levels = planned_levels(ohlcv, day)
+    if levels is None:
+        return None
+    zone = zone_features(ohlcv).loc[day]
+    features = indicator_vector(ohlcv, vol_forecast=vol_forecast, garch_dates=[day]).loc[day]
+    return LiveEvent(ticker=ticker, signal_date=day, close=float(ohlcv.loc[day, "close"]),
+                     trigger_level=float(zone["support_high"]),
+                     support_low=float(zone["support_low"]),
+                     support_touches=int(zone["support_touches"]),
+                     features={c: float(features[c]) for c in config.FEATURE_COLUMNS}, **levels)
+
+
+def _default_vol_forecast():
+    from models.volatility import garch_vol_forecast
+    return garch_vol_forecast
+
+
+def _active_alerts(ticker: str, store) -> list[str]:
+    rows = store.query("SELECT id, timestamp FROM news_events WHERE ticker = ? "
+                       "AND acknowledged = 0 ORDER BY timestamp, id", (ticker,))
+    return [r["id"] for r in rows]
+
+
+def _drivers(event: LiveEvent, verdict: pd.Series | None) -> dict:
+    drivers = {"setup_type": SETUP_TYPE, "trigger_level": event.trigger_level,
+               "support_low": event.support_low, "support_touches": event.support_touches}
+    if verdict is not None:
+        for column in MEASURE_COLUMNS:
+            if column in verdict.index:
+                value = verdict[column]
+                drivers[column] = value if isinstance(value, str) else _json_safe(float(value))
+    return drivers
+
+
+def scan(asof: date, *, tickers: list[str] | None = None, reader=None, store=None,
+         fetch: Callable | None = None, now: datetime | None = None,
+         kit: ScoringKit | None = None, funnel: Callable | None = None,
+         detect: Callable | None = None, status_fn: Callable | None = None,
+         vol_forecast=None) -> ScanResult:
+    """One scan on `asof`. The keyword arguments replace the real data, store, network,
+    clock, champion and stages in tests."""
+    read = reader or get_ohlcv
+    if store is None:
+        from core.state import StateStore
+        store = StateStore()
+    now = now or datetime.now(IST)
+    if now.tzinfo is None:
+        raise ValueError("now must carry a timezone")
+    kit = kit or load_kit()
+    day = pd.Timestamp(asof).normalize()
+    live = day.date() == now.astimezone(IST).date()
+    status_fn = status_fn or smc_status
+    if detect is None:
+        forecast = vol_forecast or _default_vol_forecast()
+
+        def detect(ticker, ohlcv, benchmark, when):
+            return live_event(ticker, ohlcv, benchmark, when, vol_forecast=forecast)
+
+    # 1. funnel and trigger
+    result = (funnel or run_funnel)(day, tickers, reader=read)
+    counts = dict(result.stage_counts)
+    counts.update({"no_event": 0, "events": 0, "stage5": 0, "scored": 0, "gate": 0,
+                   **{f"gate_{c}": 0 for c in GATE_CHECKS}, "watchlist": 0, "over_cap": 0,
+                   "immediate": 0})
+    benchmark = read(config.BENCHMARK_TICKER, None, day.date(), day.date())
+    found = []
+    for ticker in result.survivors:
+        try:
+            ohlcv = read(ticker, None, day.date(), day.date())
+        except (QuarantinedTickerError, UnknownTickerError):
+            counts["no_event"] += 1
+            continue
+        event = detect(ticker, ohlcv, benchmark, day.date())
+        if event is None:
+            counts["no_event"] += 1
+            continue
+        found.append((event, ohlcv))
+    counts["events"] = len(found)
+
+    # 2. stage 5, before any model runs
+    kept = []
+    for event, ohlcv in found:
+        if live:
+            snapshot = get_fundamentals(event.ticker, day.date(), store=store, fetch=fetch)
+        else:
+            snapshot = latest_fundamentals(event.ticker, store=store, asof=day.date())
+        veto = stage5(event.ticker, snapshot=snapshot, store=store, now=now)
+        if veto.vetoed:
+            counts["stage5"] += 1
+            continue
+        fundamentals = {"as_of": None if snapshot is None else snapshot["as_of"],
+                        "quality": veto.quality, "flags": list(veto.flags)}
+        kept.append((event, ohlcv, fundamentals))
+
+    # 3. stage 6, SMC and 4. gate, 5. analogs
+    passers = []
+    if kept:
+        rows = pd.DataFrame([{"event_id": f"{e.ticker}:{day:%Y-%m-%d}", "ticker": e.ticker,
+                              "signal_date": day, **e.features} for e, _, _ in kept])
+        rows["regime"] = regime_of(rows["signal_date"])
+        p_raw = np.asarray(kit.model.predict_proba(rows), dtype=float)
+        p_cal = kit.calibration.transform(p_raw)
+        counts["scored"] = len(kept)
+        for (event, ohlcv, fundamentals), raw, cal in zip(kept, p_raw, p_cal):
+            status = status_fn(event.ticker, day, ohlcv=ohlcv)
+            p_adj = kit.delta.adjust(float(cal), status)
+            measures = trade_measures(event.entry, event.stop, event.target)
+            verdict = check_gate(p_adj=p_adj, rr=measures["rr"], risk_pct=measures["risk_pct"],
+                                 target_pct=measures["target_pct"], threshold=kit.threshold)
+            if not verdict.passed:
+                counts["gate"] += 1
+                for check in verdict.failed:
+                    counts[f"gate_{check}"] += 1
+                continue
+            est = estimate(find_analogs(kit.pool, float(cal), day))
+            verdict_row = (result.verdicts.loc[event.ticker]
+                           if event.ticker in result.verdicts.index else None)
+            candidate = Candidate(
+                ticker=event.ticker, signal_date=f"{day:%Y-%m-%d}", entry=event.entry,
+                stop=event.stop, target=event.target, risk_pct=measures["risk_pct"],
+                rr=measures["rr"], p_raw=float(raw), p_cal=float(cal), p_adj=float(p_adj),
+                smc_status=status, predicted_roi_pct=est.predicted_roi_pct,
+                expected_days=est.expected_days,
+                quadrant=quadrant(est.predicted_roi_pct, est.expected_days, kit.medians),
+                drivers=_drivers(event, verdict_row),
+                active_alerts=_active_alerts(event.ticker, store),
+                trigger_level=event.trigger_level, fundamentals=fundamentals)
+            chased = event.close > event.trigger_level * (1 + config.WATCHLIST_TRIGGER_PCT / 100)
+            passers.append((WATCHLIST if chased else IMMEDIATE, candidate))
+
+    # 6. rank and cap
+    ranked = sorted(passers, key=lambda bc: (-bc[1].p_adj, bc[1].ticker))
+    watch = [c for b, c in ranked if b == WATCHLIST]
+    ready = [c for b, c in ranked if b == IMMEDIATE]
+    immediate = ready[:config.MAX_CANDIDATES]
+    counts.update(watchlist=len(watch), over_cap=len(ready) - len(immediate),
+                  immediate=len(immediate))
+    version = f"{kit.model_name}/{kit.version}"
+    scan_id = f"{day:%Y-%m-%d}:{version}"
+    out = ScanResult(scan_id=scan_id, asof=f"{day:%Y-%m-%d}", immediate=immediate,
+                     watchlist=watch, wait=not immediate, stage_counts=counts,
+                     model_name=kit.model_name, model_version=kit.version)
+    _persist(out, store)
+    return out
+
+
+def _persist(result: ScanResult, store) -> None:
+    store.write_scan({"scan_id": result.scan_id, "asof": result.asof,
+                      "model_version": f"{result.model_name}/{result.model_version}",
+                      "stage_counts": result.stage_counts, "wait": result.wait})
+    store.write_candidates(result.scan_id,
+                           [(c.ticker, IMMEDIATE, c.to_record()) for c in result.immediate]
+                           + [(c.ticker, WATCHLIST, c.to_record()) for c in result.watchlist])
+    for c in result.watchlist:
+        store.write_watchlist({"ticker": c.ticker, "trigger_level": c.trigger_level,
+                               "stop": c.stop, "status": "watching"})

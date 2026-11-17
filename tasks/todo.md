@@ -482,7 +482,7 @@ Fetch and store yfinance fundamentals with their fetch time; apply the debt-to-e
 - **Verify:** `pytest tests/test_stage5.py`.
 - **Depends on:** 3.4. **Files:** `decision/vetoes.py`, `data/fundamentals.py`, `tests/test_stage5.py`. **Size:** M
 
-### - [ ] Task 3.6: `scan()` orchestration
+### - [x] Task 3.6: `scan()` orchestration
 Stages 1-6, gate, rank, cap, watchlist rule, Wait, and persistence to `scans` and `candidates`.
 - **Tests first:** **`test_cap_five`** (eight passers give five Immediate, ranked by `p_adj`); **`test_wait`** (no passers gives `wait=True` with rejection counts per stage); **`test_smc_cannot_originate`** (SMC status confirm on a ticker with no event returns nothing); `test_watchlist_when_more_than_2pct_above_trigger`; `test_candidate_has_every_field` (all fields in TRD section 10); `test_vetoes_run_before_model_scoring`; `test_scanner_does_not_import_model_libraries`.
 - **Acceptance:** `scan(asof)` returns a `ScanResult` matching the TRD; it loads the model only through the registry.

@@ -179,6 +179,7 @@ LSTM_SEARCH = (("layers", 1, 2, "int"), ("hidden", 32, 64, "int"), ("dropout", 0
 MAX_CANDIDATES = 5              # D14
 MIN_TARGET_PCT = 12.0           # target at least this far above entry
 ANALOG_COUNT = 200              # nearest out-of-sample events behind predicted ROI% and days
+WATCHLIST_TRIGGER_PCT = 2.0     # a passer closing more than this % above its trigger level waits on the watchlist
 
 # --- Calibration (TRD 10 step 2, D47) -----------------------------------------------
 CALIBRATION_BUCKETS = 10        # equal-width probability buckets for the calibration check
@@ -410,6 +411,7 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "CALIBRATION_TOLERANCE_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
     "CALIBRATION_MIN_STEP": (_int(1), "an int >= 1"),
     "MIN_TARGET_PCT": (_num(0, lo_open=True), "a number > 0"),
+    "WATCHLIST_TRIGGER_PCT": (_num(0, 100), "a number in [0, 100]"),
     "EVENT_VETO_HOURS": (_num(0, lo_open=True), "a number > 0"),
     "VETO_DE": (_num(0, lo_open=True), "a number > 0"),
     "VETO_PE": (_num(0, lo_open=True), "a number > 0"),

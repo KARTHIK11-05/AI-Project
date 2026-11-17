@@ -100,7 +100,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `decision/analogs.py` | Estimates expected return and days to target from the 200 most similar past setups, and sets the champion's pass mark and the two medians behind the time/ROI label. | Exists |
 | `decision/gate.py` | The final pass or fail check on a candidate: score above the pass mark, reward at least 3 times the risk, risk at most 5%, target at least 12% above entry. Says which checks failed. | Exists |
 | `decision/vetoes.py` | Stage 5: rejects stocks with too much debt (banks, NBFCs and insurers excused), an extreme P/E or a serious recent news event. Missing figures are flagged, never rejected. | Exists |
-| `decision/scanner.py` | Runs a full scan and returns up to five candidates, a watchlist, or "wait". | Planned (3.6-3.7) |
+| `decision/scanner.py` | Runs a full scan and returns up to five candidates, a watchlist, or "wait", and saves the result. Finds today's setups the same way the training data did. | Exists (guard and cache: 3.7) |
 
 ## `agents/` — background workers
 

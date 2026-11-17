@@ -193,6 +193,7 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `LSTM_DEFAULTS`, `LSTM_SEARCH` | layers 1, hidden 32, dropout 0.1, learning rate 0.001; layers 1-2, hidden 32-64, dropout 0-0.5, learning rate 0.0001-0.01 (log scale) | LSTM tuning (D38) |
 | `XGB_SEARCH` | max_depth 2-8, learning_rate 0.01-0.3 (log scale), n_estimators 100-800, subsample 0.5-1.0, scale_pos_weight 0.5-3.0 | XGBoost tuning ranges (D34) |
 | `MAX_CANDIDATES` | 5 | scanner |
+| `WATCHLIST_TRIGGER_PCT` | 2% above the trigger level | scanner watchlist rule (D53) |
 | `CHART_BARS`, `CHART_WIDTH`, `CHART_HEIGHT` | 250 bars, 1100 x 560 pixels | chart |
 | `CHART_AFTER_BARS` | 20 bars after a trade's exit | chart visual check |
 | `MIN_TARGET_PCT` | 12% | gate |
@@ -556,15 +557,17 @@ A scan turns funnel survivors into at most five candidates through six fixed ste
 5. **Analogs.** `analogs.py` takes the 200 nearest out-of-sample historical events by calibrated probability and setup type. Predicted ROI% is their mean realised return; expected days to target is the median days held among their winners.
    *Exactly (D49).* `python -m decision.analogs` builds the analog pool from the champion's out-of-sample events in bake-off test folds 1-4 (never the holdout), each with its raw, calibrated and adjusted probability and its realised trade, and saves it beside the model as `<name>/<version>/analog_pool.parquet`. `find_analogs(pool, p_cal, asof)` keeps events of the same setup type whose trade closed on or before the as-of date and takes the `ANALOG_COUNT` nearest by calibrated probability; ties go to the most recent. Every event so far comes from the support-bounce trigger, so the setup type is `support_bounce` for all; the filter is there for a second trigger. Expected days is NaN when no analog won. The same command writes the champion's threshold, chosen by the harness's `choose_threshold` on the pool's `p_adj` and R multiples, and the quadrant medians: each pool event's own predicted ROI% and expected days, from the analogs available on its signal date, and the median of each.
 6. **Rank and cap.** Passing candidates are ranked by `p_adj`; the top 5 are Immediate. Events that pass on score but sit more than 2% above their trigger level go to the Watchlist with that level stored. If nothing passes, the scan returns Wait with the count rejected at each stage.
+   *Exactly (D53).* `decision.scanner.scan(asof)` runs `run_funnel`, then `live_event` on each survivor: the event table's own rule (`select_events` on the funnel pass and `support_bounce`, with the cool-off) must select `asof` itself, and the features are `indicator_vector` at `asof` with the GARCH fit, so a live event equals its event-table row. Stage 5 (`stage5`) runs on events only, before the champion scores anything. The champion comes from `load_kit`, which reads `champion.json`, the model through `registry.load_champion`, the calibration map, the SMC delta and the analog pool, and refuses an incomplete champion. Card levels are the trade rule's as if entered at the `asof` close (`planned_levels`: `simulate_trade` on the data plus one flat bar at that close), since the next open is unknown. The trigger level is the top of the support zone the bounce came off; a passer whose close is more than `WATCHLIST_TRIGGER_PCT` above it goes to the watchlist (exactly 2% stays Immediate). Ranking is by `p_adj`, ties by ticker; passers past the cap are counted as `over_cap`. Wait means no Immediate candidate. `stage_counts` holds the funnel counts and `no_event`, `events`, `stage5`, `scored`, `gate` (with one `gate_<check>` count per failed check), `watchlist`, `over_cap`, `immediate`. Fundamentals are fetched live only when `asof` is today in IST; a past date uses the stored snapshot on or before it, or none (flagged). The scan is written to `scans` (id `<asof>:<model>/<version>`, `model_version` `<model>/<version>`), each candidate's record to `candidates`, and each watchlist name to `watchlist` with its trigger level and stop. Active alerts are the ticker's unacknowledged `news_events`. Drivers are the setup type, the trigger level, the support zone's low and touches, and the funnel measures at `asof`.
 
 **Quadrant label.** "Less time" means expected days to target at or below the historical median; "high ROI" means predicted ROI% at or above the historical median. Both medians are computed from out-of-sample events when the champion is calibrated and stored in the registry. Unknown expected days (no analog won) count as more time.
 
 ```python
 def scan(asof: date) -> ScanResult: ...
-# ScanResult: immediate (0-5 candidates), watchlist, wait (bool), stage_counts, model_name, model_version
+# ScanResult: scan_id, asof, immediate (0-5 candidates), watchlist, wait (bool), stage_counts, model_name, model_version
 
 # Candidate: ticker, signal_date, entry, stop, target, risk_pct, rr, p_cal, p_adj, smc_status,
 #            predicted_roi_pct, expected_days, quadrant, drivers, active_alerts
+#            + p_raw, trigger_level, fundamentals (as_of, quality, flags) for the card (D53)
 ```
 
 **Scan guard.** Only one scan runs at a time, and a finished scan for the same date and model version is served from the `scans` table instead of being recomputed.
