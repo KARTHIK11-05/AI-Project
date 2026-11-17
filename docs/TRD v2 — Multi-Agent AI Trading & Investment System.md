@@ -563,7 +563,7 @@ A scan turns funnel survivors into at most five candidates through six fixed ste
 
 ```python
 def scan(asof: date) -> ScanResult: ...
-# ScanResult: scan_id, asof, immediate (0-5 candidates), watchlist, wait (bool), stage_counts, model_name, model_version
+# ScanResult: scan_id, asof, immediate (0-5 candidates), watchlist, wait (bool), stage_counts, model_name, model_version, cached
 
 # Candidate: ticker, signal_date, entry, stop, target, risk_pct, rr, p_cal, p_adj, smc_status,
 #            predicted_roi_pct, expected_days, quadrant, drivers, active_alerts
@@ -571,6 +571,7 @@ def scan(asof: date) -> ScanResult: ...
 ```
 
 **Scan guard.** Only one scan runs at a time, and a finished scan for the same date and model version is served from the `scans` table instead of being recomputed.
+*Exactly (D54).* `scan` first looks up the scan id `<asof>:<model>/<version>` for the current champion (`cached_scan`) and, when it exists, rebuilds the result from `scans` and `candidates` with `cached=True`; nothing is read or scored. Otherwise the scan runs under a process lock; a scan started while another runs raises `ScanBusyError` at once instead of queueing. The lock is released when a scan ends or fails, and a failed scan writes nothing, so it is never served from the cache. One process scans: scans are started from the dashboard, and the controller's single-instance lock (Task 5.10) keeps a second copy from running.
 
 **Tests.** Boundary cases just above and below each gate value; a forced case with more than 5 passers; a forced Wait; a case where SMC status is confirm on a ticker with no event, which must return nothing.
 

@@ -23,6 +23,7 @@ its watchlist entries are written to `state.sqlite`.
 from __future__ import annotations
 
 import math
+import threading
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
@@ -53,6 +54,11 @@ CANDIDATE_FIELDS = ("ticker", "signal_date", "entry", "stop", "target", "risk_pc
                     "expected_days", "quadrant", "drivers", "active_alerts", "trigger_level",
                     "fundamentals")
 IMMEDIATE, WATCHLIST = "immediate", "watchlist"
+_GUARD = threading.Lock()         # one scan at a time in this process (TRD 10 scan guard)
+
+
+class ScanBusyError(RuntimeError):
+    """A scan is already running."""
 
 
 @dataclass(frozen=True)
@@ -106,6 +112,7 @@ class ScanResult:
     stage_counts: dict
     model_name: str
     model_version: str
+    cached: bool = False          # served from the scans table, not recomputed
 
 
 @dataclass(frozen=True)
@@ -216,19 +223,70 @@ def scan(asof: date, *, tickers: list[str] | None = None, reader=None, store=Non
          kit: ScoringKit | None = None, funnel: Callable | None = None,
          detect: Callable | None = None, status_fn: Callable | None = None,
          vol_forecast=None) -> ScanResult:
-    """One scan on `asof`. The keyword arguments replace the real data, store, network,
-    clock, champion and stages in tests."""
-    read = reader or get_ohlcv
+    """One scan on `asof`. A finished scan for the same date and champion version is served
+    from `scans` (`cached=True`); otherwise the scan runs under the guard, and a second scan
+    started while one runs raises `ScanBusyError`. The keyword arguments replace the real
+    data, store, network, clock, champion and stages in tests."""
     if store is None:
         from core.state import StateStore
         store = StateStore()
     now = now or datetime.now(IST)
     if now.tzinfo is None:
         raise ValueError("now must carry a timezone")
-    kit = kit or load_kit()
     day = pd.Timestamp(asof).normalize()
+    if kit is None:
+        champion = registry.read_champion()
+        name, version = champion.model_name, champion.version
+    else:
+        name, version = kit.model_name, kit.version
+    cached = cached_scan(store, _scan_id(day, name, version))
+    if cached is not None:
+        return cached
+    if not _GUARD.acquire(blocking=False):
+        raise ScanBusyError("a scan is already running; try again when it finishes")
+    try:
+        return _run_scan(day, now=now, kit=kit or load_kit(), store=store,
+                         read=reader or get_ohlcv, tickers=tickers, fetch=fetch, funnel=funnel,
+                         detect=detect, status_fn=status_fn or smc_status,
+                         vol_forecast=vol_forecast)
+    finally:
+        _GUARD.release()
+
+
+def _scan_id(day: pd.Timestamp, model_name: str, version: str) -> str:
+    return f"{day:%Y-%m-%d}:{model_name}/{version}"
+
+
+def _candidate(record: dict) -> Candidate:
+    values = dict(record)
+    if values["expected_days"] is None:
+        values["expected_days"] = float("nan")
+    return Candidate(**{f: values[f] for f in CANDIDATE_FIELDS})
+
+
+def cached_scan(store, scan_id: str) -> ScanResult | None:
+    """The finished scan `scan_id` rebuilt from `scans` and `candidates`, or None."""
+    rows = store.query("SELECT * FROM scans WHERE scan_id = ?", (scan_id,))
+    if not rows:
+        return None
+    row = rows[0]
+    counts = store.get_json("scans", "stage_counts", scan_id=scan_id)
+    found = store.query("SELECT ticker, bucket FROM candidates WHERE scan_id = ?", (scan_id,))
+    buckets = {IMMEDIATE: [], WATCHLIST: []}
+    for r in found:
+        record = store.get_json("candidates", "record", scan_id=scan_id, ticker=r["ticker"])
+        buckets[r["bucket"]].append(_candidate(record))
+    for bucket in buckets.values():
+        bucket.sort(key=lambda c: (-c.p_adj, c.ticker))
+    model_name, version = row["model_version"].split("/", 1)
+    return ScanResult(scan_id=scan_id, asof=row["asof"], immediate=buckets[IMMEDIATE],
+                      watchlist=buckets[WATCHLIST], wait=bool(row["wait"]), stage_counts=counts,
+                      model_name=model_name, model_version=version, cached=True)
+
+
+def _run_scan(day: pd.Timestamp, *, now: datetime, kit: ScoringKit, store, read, tickers,
+              fetch, funnel, detect, status_fn, vol_forecast) -> ScanResult:
     live = day.date() == now.astimezone(IST).date()
-    status_fn = status_fn or smc_status
     if detect is None:
         forecast = vol_forecast or _default_vol_forecast()
 
@@ -314,8 +372,7 @@ def scan(asof: date, *, tickers: list[str] | None = None, reader=None, store=Non
     immediate = ready[:config.MAX_CANDIDATES]
     counts.update(watchlist=len(watch), over_cap=len(ready) - len(immediate),
                   immediate=len(immediate))
-    version = f"{kit.model_name}/{kit.version}"
-    scan_id = f"{day:%Y-%m-%d}:{version}"
+    scan_id = _scan_id(day, kit.model_name, kit.version)
     out = ScanResult(scan_id=scan_id, asof=f"{day:%Y-%m-%d}", immediate=immediate,
                      watchlist=watch, wait=not immediate, stage_counts=counts,
                      model_name=kit.model_name, model_version=kit.version)

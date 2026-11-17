@@ -1,5 +1,6 @@
 """Task 3.6: scan() orchestration (TRD 10, D53)."""
 import ast
+import dataclasses
 import json
 from datetime import date, datetime, timedelta
 
@@ -132,8 +133,10 @@ def test_wait(store):
     assert counts["passed"] == 0 and counts["stage1"] == 1 and counts["stage2"] == 1
     assert counts["immediate"] == 0
     # events that all fail the gate also give Wait, with the gate's rejections counted
+    # (another date: the same date and model would be served from the cache, Task 3.7)
     low = Setup({"A.NS": _event("A.NS"), "B.NS": _event("B.NS")})
-    result = _scan(low, _kit({"A.NS": 0.2, "B.NS": 0.39}), store)
+    result = _scan(low, _kit({"A.NS": 0.2, "B.NS": 0.39}), store, asof=date(2026, 11, 12),
+                   now=NOW - timedelta(days=1))
     assert result.wait and result.stage_counts["gate"] == 2
     assert result.stage_counts["gate_probability"] == 2
 
@@ -284,3 +287,76 @@ def test_real_scan_on_past_date(tmp_path):
     assert counts["events"] == counts["stage5"] + counts["scored"]
     assert counts["scored"] == counts["gate"] + counts["watchlist"] + counts["immediate"] + counts["over_cap"]
     assert result.model_name == "xgb" and result.wait == (not result.immediate)
+
+
+# --- Task 3.7: scan guard and cache --------------------------------------------------
+
+def test_second_concurrent_scan_refused(store):
+    import threading
+    from decision.scanner import ScanBusyError
+    started, release = threading.Event(), threading.Event()
+    setup = Setup({"A.NS": _event("A.NS")})
+    slow_funnel = setup.funnel
+
+    def blocking_funnel(asof, tickers=None, *, reader=None):
+        started.set()
+        assert release.wait(10)
+        return slow_funnel(asof, tickers, reader=reader)
+
+    out = {}
+
+    def first():
+        out["result"] = scan(ASOF, reader=setup.reader, store=store, fetch=setup.fetch, now=NOW,
+                             kit=_kit({"A.NS": 0.5}), funnel=blocking_funnel, detect=setup.detect,
+                             status_fn=setup.status_fn)
+
+    worker = threading.Thread(target=first)
+    worker.start()
+    assert started.wait(10)
+    try:
+        with pytest.raises(ScanBusyError):
+            _scan(Setup({}), _kit({}), store, asof=date(2026, 11, 12))
+    finally:
+        release.set()
+        worker.join(10)
+    assert [c.ticker for c in out["result"].immediate] == ["A.NS"]
+
+
+def test_same_date_and_model_version_served_from_cache(store):
+    setup = Setup({"A.NS": _event("A.NS"), "W.NS": _event("W.NS", close=110.0, trigger=100.0)})
+    kit = _kit({"A.NS": 0.5, "W.NS": 0.6})
+    first = _scan(setup, kit, store)
+    assert not first.cached
+    calls = len(kit.model.seen)
+    again = _scan(Setup({}), kit, store)                    # different inputs, same date and model
+    assert again.cached and len(kit.model.seen) == calls     # nothing recomputed
+    assert again.scan_id == first.scan_id and again.stage_counts == first.stage_counts
+    assert [c.to_record() for c in again.immediate] == [c.to_record() for c in first.immediate]
+    assert [c.to_record() for c in again.watchlist] == [c.to_record() for c in first.watchlist]
+    assert again.wait == first.wait and len(store.query("SELECT * FROM scans")) == 1
+
+
+def test_new_model_version_recomputes(store):
+    setup = Setup({"A.NS": _event("A.NS")})
+    _scan(setup, _kit({"A.NS": 0.5}), store)
+    newer = dataclasses.replace(_kit({"A.NS": 0.7}), version="v2")
+    result = _scan(setup, newer, store)
+    assert not result.cached and result.immediate[0].p_adj == pytest.approx(0.7)
+    assert {r["model_version"] for r in store.query("SELECT * FROM scans")} == {"fake/v1", "fake/v2"}
+    # another date with the same model is computed too
+    other = _scan(Setup({}), _kit({}), store, asof=date(2026, 11, 12))
+    assert not other.cached
+
+
+def test_crashed_scan_releases_guard(store):
+    setup = Setup({"A.NS": _event("A.NS")})
+
+    def broken(asof, tickers=None, *, reader=None):
+        raise RuntimeError("disk gone")
+
+    with pytest.raises(RuntimeError):
+        scan(ASOF, reader=setup.reader, store=store, fetch=setup.fetch, now=NOW,
+             kit=_kit({"A.NS": 0.5}), funnel=broken, detect=setup.detect, status_fn=setup.status_fn)
+    assert store.query("SELECT * FROM scans") == []          # a failed scan is not cached
+    result = _scan(setup, _kit({"A.NS": 0.5}), store)       # the guard was released
+    assert not result.cached and [c.ticker for c in result.immediate] == ["A.NS"]

@@ -489,7 +489,7 @@ Stages 1-6, gate, rank, cap, watchlist rule, Wait, and persistence to `scans` an
 - **Verify:** `pytest tests/test_scanner.py`.
 - **Depends on:** 3.5, 3.2. **Files:** `decision/scanner.py`, `tests/test_scanner.py`. **Size:** M
 
-### - [ ] Task 3.7: Scan guard and cache
+### - [x] Task 3.7: Scan guard and cache
 - **Tests first:** `test_second_concurrent_scan_refused`; `test_same_date_and_model_version_served_from_cache`; `test_new_model_version_recomputes`; `test_crashed_scan_releases_guard`.
 - **Verify:** `pytest tests/test_scanner.py`.
 - **Depends on:** 3.6. **Files:** `decision/scanner.py`, `tests/test_scanner.py`. **Size:** S
