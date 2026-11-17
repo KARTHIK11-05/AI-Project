@@ -575,6 +575,8 @@ def scan(asof: date) -> ScanResult: ...
 
 **Tests.** Boundary cases just above and below each gate value; a forced case with more than 5 passers; a forced Wait; a case where SMC status is confirm on a ticker with no event, which must return nothing.
 
+**Timing and replay, exactly (D55).** `ScanResult.seconds` holds the wall time of each part of a scan (`SCAN_STAGES`: funnel, trigger, stage5, score, save). `python -m decision.scanner timing [--asof DATE]` scans the whole lake on its last trading day (or `--asof`) with a fresh state store, so the cache is not used, and fundamentals fetched live as on the day of a real scan, and writes `reports/scan_timing.md`. The replay test scans 50 past dates, a seeded draw from the 200 busiest event dates, each over that day's event tickers plus 20 others, and checks that every scan returns at most five Immediate candidates or Wait. A past-date scan run inside `simulated_asof` makes no read past its date. The replay checks what the scan reads, not what the model learned: the interim champion was trained through 2024, so replayed scores before 2025 are in-sample and say nothing about skill.
+
 ## 11. Event-risk agent and live overlays
 
 The news agent keeps its v1 design: ingest from several trust tiers, verify, classify, estimate impact from analogs, alert. It never touches positions. Sentiment and fundamentals sit beside it as live-only context.

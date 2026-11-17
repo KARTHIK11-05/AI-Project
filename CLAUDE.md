@@ -282,7 +282,9 @@ def live_event(ticker, ohlcv, benchmark, asof, *, vol_forecast=None) -> LiveEven
 def planned_levels(ohlcv, signal_date) -> dict | None: ...   # trade rule levels from the signal close
 def load_kit(registry_root=None) -> ScoringKit: ...   # model, calibration, delta, pool, threshold, medians; refuses an incomplete champion
 def cached_scan(store, scan_id) -> ScanResult | None: ...   # D54: same date and champion version served from scans; ScanBusyError when one is running
-# ScanResult: scan_id, asof, immediate, watchlist, wait, stage_counts, model_name, model_version, cached; Candidate: CANDIDATE_FIELDS, to_record()
+def render_scan_timing(result, *, n_tickers, total_seconds, universe_date, fundamentals_live) -> str: ...   # reports/scan_timing.md (D55)
+# python -m decision.scanner timing [--asof DATE]   # full-universe scan, fresh store, live fundamentals
+# ScanResult: scan_id, asof, immediate, watchlist, wait, stage_counts, model_name, model_version, cached, seconds (SCAN_STAGES); Candidate: CANDIDATE_FIELDS, to_record()
 
 # core/calendar.py
 class NSECalendar:

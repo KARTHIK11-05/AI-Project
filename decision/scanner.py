@@ -24,7 +24,8 @@ from __future__ import annotations
 
 import math
 import threading
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 from typing import Callable
@@ -37,6 +38,7 @@ from core.calendar import IST
 from core.trade_rule import simulate_trade
 from data.db import QuarantinedTickerError, UnknownTickerError, get_ohlcv
 from data.fundamentals import get_fundamentals, latest_fundamentals
+from data.quality_checker import SURVIVORSHIP_NOTE
 from decision.analogs import POOL_FILE, SETUP_TYPE, estimate, find_analogs, quadrant
 from decision.gate import GATE_CHECKS, check_gate, trade_measures
 from decision.smc_confirm import DELTA_FILE, SmcDelta
@@ -54,6 +56,7 @@ CANDIDATE_FIELDS = ("ticker", "signal_date", "entry", "stop", "target", "risk_pc
                     "expected_days", "quadrant", "drivers", "active_alerts", "trigger_level",
                     "fundamentals")
 IMMEDIATE, WATCHLIST = "immediate", "watchlist"
+SCAN_STAGES = ("funnel", "trigger", "stage5", "score", "save")   # timed parts of a scan
 _GUARD = threading.Lock()         # one scan at a time in this process (TRD 10 scan guard)
 
 
@@ -113,6 +116,7 @@ class ScanResult:
     model_name: str
     model_version: str
     cached: bool = False          # served from the scans table, not recomputed
+    seconds: dict = field(default_factory=dict)   # wall time per stage (SCAN_STAGES); empty when cached
 
 
 @dataclass(frozen=True)
@@ -293,8 +297,17 @@ def _run_scan(day: pd.Timestamp, *, now: datetime, kit: ScoringKit, store, read,
         def detect(ticker, ohlcv, benchmark, when):
             return live_event(ticker, ohlcv, benchmark, when, vol_forecast=forecast)
 
+    seconds, clock = {}, time.perf_counter()
+
+    def lap(stage):
+        nonlocal clock
+        now_ = time.perf_counter()
+        seconds[stage] = now_ - clock
+        clock = now_
+
     # 1. funnel and trigger
     result = (funnel or run_funnel)(day, tickers, reader=read)
+    lap("funnel")
     counts = dict(result.stage_counts)
     counts.update({"no_event": 0, "events": 0, "stage5": 0, "scored": 0, "gate": 0,
                    **{f"gate_{c}": 0 for c in GATE_CHECKS}, "watchlist": 0, "over_cap": 0,
@@ -313,6 +326,7 @@ def _run_scan(day: pd.Timestamp, *, now: datetime, kit: ScoringKit, store, read,
             continue
         found.append((event, ohlcv))
     counts["events"] = len(found)
+    lap("trigger")
 
     # 2. stage 5, before any model runs
     kept = []
@@ -328,6 +342,7 @@ def _run_scan(day: pd.Timestamp, *, now: datetime, kit: ScoringKit, store, read,
         fundamentals = {"as_of": None if snapshot is None else snapshot["as_of"],
                         "quality": veto.quality, "flags": list(veto.flags)}
         kept.append((event, ohlcv, fundamentals))
+    lap("stage5")
 
     # 3. stage 6, SMC and 4. gate, 5. analogs
     passers = []
@@ -366,6 +381,7 @@ def _run_scan(day: pd.Timestamp, *, now: datetime, kit: ScoringKit, store, read,
             passers.append((WATCHLIST if chased else IMMEDIATE, candidate))
 
     # 6. rank and cap
+    lap("score")
     ranked = sorted(passers, key=lambda bc: (-bc[1].p_adj, bc[1].ticker))
     watch = [c for b, c in ranked if b == WATCHLIST]
     ready = [c for b, c in ranked if b == IMMEDIATE]
@@ -375,8 +391,9 @@ def _run_scan(day: pd.Timestamp, *, now: datetime, kit: ScoringKit, store, read,
     scan_id = _scan_id(day, kit.model_name, kit.version)
     out = ScanResult(scan_id=scan_id, asof=f"{day:%Y-%m-%d}", immediate=immediate,
                      watchlist=watch, wait=not immediate, stage_counts=counts,
-                     model_name=kit.model_name, model_version=kit.version)
+                     model_name=kit.model_name, model_version=kit.version, seconds=seconds)
     _persist(out, store)
+    lap("save")
     return out
 
 
@@ -390,3 +407,74 @@ def _persist(result: ScanResult, store) -> None:
     for c in result.watchlist:
         store.write_watchlist({"ticker": c.ticker, "trigger_level": c.trigger_level,
                                "stop": c.stop, "status": "watching"})
+
+
+def render_scan_timing(result: ScanResult, *, n_tickers: int, total_seconds: float,
+                       universe_date: str, fundamentals_live: bool) -> str:
+    """`reports/scan_timing.md`: how long one full-universe scan took, stage by stage. Times
+    are measured, so two runs differ; the layout is fixed."""
+    lines = ["# Scan timing", "",
+             f"- Date scanned: {result.asof}; {n_tickers:,} tickers (the whole lake except the benchmark)",
+             f"- Champion: `{result.model_name}` {result.model_version}; config hash `{config.config_hash()}`",
+             f"- {SURVIVORSHIP_NOTE.format(universe_date=universe_date)}",
+             "- Fundamentals: " + ("fetched live from Yahoo for each event, as on the day of a real scan"
+                                   if fundamentals_live else "not fetched (past date; stored snapshots only)"),
+             "- A fresh state store was used, so nothing came from the scan cache.", "",
+             f"**Total: {total_seconds:.1f} s ({total_seconds / 60:.1f} min).**", "",
+             "| Stage | What it does | Seconds | Share |", "| --- | --- | --- | --- |"]
+    what = {"funnel": "stages 1-4 on every ticker", "trigger": "support bounce and cool-off on survivors",
+            "stage5": "fundamentals and news vetoes on events", "score": "champion, calibration, SMC, gate, analogs",
+            "save": "write the scan to state.sqlite"}
+    for stage in SCAN_STAGES:
+        s = result.seconds.get(stage, 0.0)
+        lines.append(f"| {stage} | {what[stage]} | {s:.1f} | {s / total_seconds:.0%} |")
+    lines += ["", "| Count | Value |", "| --- | --- |"]
+    lines += [f"| {k} | {v:,} |" for k, v in result.stage_counts.items()]
+    lines += ["", f"Result: {len(result.immediate)} Immediate, {len(result.watchlist)} on the watchlist"
+              + (", Wait." if result.wait else "."), ""]
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """python -m decision.scanner timing [--asof YYYY-MM-DD] -> reports/scan_timing.md"""
+    import argparse
+    import tempfile
+
+    from core.state import StateStore
+    from data.db import lake_tickers
+    from data.build_universe import read_universe
+
+    parser = argparse.ArgumentParser(prog="python -m decision.scanner")
+    parser.add_argument("command", choices=["timing"])
+    parser.add_argument("--asof", help="date to scan (default: the lake's last trading day)")
+    args = parser.parse_args(argv)
+    if args.asof:
+        day = date.fromisoformat(args.asof)
+    else:
+        last = get_ohlcv(config.BENCHMARK_TICKER, None, date.today(), date.today()).index[-1]
+        day = last.date()
+    tickers = [t for t in lake_tickers() if t != config.BENCHMARK_TICKER]
+    now = datetime.combine(day, datetime.strptime(config.MARKET_CLOSE, "%H:%M").time(), IST)
+    with tempfile.TemporaryDirectory() as tmp:
+        store = StateStore(Path(tmp) / "state.sqlite")
+        try:
+            start = time.perf_counter()
+            result = scan(day, tickers=tickers, store=store, now=now)
+            total = time.perf_counter() - start
+        finally:
+            store.close()
+    universe = read_universe()
+    text = render_scan_timing(result, n_tickers=len(tickers), total_seconds=total,
+                              universe_date=str(universe["as_of"].iloc[0]) if len(universe) else "unknown",
+                              fundamentals_live=True)
+    path = Path(config.REPORTS_DIR) / "scan_timing.md"
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    print(f"wrote {path}: {total:.1f} s, {result.stage_counts['events']} events, "
+          f"{len(result.immediate)} Immediate")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main(sys.argv[1:]))

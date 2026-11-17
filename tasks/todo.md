@@ -494,7 +494,7 @@ Stages 1-6, gate, rank, cap, watchlist rule, Wait, and persistence to `scans` an
 - **Verify:** `pytest tests/test_scanner.py`.
 - **Depends on:** 3.6. **Files:** `decision/scanner.py`, `tests/test_scanner.py`. **Size:** S
 
-### - [ ] Task 3.8: Full-universe scan and historical replay
+### - [x] Task 3.8: Full-universe scan and historical replay
 Operational task: time a real scan and replay scans on past dates.
 - **Tests first:** `test_historical_scans_never_exceed_five` (`slow`: scans on 50 past dates, each returns at most five Immediate candidates or Wait); `test_scan_at_past_date_reads_nothing_after_it`.
 - **Acceptance:** `reports/scan_timing.md` records the full-universe scan time and the time per stage.
