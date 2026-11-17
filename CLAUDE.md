@@ -205,6 +205,11 @@ def brier_score(proba: pd.Series, label: pd.Series) -> float: ...
 # TuningResult: best_params, best_value, trials, seconds, stopped_by (trials | time | no_space), history; to_dict / from_dict
 # Contender contract (tests/test_contender_contract.py): name == registry key; cls(reader=None, **params); search_space None or trial -> params
 
+# models/calibration.py  (TRD 10 step 2, D47) — isotonic map, every step on >= CALIBRATION_MIN_STEP events
+def fit_calibration(proba, label, *, min_step: int | None = None) -> Calibration: ...
+def bucket_table(proba, label, *, buckets=None, min_trades=None, tolerance_pct=None) -> pd.DataFrame: ...   # bucket, low, high, n, mean_predicted, realised, gap_points, checked, off
+# Calibration: x, y (breakpoints), n; transform(proba) -> np.ndarray; save(path); Calibration.load(path)   # <name>/<version>/calibration.json
+
 # research/selection.py  (PRD 4, TRD 9.4, D41) — pure; committed before any result
 def select_champion(results: pd.DataFrame, holdout: pd.DataFrame | None = None, *, runtimes=None, incumbent=None, baseline=None, complexity=None) -> Selection: ...
 def paired_advantage(a: pd.DataFrame, b: pd.DataFrame) -> tuple[float, np.ndarray]: ...   # same months for both
@@ -215,7 +220,9 @@ def run_folds(events: pd.DataFrame, *, reader=None, folds=None, names=None, regi
 def tune_all(events: pd.DataFrame, folds: list[Fold], names: list[str], *, reader=None, path=None) -> dict: ...   # checkpointed in reports/tuning_results.json
 # outputs: reports/bakeoff_results.parquet, native_forecasts.parquet, ablation_results.parquet, tuning_results.json, tuning_log.md; models/registry/frozen_params.json
 def record_champion(events: pd.DataFrame, selection: Selection, *, reader=None, fold=None, registry_root=None) -> Champion: ...   # refit on 2011-2024, champion.json (D44)
-# python -m research.fold_runs [run | report | champion]
+def calibrate_champion(results, meta, *, fold_names=None, reader=None, registry_root=None) -> tuple[Champion, Calibration]: ...   # folds 1-4 only, D47
+def forward_calibration(rows: pd.DataFrame, fold_names: list[str]) -> pd.DataFrame: ...   # fold k calibrated on folds before it
+# python -m research.fold_runs [run | report | champion | calibrate]   # calibrate -> calibration.json, reports/calibration.md and .png
 
 # research/holdout.py  (PRD 4, TRD 9.3, D43) — python -m research.holdout [--decision D<n>]; once, after tuning is frozen
 def run_holdout(events: pd.DataFrame, *, reader=None, fold=None, registry_root=None, decision_id=None, names=None, now=None) -> BakeoffResult: ...
@@ -228,6 +235,8 @@ def render_event_counts(events: pd.DataFrame, event_table_hash: str, *, trading_
 def render_tuning_log(tuned: dict) -> str: ...   # reports/tuning_log.md
 def render_bakeoff(results, events, *, folds, holdout=None, runtimes=None, native=None, ablation=None, tuning=None, selection_commit: str, universe_date=None, meta=None) -> str: ...   # TRD 9.4, D44
 def write_bakeoff_report(path=None, *, reports_dir=None, events=None, folds=None, selection_commit: str, universe_date=None, reader=None) -> Path: ...   # from saved files only
+def render_calibration(calibration, *, champion, forward, holdout, universe_date=None) -> str: ...   # reports/calibration.md (D47)
+def plot_calibration(calibration, forward, holdout, path: Path) -> Path: ...   # reports/calibration.png, same inputs same bytes
 def render_timing(result: BakeoffResult, events: pd.DataFrame, folds: list[Fold], *, sample_cap: int) -> str: ...   # Checkpoint 2B
 def write_event_counts(events: pd.DataFrame, event_table_hash: str, path: Path | None = None, *, trading_days=None, universe_date=None, reader=None) -> Path: ...   # reports/event_counts.md
 
@@ -295,7 +304,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/base.py` | built (1.16) |
 | Models | `models/volatility.py` | built (1.10; variance path 2.6) |
 | Models | `models/path_sim.py` | built (2.6) |
-| Models | `models/calibration.py` | planned (3.1) |
+| Models | `models/calibration.py` | built (3.1) |
 | Models | `models/contenders/rule_baseline.py` | built (1.20) |
 | Models | `models/registry/__init__.py` | built (2.1): contender list, versioned saves, `champion.json` |
 | Models | `models/contenders/xgb.py` | built (2.5) |
@@ -305,7 +314,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/contenders/lstm.py` | built (2.9) |
 | Research | `research/harness.py` | built (1.15-1.18) |
 | Research | `research/baseline.py` | built (1.20; resolvable cut and counts report 2.2) |
-| Research | `research/report.py` | built: backtest report (1.19), event counts (2.2), timing and tuning log (2.12), bake-off report (2.14) |
+| Research | `research/report.py` | built: backtest report (1.19), event counts (2.2), timing and tuning log (2.12), bake-off report (2.14), calibration report (3.1) |
 | Research | `research/bakeoff.py` | built (2.3) |
 | Research | `research/tuning.py` | built (2.4) |
 | Research | `research/native_metrics.py` | built (2.10) |

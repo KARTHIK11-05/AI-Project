@@ -178,6 +178,12 @@ LSTM_SEARCH = (("layers", 1, 2, "int"), ("hidden", 32, 64, "int"), ("dropout", 0
 MAX_CANDIDATES = 5              # D14
 MIN_TARGET_PCT = 12.0           # target at least this far above entry
 
+# --- Calibration (TRD 10 step 2, D47) -----------------------------------------------
+CALIBRATION_BUCKETS = 10        # equal-width probability buckets for the calibration check
+CALIBRATION_MIN_TRADES = 30     # a bucket is checked only when it holds this many events
+CALIBRATION_TOLERANCE_PCT = 5.0  # ... and passes within this many points of its realised rate
+CALIBRATION_MIN_STEP = 100      # every step of the isotonic map rests on at least this many events
+
 # --- Stage 5 vetoes, live only (TRD 7.2, 11.2) ----------------------------------------
 EVENT_VETO_HOURS = 72
 VETO_DE = 200                   # debt-to-equity as Yahoo reports it (percent); D16
@@ -389,6 +395,10 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "LSTM_DEFAULTS": (_defaults, "a tuple of (name, number) pairs with unique names"),
     "LSTM_SEARCH": (_search, "a tuple of (name, low, high, int | float | log) with low < high"),
     "MAX_CANDIDATES": (_int(5, 5), "exactly 5 (D14)"),
+    "CALIBRATION_BUCKETS": (_int(2, 100), "an int in [2, 100]"),
+    "CALIBRATION_MIN_TRADES": (_int(1), "an int >= 1"),
+    "CALIBRATION_TOLERANCE_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
+    "CALIBRATION_MIN_STEP": (_int(1), "an int >= 1"),
     "MIN_TARGET_PCT": (_num(0, lo_open=True), "a number > 0"),
     "EVENT_VETO_HOURS": (_num(0, lo_open=True), "a number > 0"),
     "VETO_DE": (_num(0, lo_open=True), "a number > 0"),

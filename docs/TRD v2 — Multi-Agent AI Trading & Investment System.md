@@ -195,6 +195,8 @@ Four contracts hold the system together: the config, the trade rule, the model i
 | `CHART_BARS`, `CHART_WIDTH`, `CHART_HEIGHT` | 250 bars, 1100 x 560 pixels | chart |
 | `CHART_AFTER_BARS` | 20 bars after a trade's exit | chart visual check |
 | `MIN_TARGET_PCT` | 12% | gate |
+| `CALIBRATION_MIN_STEP` | 100 events under every step of the isotonic map | calibration (D47) |
+| `CALIBRATION_BUCKETS`, `CALIBRATION_MIN_TRADES`, `CALIBRATION_TOLERANCE_PCT` | 10 equal-width buckets; a bucket with at least 30 events must sit within 5 points of its realised rate | calibration check (D47) |
 | `EVENT_VETO_HOURS` | 72 | stage 5 |
 | `VETO_DE`, `VETO_PE` | 200, 150 | stage 5 |
 | `DRIFT_MIN_TRADES` | 30 | learning |
@@ -529,7 +531,7 @@ Each contender returns P(target before stop) for every event, and `research/bake
 
 ### 9.5 After the bake-off
 
-The winner is refitted on 2011-2024, calibrated (section 10), saved to `models/registry/` and named in `champion.json`. `python -m research.fold_runs champion` (`record_champion`) applies the selection rule to the saved fold and holdout results, refits the champion on the holdout fold's training rows as of 2024-12-31 with its frozen holdout-fold parameters, saves it as a new registry version and writes `champion.json` with `trained_through` 2024-12-31 and the event-table hash; calibration, threshold and quadrant medians stay null until Phase 3 (D44). Losing contenders stay in `models/contenders/` so the quarterly retrain can re-run any of them as a challenger.
+The winner is refitted on 2011-2024, calibrated (section 10), saved to `models/registry/` and named in `champion.json`. `python -m research.fold_runs champion` (`record_champion`) applies the selection rule to the saved fold and holdout results, refits the champion on the holdout fold's training rows as of 2024-12-31 with its frozen holdout-fold parameters, saves it as a new registry version and writes `champion.json` with `trained_through` 2024-12-31 and the event-table hash; calibration, threshold and quadrant medians stay null until Phase 3 (D44); `python -m research.fold_runs calibrate` then fills the calibration path (D47). Losing contenders stay in `models/contenders/` so the quarterly retrain can re-run any of them as a challenger.
 
 ## 10. Decision engine and scoring
 
@@ -537,6 +539,7 @@ A scan turns funnel survivors into at most five candidates through six fixed ste
 
 1. **Raw score.** `p_raw = champion.predict_proba(event)`.
 2. **Calibration.** `p_cal = isotonic(p_raw)`. The isotonic map is fitted on the champion's out-of-sample walk-forward predictions and saved beside the model.
+   *Exactly (D47).* `python -m research.fold_runs calibrate` (`calibrate_champion`) fits `models.calibration.fit_calibration` on the champion's predictions in bake-off test folds 1-4 (`reports/bakeoff_results.parquet`, whose event-table hash must be the champion's; the holdout is refused), saves the map beside the model as `<name>/<version>/calibration.json` (its breakpoints, sorted JSON, loadable without scikit-learn) and records that path in `champion.json`. Every flat step of the map rests on at least `CALIBRATION_MIN_STEP` events: after the isotonic fit, the smallest step below the minimum is merged into the neighbour with the closer value until none is left, so no score maps to a rate measured on a handful of events. `transform` joins the breakpoints with straight lines and holds the end values beyond them. The check, `reports/calibration.md` and `reports/calibration.png`, puts the calibrated probability in `CALIBRATION_BUCKETS` equal-width buckets and compares each bucket's mean with its realised target rate, on two sets the map being checked never saw: folds 2-4, each calibrated by a map fitted on the folds before it (`forward_calibration`), and the holdout, calibrated with the final map. A bucket with at least `CALIBRATION_MIN_TRADES` events that sits more than `CALIBRATION_TOLERANCE_PCT` points away is flagged.
 3. **SMC/ICT confirmation.** Each event gets a status of confirm, neutral or conflict. `p_adj = p_cal + delta[status]`, where delta is the measured out-of-sample difference in hit rate against neutral, capped at 0.05 either way. If the interval of that difference includes zero, delta is 0 and the status is display-only. SMC/ICT is evaluated only on events that already exist, so it cannot originate a signal.
 4. **Gate.** A candidate passes when `p_adj` is at or above the champion's threshold, RR is at least 1:3, risk is at most 5% and the target is at least 12% above entry.
 5. **Analogs.** `analogs.py` takes the 200 nearest out-of-sample historical events by calibrated probability and setup type. Predicted ROI% is their mean realised return; expected days to target is the median days held among their winners.

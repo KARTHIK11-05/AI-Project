@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import subprocess
 import sys
@@ -30,11 +31,13 @@ import pandas as pd
 import config
 from features.events import event_table_hash, load_event_table
 from models import registry
+from models.calibration import CALIBRATION_FILE, Calibration, fit_calibration
 from models.path_sim import PathContender
 from research.bakeoff import BakeoffResult, PerFold, harness_hash, run_bakeoff, write_results
 from research.harness import Fold, _fit, make_folds, split_fold
 from research.native_metrics import forecast_rows, garch_ablation
-from research.report import render_tuning_log, write_bakeoff_report
+from research.report import (plot_calibration, render_calibration, render_tuning_log,
+                             write_bakeoff_report)
 from research.selection import Selection, select_champion
 from research.tuning import TuningResult, tune
 
@@ -165,6 +168,73 @@ def record_champion(events: pd.DataFrame, selection: Selection, *, reader=None,
     return champion
 
 
+def calibrate_champion(results: pd.DataFrame, meta: dict, *, fold_names: list[str] | None = None,
+                       reader=None, registry_root: Path | None = None
+                       ) -> tuple[registry.Champion, Calibration]:
+    """Fits the champion's isotonic map on its out-of-sample predictions in the bake-off's
+    test folds (`fold_names`, folds 1-4 by default; never the holdout), saves it beside the
+    model as `<name>/<version>/calibration.json` and records that path in `champion.json`
+    (TRD 10 step 2, D47). `meta` is the results file's metadata; its event-table hash must
+    be the champion's."""
+    champion = registry.read_champion(root=registry_root)
+    if meta.get("event_table_hash") != champion.event_table_hash:
+        raise ValueError("the bake-off results come from a different event table than the "
+                         "champion; rerun the fold runs or the champion refit")
+    if fold_names is None:
+        fold_names = [f.name for f in make_folds(reader=reader)]
+    if "holdout" in fold_names:
+        raise ValueError("calibration is fitted on test folds 1-4 only; the holdout is "
+                         "scored once and never fitted on")
+    rows = results[(results["model"] == champion.model_name) & results["fold"].isin(fold_names)]
+    if rows.empty:
+        raise ValueError(f"no out-of-sample predictions for {champion.model_name} in {fold_names}")
+    calibration = fit_calibration(rows["proba"], rows["label"])
+    rel = f"{champion.model_name}/{champion.version}/{CALIBRATION_FILE}"
+    calibration.save((registry_root or Path(config.REGISTRY_DIR)) / rel)
+    champion = dataclasses.replace(champion, calibration_path=rel)
+    registry.write_champion(champion, root=registry_root)
+    return champion, calibration
+
+
+def forward_calibration(rows: pd.DataFrame, fold_names: list[str]) -> pd.DataFrame:
+    """The calibration check that never scores a map on what it was fitted on: each fold
+    after the first is calibrated by a map fitted on the folds before it. Returns fold,
+    event_id, raw, proba (calibrated) and label, in fold order."""
+    parts = []
+    for k, name in enumerate(fold_names[1:], start=1):
+        earlier = rows[rows["fold"].isin(fold_names[:k])]
+        target = rows[rows["fold"] == name]
+        if earlier.empty or target.empty:
+            continue
+        cal = fit_calibration(earlier["proba"], earlier["label"])
+        parts.append(pd.DataFrame({"fold": name, "event_id": target["event_id"].to_numpy(),
+                                   "raw": target["proba"].to_numpy(),
+                                   "proba": cal.transform(target["proba"]),
+                                   "label": target["label"].to_numpy()}))
+    return pd.concat(parts, ignore_index=True)
+
+
+def write_calibration(*, registry_root: Path | None = None, reports_dir: Path | None = None,
+                      reader=None) -> registry.Champion:
+    """`python -m research.fold_runs calibrate`: fits and records the map, then writes
+    `reports/calibration.md` and `reports/calibration.png` from the saved result files."""
+    from research.bakeoff import load_results
+    reports = Path(reports_dir or config.REPORTS_DIR)
+    results, meta = load_results(reports / "bakeoff_results.parquet")
+    holdout, _ = load_results(reports / "holdout_results.parquet")
+    names = [f.name for f in make_folds(reader=reader)]
+    champion, calibration = calibrate_champion(results, meta, fold_names=names,
+                                               registry_root=registry_root)
+    own = results[(results["model"] == champion.model_name) & results["fold"].isin(names)]
+    forward = forward_calibration(own, names)
+    held = holdout[holdout["model"] == champion.model_name]
+    (reports / "calibration.md").write_text(
+        render_calibration(calibration, champion=champion, forward=forward, holdout=held),
+        encoding="utf-8", newline="\n")
+    plot_calibration(calibration, forward, held, reports / "calibration.png")
+    return champion
+
+
 def _selection_commit() -> str:
     out = subprocess.run(["git", "log", "-1", "--format=%h", "--", "research/selection.py"],
                          capture_output=True, text=True, check=True,
@@ -173,14 +243,21 @@ def _selection_commit() -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """`python -m research.fold_runs [run | report | champion]`: the fold runs (default),
-    the bake-off report from the saved files, or recording the selected champion."""
+    """`python -m research.fold_runs [run | report | champion | calibrate]`: the fold runs
+    (default), the bake-off report from the saved files, recording the selected champion,
+    or calibrating it (Task 3.1)."""
     parser = argparse.ArgumentParser(prog="python -m research.fold_runs")
-    parser.add_argument("command", nargs="?", default="run", choices=["run", "report", "champion"])
+    parser.add_argument("command", nargs="?", default="run", choices=["run", "report", "champion",
+                                                                   "calibrate"])
     args = parser.parse_args(argv)
     if args.command == "report":
         path = write_bakeoff_report(selection_commit=_selection_commit())
         print(f"wrote {path}")
+        return 0
+    if args.command == "calibrate":
+        champion = write_calibration()
+        print(f"calibrated {champion.model_name} {champion.version}: {champion.calibration_path}; "
+              f"wrote reports/calibration.md and reports/calibration.png")
         return 0
     events, _ = load_event_table()
     if args.command == "run":

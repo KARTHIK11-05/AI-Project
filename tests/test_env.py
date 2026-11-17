@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIRECT_IMPORTS = [
     "pandas", "numpy", "pyarrow", "yfinance", "xgboost", "optuna",
     "statsforecast", "arch", "torch", "sklearn", "transformers", "feedparser",
-    "requests", "streamlit", "filelock", "pytest",
+    "requests", "matplotlib", "streamlit", "filelock", "pytest",
 ]
 
 

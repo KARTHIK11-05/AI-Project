@@ -518,3 +518,112 @@ def write_bakeoff_report(path: Path | None = None, *, reports_dir: Path | None =
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8", newline="\n")
     return path
+
+
+# --- calibration report (Task 3.1, D47) ---------------------------------------------------
+
+def _bucket_lines(table: pd.DataFrame) -> list:
+    lines = ["| Bucket | Events | Mean calibrated | Realised | Gap (points) | Check |",
+             "| --- | --- | --- | --- | --- | --- |"]
+    for row in table.itertuples(index=False):
+        check = "**off**" if row.off else ("within" if row.checked else "too few to check")
+        lines.append(f"| {row.bucket} | {row.n} | {row.mean_predicted * 100:.1f}% | "
+                     f"{row.realised * 100:.1f}% | {row.gap_points:+.1f} | {check} |")
+    return lines
+
+
+def _map_segments(calibration) -> list:
+    """The isotonic map as flat steps: raw range -> calibrated value."""
+    lines = ["| Raw probability | Calibrated |", "| --- | --- |"]
+    x, y = calibration.x, calibration.y
+    start = 0
+    for i in range(1, len(y) + 1):
+        if i == len(y) or y[i] != y[start]:
+            lines.append(f"| {x[start]:.3f} to {x[i - 1]:.3f} | {y[start] * 100:.1f}% |")
+            start = i
+    return lines
+
+
+def render_calibration(calibration, *, champion, forward: pd.DataFrame,
+                       holdout: pd.DataFrame, universe_date: str | None = None) -> str:
+    """`reports/calibration.md`. `forward` holds folds 2-4 calibrated by maps fitted on the
+    folds before each; `holdout` holds raw holdout probabilities, calibrated here with the
+    final map, which never saw them. Both need `proba` and `label`."""
+    from models.calibration import bucket_table
+    tol = config.CALIBRATION_TOLERANCE_PCT
+    fwd = bucket_table(forward["proba"], forward["label"])
+    hold = bucket_table(calibration.transform(holdout["proba"]), holdout["label"])
+    off = [f"{name} {row.bucket} ({row.gap_points:+.1f})"
+           for name, table in (("forward check", fwd), ("holdout", hold))
+           for row in table.itertuples(index=False) if row.off]
+    lines = [
+        "# Probability calibration", "",
+        f"- Champion: `{champion.model_name}` {champion.version}, trained through "
+        f"{champion.trained_through}",
+        f"- Event-table hash: `{champion.event_table_hash}`",
+        f"- Config hash: `{config.config_hash()}`",
+        f"- {SURVIVORSHIP_NOTE.format(universe_date=universe_date or _universe_date())}",
+        f"- Map: isotonic, fitted on {calibration.n:,} out-of-sample predictions from the "
+        "bake-off's test folds 1-4; the holdout is never fitted on. Every step rests on at "
+        f"least {config.CALIBRATION_MIN_STEP} events.",
+        f"- Buckets are {config.CALIBRATION_BUCKETS} equal-width bands of the calibrated "
+        f"probability. A bucket with at least {config.CALIBRATION_MIN_TRADES} events is "
+        f"checked and must sit within {tol:g} points of its realised target rate.", "",
+        "## 1. The map", "",
+        "Raw scores in each range all get the same calibrated probability.", "",
+        *_map_segments(calibration), "",
+        "## 2. Forward check", "",
+        "Folds 2-4, each calibrated by a map fitted only on the folds before it.", "",
+        *_bucket_lines(fwd), "",
+        "## 3. Holdout", "",
+        f"{len(holdout):,} holdout events, calibrated with the final map.", "",
+        *_bucket_lines(hold), "",
+        "## 4. Verdict", "",
+        f"Checked buckets more than {tol:g} points from their realised rate: {len(off)}",
+    ]
+    lines += [""] + [f"- {item}" for item in off] if off else \
+        ["", f"Every checked bucket is within {tol:g} points."]
+    return "\n".join(lines) + "\n"
+
+
+def plot_calibration(calibration, forward: pd.DataFrame, holdout: pd.DataFrame,
+                     path: Path) -> Path:
+    """`reports/calibration.png`: the map, and predicted against realised per bucket for the
+    forward check and the holdout, with the tolerance band. Same inputs, same bytes."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+    from models.calibration import bucket_table
+
+    tol = config.CALIBRATION_TOLERANCE_PCT / 100
+    fig = Figure(figsize=(11, 4.8), dpi=100)
+    FigureCanvasAgg(fig)
+    left, right = fig.subplots(1, 2)
+    xs = np.r_[0.0, calibration.x, 1.0]
+    left.plot(xs, calibration.transform(xs), drawstyle="default", color="#1f5fa8", lw=2,
+              label="isotonic map")
+    left.plot([0, 1], [0, 1], color="#999999", lw=1, ls="--", label="no change")
+    left.set(xlim=(0, 1), ylim=(0, 1), xlabel="raw model probability",
+             ylabel="calibrated probability", title="Calibration map")
+    left.legend(loc="upper left", fontsize=8)
+
+    right.fill_between([0, 1], [-tol, 1 - tol], [tol, 1 + tol], color="#dddddd",
+                       label=f"within {tol * 100:g} points")
+    right.plot([0, 1], [0, 1], color="#999999", lw=1, ls="--")
+    series = (("forward check (folds 2-4)", bucket_table(forward["proba"], forward["label"]),
+               "#1f5fa8", "o"),
+              ("holdout", bucket_table(calibration.transform(holdout["proba"]),
+                                       holdout["label"]), "#c0392b", "s"))
+    for name, table, colour, marker in series:
+        right.plot(table["mean_predicted"], table["realised"], marker=marker, color=colour,
+                   lw=1, label=name)
+        for row in table.itertuples(index=False):
+            right.annotate(str(row.n), (row.mean_predicted, row.realised), fontsize=7,
+                           xytext=(4, 4), textcoords="offset points", color=colour)
+    right.set(xlim=(0, 1), ylim=(0, 1), xlabel="mean calibrated probability in bucket",
+              ylabel="realised target rate", title="Predicted against realised (n per point)")
+    right.legend(loc="upper left", fontsize=8)
+    fig.tight_layout()
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, format="png", metadata={"Software": None})
+    return path

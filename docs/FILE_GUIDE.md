@@ -72,7 +72,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `models/contenders/arima.py` | The ARIMA model: forecasts each stock's trend from its last 500 days of returns and simulates paths with that trend. | Exists |
 | `models/contenders/ets.py` | The Exponential Smoothing model: smooths each stock's last 500 days of prices into a trend (plain or flattening) and simulates paths from its own forecast spread. | Exists |
 | `models/contenders/lstm.py` | The LSTM neural network model: one network for all stocks that reads the last 60 days of 20 daily measures before each setup; three copies are averaged. | Exists |
-| `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. | Planned (3.1) |
+| `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. Every step of the adjustment rests on at least 100 past events. | Exists |
 | `models/registry/__init__.py` | Lists the models that can compete, saves and loads each one by name and version, and reads and writes `champion.json`. | Exists |
 | `models/registry/frozen_params.json` | Every model's tuned settings per period, frozen before the holdout is touched. | Exists |
 | `models/registry/` | Saved models (kept out of git), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` exists (xgb v1, accepted by the mentor; D46) |
@@ -87,7 +87,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `research/bakeoff.py` | Runs every model through the same backtest on the same events, times them, and saves every prediction to `reports/bakeoff_results.parquet`. | Exists |
 | `research/tuning.py` | Gives every model the same tuning budget (50 tries or 2 hours) and tunes it only on the validation part of the training years. | Exists |
 | `research/native_metrics.py` | Measures how well ARIMA, ETS and GARCH forecast prices and volatility, against simple yardsticks, and runs XGBoost with and without the GARCH feature. | Exists |
-| `research/fold_runs.py` | The overnight run: tunes every model with the same budget, freezes the settings, then scores every model on the four test periods and saves everything the report needs. | Exists |
+| `research/fold_runs.py` | The overnight run: tunes every model with the same budget, freezes the settings, then scores every model on the four test periods and saves everything the report needs. Also records and calibrates the champion. | Exists |
 | `research/selection.py` | The fixed rule that decides which model wins, written before any result existed. | Exists |
 | `research/holdout.py` | Makes sure the final test data is scored only once, after the settings are frozen, and logs every run. | Exists |
 | `research/paper_report.py` | Compares paper-trading results with the backtest. | Planned (5.14) |
@@ -156,6 +156,8 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/bakeoff.md` | The bake-off report for the mentor: every model on every period, probability quality, forecasting accuracy, run times, the holdout and the recommendation. | Exists |
 | `reports/holdout_results.parquet` | Every model's probabilities on the holdout, scored once. | Exists |
 | `reports/holdout_runs.json` | The full record of every holdout run, with fingerprints and frozen settings. | Exists |
+| `reports/calibration.md` | How the champion's scores are turned into probabilities, and the check that they match what really happened, on data the adjustment never saw. | Exists |
+| `reports/calibration.png` | The same check as a picture: the adjustment, and predicted against real hit rates. | Exists |
 | `reports/holdout_run_log.md` | The readable holdout run log: when it ran, on what, with which settings. | Exists |
 | `reports/test_results.md` | The latest full test run in tables: totals, per phase, gate tests, per file, and anything that did not pass. | Exists |
 | `reports/bakeoff_timing.md` | How long each model takes on a small sample, and the projected time of the full bake-off (Checkpoint 2B). | Exists |

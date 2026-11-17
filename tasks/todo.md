@@ -442,7 +442,7 @@ Build `reports/bakeoff.md` in the TRD section 9.4 layout, apply the selection ru
 
 ## Sub-phase 3A: Champion artefacts
 
-### - [ ] Task 3.1: Probability calibration
+### - [x] Task 3.1: Probability calibration
 Isotonic map fitted on the champion's out-of-sample walk-forward predictions, saved beside the model.
 - **Tests first:** `test_calibration_fitted_on_oos_predictions_only`; `test_calibrated_output_monotonic_and_in_unit_interval`; `test_calibration_save_load_roundtrip`; `test_bucket_report_flags_bucket_off_by_more_than_5_points`; `test_calibration_recovers_known_distortion` (synthetic).
 - **Acceptance:** `reports/calibration.png` and a bucket table saved; every bucket with enough trades is within 5 points of its realised rate, or the gap is written up.
