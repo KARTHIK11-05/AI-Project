@@ -35,7 +35,7 @@
     {
       "phase": 3,
       "name": "Decision engine and scanner",
-      "status": "Not started",
+      "status": "In progress",
       "evidence": [],
       "verified": null
     },
@@ -102,6 +102,12 @@
       "phase": 2,
       "action": "complete",
       "detail": "reports/bakeoff.md, reports/holdout_run_log.md, reports/test_results.md"
+    },
+    {
+      "date": "2026-11-17",
+      "phase": 3,
+      "action": "start",
+      "detail": ""
     }
   ]
 }
