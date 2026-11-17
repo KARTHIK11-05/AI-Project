@@ -463,8 +463,8 @@ Predicted ROI% and expected days from the 200 nearest out-of-sample events; the 
 - **Depends on:** 3.1. **Files:** `decision/analogs.py`, `models/registry/champion.json`, `tests/test_analogs.py`. **Size:** M
 
 ### Checkpoint 3A
-- [ ] `pytest -m "not network"` is green.
-- [ ] `champion.json` loads and scores a fixture event end to end: raw score, calibrated score, adjusted score, analogs, quadrant.
+- [x] `pytest -m "not network"` is green (855 passed).
+- [x] `champion.json` loads and scores a fixture event end to end: raw score, calibrated score, adjusted score, analogs, quadrant.
 - [ ] `reports/calibration.png` reviewed by the owner.
 
 ## Sub-phase 3B: Scanner
