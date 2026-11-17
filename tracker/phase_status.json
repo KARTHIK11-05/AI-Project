@@ -24,9 +24,13 @@
     {
       "phase": 2,
       "name": "Model bake-off (M1)",
-      "status": "In progress",
-      "evidence": [],
-      "verified": null
+      "status": "Complete",
+      "evidence": [
+        "reports/bakeoff.md",
+        "reports/holdout_run_log.md",
+        "reports/test_results.md"
+      ],
+      "verified": "2026-11-17"
     },
     {
       "phase": 3,
@@ -92,6 +96,12 @@
       "phase": 2,
       "action": "start",
       "detail": ""
+    },
+    {
+      "date": "2026-11-17",
+      "phase": 2,
+      "action": "complete",
+      "detail": "reports/bakeoff.md, reports/holdout_run_log.md, reports/test_results.md"
     }
   ]
 }

@@ -434,7 +434,7 @@ Build `reports/bakeoff.md` in the TRD section 9.4 layout, apply the selection ru
 - [x] `reports/bakeoff.md` saved with per-regime tables, intervals and runtimes.
 - [x] Champion recorded in the decision log after mentor review (D46).
 - [x] PRD, TRD and flow diagram match the code as built.
-- [ ] Tracker shows Phase 2 Complete with evidence linked.
+- [x] Tracker shows Phase 2 Complete with evidence linked.
 
 ---
 
