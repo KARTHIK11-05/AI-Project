@@ -535,6 +535,12 @@ Each contender returns P(target before stop) for every event, and `research/bake
 
 The winner is refitted on 2011-2024, calibrated (section 10), saved to `models/registry/` and named in `champion.json`. `python -m research.fold_runs champion` (`record_champion`) applies the selection rule to the saved fold and holdout results, refits the champion on the holdout fold's training rows as of 2024-12-31 with its frozen holdout-fold parameters, saves it as a new registry version and writes `champion.json` with `trained_through` 2024-12-31 and the event-table hash; calibration, threshold and quadrant medians stay null until Phase 3 (D44); `python -m research.fold_runs calibrate` then fills the calibration path (D47). Losing contenders stay in `models/contenders/` so the quarterly retrain can re-run any of them as a challenger.
 
+*Interim (D50).* This refit is an interim champion. The bake-off selects the model; it is not the final training (section 9.6).
+
+### 9.6 Final training (federated learning, reserved)
+
+Reserved for the owner (D50). The champion's final training will use federated learning; the owner is designing it and this section is written when the design is handed over. Nothing here is specified or built before then. Two things are fixed: the final model is a `SetupModel` recorded in `champion.json` through `models/registry`, so lanes 4-7 are unchanged; and after it is recorded `python -m research.fold_runs calibrate`, `python -m decision.smc_confirm` and `python -m decision.analogs` are run again for it, replacing the interim calibration, SMC delta, threshold and quadrant medians.
+
 ## 10. Decision engine and scoring
 
 A scan turns funnel survivors into at most five candidates through six fixed steps. No step invents a number: each figure on a candidate card comes from the model, the trade rule or historical analogs.
@@ -629,6 +635,8 @@ All four read `system_status` before each cycle and pause during DOWNLOADING and
 2. **Drift check.** Once at least 30 trades have closed under the current champion, compare their win rate with the 95% interval implied by the champion's out-of-sample win rate for that sample size. Below the interval raises a drift warning on the dashboard and queues a retrain.
 3. **Retrain.** Quarterly, or when drift is flagged. The job rebuilds the event table to the latest date, refits the champion's model type as a challenger, and can include any other contender.
 4. **Promotion.** The challenger replaces the champion only if its expectancy on the newest test fold is higher and its interval does not sit below the champion's. Either way a `retrain_log` row records both versions and their metrics, and the dashboard shows the comparison.
+
+How the retrain works with federated final training (section 9.6) is settled when that design is handed over (D50).
 
 ### 12.4 Garbage collection
 

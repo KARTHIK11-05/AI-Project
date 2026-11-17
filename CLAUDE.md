@@ -33,6 +33,7 @@ These come from PRD section 3 and TRD section 5.5. Changing one needs a new deci
 - A change to an interface, parameter, threshold, module name or flow updates the TRD, adds a PRD decision-log row, and updates this file and `tasks/plan.md` in the same session.
 - A file that is added, renamed or removed updates `docs/FILE_GUIDE.md` in the same commit.
 - No test is skipped, deleted or weakened to reach green. A later phase that breaks an earlier test reopens that phase.
+- **Final training is reserved (D50).** The bake-off selected the model; the final training will use federated learning, which the owner is designing. `xgb` v1 is an interim champion. Do not plan or build federated training until the owner hands over the design (PRD section 6 "Final training", TRD 9.6); keep everything behind `SetupModel` and `champion.json` so the final model drops in.
 
 ## Environment and commands
 

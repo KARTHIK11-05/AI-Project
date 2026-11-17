@@ -720,3 +720,15 @@ Operational task: at least three months and at least 30 closed paper trades on n
 - [ ] Go/no-go decision written down.
 - [ ] PRD, TRD and flow diagram match the code as built.
 - [ ] Tracker shows Phase 5 Complete with evidence linked.
+
+---
+
+# Reserved — Final training (federated learning), owner (D50)
+
+The bake-off chose the model; this is where its final training goes. The owner is designing it with federated learning. **Do not start or plan tasks here until the owner hands over the design.** Phases 3-5 run on the interim champion `xgb` v1.
+
+Already fixed:
+- The final model enters through `SetupModel` and `champion.json`, so nothing downstream changes.
+- After it is recorded: re-run `python -m research.fold_runs calibrate`, `python -m decision.smc_confirm` and `python -m decision.analogs`, and re-check the calibration and threshold.
+
+Tasks: to be written from the owner's design.

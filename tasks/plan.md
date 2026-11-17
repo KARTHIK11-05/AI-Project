@@ -24,6 +24,7 @@ Defaults I chose where the documents were silent (change any of them before the 
 
 - The repository root is `C:\AI-Project` (the TRD calls it `trading-system-v2/`).
 - The mentor reviewed the bake-off report and accepted XGBoost as the champion (D46, 17 Nov 2026). The plan no longer waits on the mentor.
+- **The bake-off chose the model; final training comes last (D50).** The owner will train the final champion with federated learning and is designing it now. Phases 3-5 go ahead on the interim `xgb` v1. The final training is a reserved slot at the end of this plan, with no tasks until the owner hands over the design.
 - `events.py` is built in Phase 1, not Phase 2, because the rule baseline cannot run through the harness without an event table. Phase 2 does the full build from 2011.
 - `models/base.py` (the `SetupModel` interface) is also built in Phase 1, because `run_backtest` takes it as an argument.
 - Fundamentals snapshots move from Phase 4 to Phase 3, because the Stage 5 veto needs them. Sentiment stays in Phase 4.
@@ -153,6 +154,7 @@ Shared fixtures (built in Task 0.1 and 1.1, in `tests/conftest.py`): a seeded sy
 |  | 5B Reasoning and dashboard | 5.6-5.9 | Checkpoint 5B |
 |  | 5C Controller | 5.10-5.13 | Checkpoint 5C |
 |  | 5D Paper-trading gate | 5.14-5.16 | **Gate 5** |
+| Final training (reserved, D50) | Federated learning, designed by the owner | none yet | Set when the design is handed over |
 
 Every gate also carries the PRD section 12 item: PRD, TRD and flow diagram match the code as built, and `tracker/phase_status.json` is updated by code with the evidence linked.
 
@@ -192,3 +194,4 @@ None of these block Phase 0. Each names the task where it must be settled.
 7. **Alert limit.** The Phase 4 gate reviews alert volume "against a set limit" that is not given. I plan 3 alerts per ticker per day and 20 per day in total, held in `config.py` (Task 4.6).
 8. **Paper-versus-backtest tolerance.** The Phase 5 gate says "any gap outside tolerance" without a number. I plan to use the PRD section 8 rule: paper win rate inside the backtest's 95% interval for the sample size (Task 5.14).
 9. **Future NSE holidays.** `core/calendar.py` knows past holidays from the NIFTY date index but needs a supplied list for dates after the lake ends. Nothing in Phases 0-4 needs future dates. I plan to load NSE's published holiday list when the position monitor is built (Task 5.1), held in config.
+10. **Final training (D50).** Reserved for the owner. To settle when the design is handed over: the federated method and its gate, how it fits the quarterly retrain, and whether paper trading (5D) waits for the final model.
