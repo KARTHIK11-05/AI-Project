@@ -469,7 +469,7 @@ Predicted ROI% and expected days from the 200 nearest out-of-sample events; the 
 
 ## Sub-phase 3B: Scanner
 
-### - [ ] Task 3.4: Decision gate
+### - [x] Task 3.4: Decision gate
 A pure function applying the four gate conditions.
 - **Tests first:** **`test_gate_boundaries`** (just below and just above each of: `p_adj` at threshold, RR at 3, risk at 5%, target at 12% above entry; equality passes where the TRD says "at least" or "at most").
 - **Verify:** `pytest tests/test_gate.py`.

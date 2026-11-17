@@ -226,6 +226,10 @@ def quadrant(predicted_roi_pct, expected_days, medians) -> str: ...   # "less|mo
 def historical_medians(pool) -> dict: ...   # expected_days, predicted_roi_pct
 def complete_champion(pool, *, registry_root=None) -> Champion: ...   # threshold on p_adj, medians; analog_pool.parquet beside the model
 
+# decision/gate.py  (TRD 10 step 4, D51) — pure; equality (and float rounding at a bound) passes
+def check_gate(*, p_adj, rr, risk_pct, target_pct, threshold) -> GateResult: ...   # passed, failed (GATE_CHECKS: probability, rr, risk, target)
+def trade_measures(entry, stop, target) -> dict: ...   # risk_pct, rr, target_pct
+
 # research/selection.py  (PRD 4, TRD 9.4, D41) — pure; committed before any result
 def select_champion(results: pd.DataFrame, holdout: pd.DataFrame | None = None, *, runtimes=None, incumbent=None, baseline=None, complexity=None) -> Selection: ...
 def paired_advantage(a: pd.DataFrame, b: pd.DataFrame) -> tuple[float, np.ndarray]: ...   # same months for both
@@ -340,7 +344,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/paper_report.py` | planned (5.14) |
 | Decision | `decision/smc_confirm.py` | built (3.2) |
 | Decision | `decision/analogs.py` | built (3.3) |
-| Decision | `decision/gate.py` | planned (3.4) |
+| Decision | `decision/gate.py` | built (3.4) |
 | Decision | `decision/vetoes.py` | planned (3.5) |
 | Decision | `decision/scanner.py` | planned (3.6-3.7) |
 | Agents | `agents/news_agent.py` | planned (4.2, 4.6) |
