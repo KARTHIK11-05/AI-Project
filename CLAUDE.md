@@ -210,6 +210,13 @@ def fit_calibration(proba, label, *, min_step: int | None = None) -> Calibration
 def bucket_table(proba, label, *, buckets=None, min_trades=None, tolerance_pct=None) -> pd.DataFrame: ...   # bucket, low, high, n, mean_predicted, realised, gap_points, checked, off
 # Calibration: x, y (breakpoints), n; transform(proba) -> np.ndarray; save(path); Calibration.load(path)   # <name>/<version>/calibration.json
 
+# decision/smc_confirm.py  (TRD 10 step 3, D48) — python -m decision.smc_confirm; rates existing events only
+def event_statuses(events: pd.DataFrame, *, status_fn=None, reader=None) -> pd.Series: ...   # confirm | neutral | conflict per row
+def estimate_delta(label, status, signal_date) -> SmcDelta: ...   # paired month-block interval; 0 if it includes zero; capped at SMC_DELTA_CAP
+def measure_smc_delta(events, results, *, model_name, fold_names, status_fn=None, reader=None) -> tuple[SmcDelta, pd.DataFrame]: ...   # folds 1-4 only
+def render_smc_delta(delta, *, event_table_hash, universe_date, model_name="xgb", version="v1") -> str: ...   # reports/smc_delta.md
+# SmcDelta: effects (StatusEffect: status, n, hit_rate, diff, low, high, delta), n_events; effect(s), scored, adjust(p_cal, status), save, load   # <name>/<version>/smc_delta.json
+
 # research/selection.py  (PRD 4, TRD 9.4, D41) — pure; committed before any result
 def select_champion(results: pd.DataFrame, holdout: pd.DataFrame | None = None, *, runtimes=None, incumbent=None, baseline=None, complexity=None) -> Selection: ...
 def paired_advantage(a: pd.DataFrame, b: pd.DataFrame) -> tuple[float, np.ndarray]: ...   # same months for both
@@ -322,7 +329,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/fold_runs.py` | built (2.12) |
 | Research | `research/holdout.py` | built (2.13) |
 | Research | `research/paper_report.py` | planned (5.14) |
-| Decision | `decision/smc_confirm.py` | planned (3.2) |
+| Decision | `decision/smc_confirm.py` | built (3.2) |
 | Decision | `decision/analogs.py` | planned (3.3) |
 | Decision | `decision/gate.py` | planned (3.4) |
 | Decision | `decision/vetoes.py` | planned (3.5) |

@@ -96,7 +96,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 
 | File | What it does | Status |
 | --- | --- | --- |
-| `decision/smc_confirm.py` | Measures how much an SMC confirmation should raise or lower a score. | Planned (3.2) |
+| `decision/smc_confirm.py` | Measures how much an SMC confirmation should raise or lower a score. Today the answer is zero: SMC is shown but does not change the score. | Exists |
 | `decision/analogs.py` | Estimates expected return and days to target from similar past setups. | Planned (3.3) |
 | `decision/gate.py` | The final pass or fail check on a candidate. | Planned (3.4) |
 | `decision/vetoes.py` | Stage 5: rejects stocks with too much debt, an extreme P/E or a serious recent news event. | Planned (3.5) |
@@ -158,6 +158,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/holdout_runs.json` | The full record of every holdout run, with fingerprints and frozen settings. | Exists |
 | `reports/calibration.md` | How the champion's scores are turned into probabilities, and the check that they match what really happened, on data the adjustment never saw. | Exists |
 | `reports/calibration.png` | The same check as a picture: the adjustment, and predicted against real hit rates. | Exists |
+| `reports/smc_delta.md` | Whether SMC confirm or conflict readings changed past hit rates, and so whether SMC moves the score. | Exists |
 | `reports/holdout_run_log.md` | The readable holdout run log: when it ran, on what, with which settings. | Exists |
 | `reports/test_results.md` | The latest full test run in tables: totals, per phase, gate tests, per file, and anything that did not pass. | Exists |
 | `reports/bakeoff_timing.md` | How long each model takes on a small sample, and the projected time of the full bake-off (Checkpoint 2B). | Exists |

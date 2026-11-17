@@ -449,7 +449,7 @@ Isotonic map fitted on the champion's out-of-sample walk-forward predictions, sa
 - **Verify:** `pytest tests/test_calibration.py`; open the plot.
 - **Depends on:** Gate 2. **Files:** `models/calibration.py`, `tests/test_calibration.py`, `reports/calibration.png`. **Size:** S
 
-### - [ ] Task 3.2: SMC/ICT confirmation delta
+### - [x] Task 3.2: SMC/ICT confirmation delta
 Measure the out-of-sample hit-rate difference of confirm and conflict against neutral, cap it at 0.05, and set it to 0 when its interval includes zero.
 - **Tests first:** `test_delta_capped_at_0_05`; `test_delta_zero_when_interval_includes_zero`; `test_delta_measured_on_oos_events_only`; `test_status_only_computed_for_existing_events`.
 - **Acceptance:** the deltas and their intervals are saved to the registry and to `reports/smc_delta.md`; the report says whether SMC is scored or display-only.

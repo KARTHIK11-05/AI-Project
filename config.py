@@ -61,6 +61,7 @@ SMC_RECENT_BARS = 10            # a liquidity sweep counts toward smc_status for
 SMC_EQUILIBRIUM = 0.5           # below this share of the swing range is discount, above premium
 SMC_CONFIRM_SCORE = 2           # smc_status: score at or above this confirms
 SMC_CONFLICT_SCORE = -1         # smc_status: score at or below this conflicts
+SMC_DELTA_CAP = 0.05            # largest SMC adjustment to p_cal, either way (TRD 10 step 3)
 
 # --- Indicator vector for the models (TRD 7.1, D25) -----------------------------------
 # The model feature columns, in order. Each name carries its own periods (rsi_14 is RSI over
@@ -330,6 +331,7 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "SMC_EQUILIBRIUM": (_num(0, 1, lo_open=True), "a number in (0, 1]"),
     "SMC_CONFIRM_SCORE": (_int(1, 4), "an int in [1, 4]"),
     "SMC_CONFLICT_SCORE": (_int(-4, -1), "an int in [-4, -1]"),
+    "SMC_DELTA_CAP": (_num(0, 0.5), "a number in [0, 0.5]"),
     "FEATURE_COLUMNS": (_unique_names, "a non-empty tuple of unique column names"),
     "GARCH_WINDOW": (_int(50), "an int >= 50"),
     "MIN_TRADED_VALUE": (_num(0, lo_open=True), "a number > 0"),
