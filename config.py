@@ -198,6 +198,19 @@ FINANCIAL_EXEMPT_INDUSTRIES = ("Banks - Diversified", "Banks - Regional", "Credi
                                "Insurance - Reinsurance", "Insurance - Specialty",
                                "Mortgage Finance")
 
+# --- News agent (TRD 11.1, D57) -------------------------------------------------------
+# The seven TRD categories, plus "other" for items that fit none (D20, Open question 4)
+NEWS_CATEGORIES = ("leadership change", "executive death or tragedy", "governance or scandal",
+                   "corporate action", "regulatory or legal", "macro shock",
+                   "operational disruption", "other")
+NEWS_STATES = ("confirmed", "developing", "unconfirmed")
+NEWS_SEVERITIES = ("low", "medium", "high", "critical")       # in rising order
+# trust tiers in order: a source's tier is its position here (0 official ... 3 social)
+NEWS_SOURCE_TIERS = ("official", "wire and major press", "aggregators and RSS",
+                     "social and forums")
+NEWS_EVAL_MIN_EVENTS = 45       # the labelled news set holds at least this many real events
+NEWS_EVAL_MIN_PER_CATEGORY = 3  # ... and at least this many in every category
+
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
 
@@ -223,6 +236,7 @@ EVENTS_PATH = ROOT / "events.parquet"
 REPORTS_DIR = ROOT / "reports"
 REGISTRY_DIR = ROOT / "models" / "registry"
 TRACKER_PATH = ROOT / "tracker" / "phase_status.json"
+NEWS_LABELLED_PATH = ROOT / "tests" / "fixtures" / "news_labelled.jsonl"   # frozen (D57)
 
 
 # --- Validation -----------------------------------------------------------------------
@@ -416,6 +430,14 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "VETO_DE": (_num(0, lo_open=True), "a number > 0"),
     "VETO_PE": (_num(0, lo_open=True), "a number > 0"),
     "FINANCIAL_EXEMPT_INDUSTRIES": (_unique_names, "a non-empty tuple of distinct Yahoo industry names"),
+    "NEWS_CATEGORIES": (lambda v: _unique_names(v) and "other" in v,
+                        "a tuple of distinct category names that includes 'other'"),
+    "NEWS_STATES": (lambda v: _unique_names(v) and "confirmed" in v,
+                    "a tuple of distinct state names that includes 'confirmed'"),
+    "NEWS_SEVERITIES": (_unique_names, "a non-empty tuple of distinct severity names, rising"),
+    "NEWS_SOURCE_TIERS": (_unique_names, "a non-empty tuple of distinct tier names, tier 0 first"),
+    "NEWS_EVAL_MIN_EVENTS": (_int(1), "an int >= 1"),
+    "NEWS_EVAL_MIN_PER_CATEGORY": (_int(1), "an int >= 1"),
     "DRIFT_MIN_TRADES": (_int(1), "an int >= 1"),
     "MARKET_OPEN": (_hhmm, "an 'HH:MM' string"),
     "MARKET_CLOSE": (_hhmm, "an 'HH:MM' string"),
@@ -471,6 +493,9 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("MARKET_OPEN", "MARKET_CLOSE"),
      lambda c: c["MARKET_OPEN"] < c["MARKET_CLOSE"],
      "MARKET_OPEN must be before MARKET_CLOSE"),
+    (("NEWS_EVAL_MIN_EVENTS", "NEWS_EVAL_MIN_PER_CATEGORY", "NEWS_CATEGORIES"),
+     lambda c: c["NEWS_EVAL_MIN_EVENTS"] >= c["NEWS_EVAL_MIN_PER_CATEGORY"] * len(c["NEWS_CATEGORIES"]),
+     "NEWS_EVAL_MIN_EVENTS must leave room for NEWS_EVAL_MIN_PER_CATEGORY events in every category"),
 ]
 
 

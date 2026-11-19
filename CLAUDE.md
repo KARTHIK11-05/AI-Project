@@ -240,6 +240,15 @@ def stage5(ticker, *, snapshot, store, now) -> VetoResult: ...   # ticker, vetoe
 def fundamentals_veto(snapshot) -> tuple[reasons, flags]: ...   # missing data flags, never vetoes
 def event_veto(ticker, *, store, now) -> list[str]: ...   # news_events: confirmed, impact.severity high|critical, within EVENT_VETO_HOURS
 
+# agents/news_eval.py  (TRD 11.1, Task 4.1, D57) — python -m agents.news_eval [--classifier MODULE:FUNC] [--verifier MODULE:FUNC]
+def load_labelled_set(path=None, *, expected_hash=LABELLED_SET_HASH) -> list[dict]: ...   # frozen set; LabelledSetError if malformed, small, unbalanced or edited
+def score(events, predict, *, fields=None) -> EvalResult: ...   # predict sees inputs(event) only; invalid, missing or failed answers count as wrong
+def validate_event(event) -> list[str]: ...   # INPUT_FIELDS + LABEL_FIELDS (category, state, severity) + note; sources: name, tier, note?, repeats?, names_company?
+def labelled_set_hash(events) -> str: ...   # sorted compact JSON per event
+def majority_predictor(events) -> Predictor: ...   # the floor: the most common label of each field
+def render_eval(results: Mapping[str, EvalResult], *, set_hash) -> str: ...   # accuracy, confusion and misses tables
+# EvalResult: n, fields, correct, accuracy, confusion (labelled x answered), misses, errors
+
 # research/selection.py  (PRD 4, TRD 9.4, D41) — pure; committed before any result
 def select_champion(results: pd.DataFrame, holdout: pd.DataFrame | None = None, *, runtimes=None, incumbent=None, baseline=None, complexity=None) -> Selection: ...
 def paired_advantage(a: pd.DataFrame, b: pd.DataFrame) -> tuple[float, np.ndarray]: ...   # same months for both
@@ -368,7 +377,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Agents | `agents/source_verifier.py` | planned (4.3) |
 | Agents | `agents/event_classifier.py` | planned (4.4) |
 | Agents | `agents/impact_assessor.py` | planned (4.5) |
-| Agents | `agents/news_eval.py` | planned (4.1) |
+| Agents | `agents/news_eval.py` | built (4.1) |
 | Agents | `agents/sentiment.py` | planned (4.8) |
 | Agents | `agents/position_monitor.py` | planned (5.1) |
 | Agents | `agents/watchlist_monitor.py` | planned (5.2) |

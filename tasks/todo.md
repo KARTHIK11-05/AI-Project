@@ -515,8 +515,8 @@ Operational task: time a real scan and replay scans on past dates.
 
 ## Sub-phase 4A: News pipeline
 
-### - [ ] Task 4.1: Labelled news set and evaluation runner
-Collect at least 45 real news events with the owner's labels for category, expected verification state and severity, before any classifier code exists.
+### - [x] Task 4.1: Labelled news set and evaluation runner
+Collect at least 45 real news events labelled for category, expected verification state and severity, before any classifier code exists. Done (D57): 52 events, labelled by Claude at the owner's request under fixed rules written first (TRD 11.1), frozen by `LABELLED_SET_HASH`.
 - **Tests first:** `test_labelled_set_schema`; `test_labelled_set_has_at_least_45_events`; `test_every_category_has_at_least_3_examples`; `test_eval_runner_scores_a_dummy_classifier_correctly`.
 - **Acceptance:** the set is committed and then frozen; the category list (seven plus "other", Open question 4) is in `config.py`; `python -m agents.news_eval` produces accuracy tables for any classifier and verifier.
 - **Verify:** `pytest tests/test_news_eval.py`.
@@ -535,7 +535,7 @@ Fetch from tiered sources (injectable), link items to held and watched tickers o
 
 ### - [ ] Task 4.4: `event_classifier.py`
 Rules first; local Qwen2.5 zero-shot fallback only if the rules miss the target on the labelled set (Open question 6).
-- **Tests first:** one test per category on a clear example; `test_unrelated_headline_is_other`; `test_classifier_deterministic`; `test_severity_levels_assigned`.
+- **Tests first:** one test per category on a clear example; `test_unrelated_headline_is_other`; `test_classifier_deterministic`; `test_severity_levels_assigned`; `test_classifier_has_no_text_from_the_labelled_set` (no company name, ticker, id or headline phrase from the set appears in the classifier's code, D57).
 - **Acceptance:** accuracy on the labelled set is measured with the Task 4.1 runner and recorded; the labelled set itself is not edited to raise the score.
 - **Verify:** `pytest tests/test_event_classifier.py`; `python -m agents.news_eval`.
 - **Depends on:** 4.1. **Files:** `agents/event_classifier.py`, `tests/test_event_classifier.py`. **Size:** M

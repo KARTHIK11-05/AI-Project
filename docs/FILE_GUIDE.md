@@ -110,7 +110,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `agents/source_verifier.py` | Decides how far a news item can be trusted, based on who reported it. | Planned (4.3) |
 | `agents/event_classifier.py` | Sorts a news item into a category such as leadership change or legal trouble. | Planned (4.4) |
 | `agents/impact_assessor.py` | Estimates the likely effect of an event from similar past events. | Planned (4.5) |
-| `agents/news_eval.py` | Scores the news modules against the hand-labelled test set. | Planned (4.1) |
+| `agents/news_eval.py` | Loads the frozen labelled news set and scores the news modules against it (`python -m agents.news_eval`). | Built (4.1) |
 | `agents/sentiment.py` | Scores recent headlines with FinBERT. Shown on cards only, never part of the score. | Planned (4.8) |
 | `agents/position_monitor.py` | Watches open paper trades and closes them on target, stop or timeout. | Planned (5.1) |
 | `agents/watchlist_monitor.py` | Watches the watchlist and promotes or drops names. | Planned (5.2) |
@@ -139,7 +139,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tests/conftest.py` | Shared test helpers: fake price data, a fake Yahoo that counts its calls, a file walker for the source-scan tests, hand-built trade paths, the feature lookahead checks and a fake price reader. | Exists |
 | `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Exists (grows every task) |
 | `tests/test_feature_invariance.py` | Checks that no feature uses data from after its own date, on fake data and on 20 real stocks. | Exists |
-| `tests/fixtures/` | Small fixed data files used by tests: sample NSE and BSE lists now, the hand-labelled news set later (4.1). | Exists |
+| `tests/fixtures/` | Small fixed data files used by tests: sample NSE and BSE lists, and `news_labelled.jsonl`, the frozen set of 52 real news events with their labels (4.1, D57). | Exists |
 | `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Exists |
 | `tracker/__init__.py` | The tracker's rules: what each status change needs, and a check that finds a broken file. | Exists |
 | `tracker/__main__.py` | The command that updates the phase tracker (`python -m tracker status`). | Exists |
