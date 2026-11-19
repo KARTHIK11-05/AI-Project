@@ -1,0 +1,155 @@
+"""Task 4.4: the rule-based event classifier (TRD 11.1, D57, D60).
+
+Every example here is invented ("Acme"); none is taken from the labelled set.
+"""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+import config
+from agents import event_classifier as ec
+from agents import news_eval
+from data.build_universe import read_universe
+
+pytestmark = pytest.mark.phase4
+
+SOURCE = Path(ec.__file__).read_text(encoding="utf-8")
+
+
+def cat(headline, summary=""):
+    return ec.classify(headline, summary).category
+
+
+def sev(headline, summary=""):
+    return ec.classify(headline, summary).severity
+
+
+# --- One clear example per category -------------------------------------------------------
+
+def test_leadership_change():
+    assert cat("Acme Corp CEO resigns with immediate effect") == "leadership change"
+    assert cat("Acme Corp appoints new chief financial officer") == "leadership change"
+
+
+def test_executive_death_or_tragedy():
+    assert cat("Acme Corp founder and chairman passes away at 72") == "executive death or tragedy"
+    assert cat("Acme Corp managing director missing since Monday") == "executive death or tragedy"
+
+
+def test_governance_or_scandal():
+    assert cat("Short seller alleges accounting fraud at Acme Corp") == "governance or scandal"
+    assert cat("Acme Corp discloses irregularities found in forensic audit") == "governance or scandal"
+
+
+def test_corporate_action():
+    assert cat("Acme Corp board approves 1:1 bonus issue") == "corporate action"
+    assert cat("Acme Corp to acquire rival in all-cash deal") == "corporate action"
+
+
+def test_regulatory_or_legal():
+    assert cat("Court rules against Acme Corp in contract dispute") == "regulatory or legal"
+    assert cat("Drug regulator issues warning letter to Acme Pharma plant") == "regulatory or legal"
+
+
+def test_macro_shock():
+    assert cat("Central bank unexpectedly raises repo rate by 50 basis points") == "macro shock"
+    assert cat("Government imposes 20% export duty on steel") == "macro shock"
+
+
+def test_operational_disruption():
+    assert cat("Fire breaks out at Acme Corp main plant, production halted") == "operational disruption"
+    assert cat("Ransomware attack hits Acme Corp systems") == "operational disruption"
+
+
+def test_unrelated_headline_is_other():
+    assert cat("Weather to stay sunny this weekend") == "other"
+    assert cat("Acme Corp to be included in benchmark index") == "other"
+    assert cat("") == "other"
+
+
+# --- The TRD 11.1 tie rules ---------------------------------------------------------------
+
+def test_tie_rules():
+    # misconduct is governance even when an authority acts
+    assert cat("Market regulator bars Acme promoters over fund diversion") == "governance or scandal"
+    # workers killed in an accident are operational; a key person's death is not
+    assert cat("Three workers killed in explosion at Acme plant") == "operational disruption"
+    # a resignation is leadership change even when a scandal caused it
+    assert cat("Acme CEO quits amid fraud probe") == "leadership change"
+    # the headline is the main event; the summary is read only when it names none
+    assert cat("Acme Corp announces dividend", "The chairman resigned last year.") == "corporate action"
+    assert cat("Acme Corp update", "The company said its CFO has resigned.") == "leadership change"
+
+
+def test_severity_levels_assigned():
+    assert sev("Acme Corp declares interim dividend") == "low"
+    assert sev("Acme Corp appoints new chief financial officer") == "medium"
+    assert sev("Acme Corp CEO resigns with immediate effect") == "high"
+    assert sev("Banking regulator cancels licence of Acme Bank") == "critical"
+    assert sev("Acme Corp says outage fixed, services restored") == "medium"
+    assert sev("Market crash wipes out investor wealth") == "critical"
+    assert sev("Acme Corp to be included in benchmark index") == "low"
+    for headline in ["Acme CEO quits", "Fire at Acme plant", "Weather update", "Acme bonus issue",
+                     "Acme founder dies", "Repo rate raised", "Short seller report on Acme"]:
+        c = ec.classify(headline)
+        assert c.category in config.NEWS_CATEGORIES and c.severity in config.NEWS_SEVERITIES
+        assert c.rule                                     # every answer names its rule
+
+
+def test_classifier_deterministic():
+    headline = "Acme Corp CEO resigns amid fraud probe; board appoints interim chief"
+    assert len({ec.classify(headline, "x") for _ in range(5)}) == 1
+    event = {"id": "z", "date": "2026-11-19", "tickers": ["ACME.NS"], "headline": headline,
+             "summary": "x", "sources": [], "link": "https://x.example"}
+    assert ec.predict(event) == ec.predict({**event, "id": "other", "tickers": ["B.NS"],
+                                            "link": "https://y.example", "sources": [{"name": "X", "tier": 3}]})
+    assert set(ec.predict(event)) == {"category", "severity"}
+
+
+def test_rules_cover_config_categories():
+    assert set(ec.category_rules()) <= set(config.NEWS_CATEGORIES)
+    assert set(ec.category_rules()) | {ec.OTHER} == set(config.NEWS_CATEGORIES)
+
+
+def test_classifier_has_no_text_from_the_labelled_set():
+    """D57: no company name, ticker, id or headline phrase from the labelled set appears in
+    the classifier's code, so the classifier cannot have been fitted to the set's stories."""
+    events = news_eval.load_labelled_set()
+    words = " ".join(re.findall(r"[a-z0-9]+", SOURCE.lower()))
+    padded = f" {words} "
+
+    symbols = {t.rsplit(".", 1)[0] for e in events for t in e["tickers"]}
+    hits = [s for s in symbols if re.search(rf"(?<![A-Za-z0-9]){re.escape(s)}(?![A-Za-z0-9])", SOURCE)]
+    assert not hits, f"tickers in the classifier: {hits}"
+
+    ids = {e["id"] for e in events}
+    assert not [i for i in ids if re.search(rf"\b{re.escape(i)}\b", SOURCE)]
+
+    universe = read_universe()
+    names = universe[universe["ticker"].isin({t for e in events for t in e["tickers"]})]["name"]
+    suffix = re.compile(r"\b(limited|ltd|l)\b\.?$", re.IGNORECASE)
+    cores = {" ".join(re.findall(r"[a-z0-9]+", suffix.sub("", n).lower())) for n in names}
+    assert not [c for c in cores if c and f" {c} " in padded], "company names in the classifier"
+
+    phrases = set()
+    for e in events:
+        w = re.findall(r"[a-z0-9]+", e["headline"].lower())
+        phrases |= {" ".join(w[i:i + 4]) for i in range(len(w) - 3)}
+    assert not [p for p in phrases if f" {p} " in padded], "headline phrases in the classifier"
+
+
+def test_labelled_set_accuracy_is_recorded():
+    """The first score on the labelled set (TRD 11.1, D60) is a floor: a later change to the
+    rules may not lower it."""
+    result = news_eval.score(news_eval.load_labelled_set(), ec.predict,
+                             fields=news_eval.CLASSIFIER_FIELDS)
+    assert result.correct["category"] >= RECORDED["category"]
+    assert result.correct["severity"] >= RECORDED["severity"]
+
+
+# correct of 52 on the first and only scoring run, before any rule saw a miss (D60):
+# category 86.5%, severity 69.2%
+RECORDED = {"category": 45, "severity": 36}
