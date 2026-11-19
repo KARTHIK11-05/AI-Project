@@ -13,8 +13,8 @@ even when an authority acts. Severity is then read from the headline and summary
 with the category's own rules, most severe first, falling back to the category's default.
 
 When the rules are unsure, meaning no category rule or rules for two different categories
-match the text read, and an `llm` is given, the story goes to a local LLM (Qwen2.5
-through Ollama, D61) with the TRD 11.1 label rules; its category and severity are used.
+match the text read, and an `llm` is given, the story goes to a local LLM (Qwen3.5 9B
+through Ollama, D61, D62) with the TRD 11.1 label rules; its category and severity are used.
 A failed call or an answer outside the allowed labels falls back to the rules' answer.
 `predict` is the rules alone; `predict_with_llm` adds Ollama.
 """
@@ -222,13 +222,15 @@ def build_prompt(headline: str, summary: str) -> str:
 
 
 def ollama_llm(prompt: str, *, post=None) -> str:
-    """One deterministic Ollama call (temperature 0, config.SEED) asking for JSON."""
+    """One deterministic Ollama call (temperature 0, config.SEED) asking for JSON, with the
+    model's thinking step off so it answers directly (D62)."""
     if post is None:
         import requests
         post = requests.post
     resp = post(config.NEWS_LLM_URL,
                 json={"model": config.NEWS_LLM_MODEL, "prompt": prompt, "format": "json",
-                      "stream": False, "options": {"temperature": 0, "seed": config.SEED}},
+                      "stream": False, "think": False,
+                      "options": {"temperature": 0, "seed": config.SEED}},
                 timeout=config.NEWS_LLM_TIMEOUT_SECONDS)
     resp.raise_for_status()
     return resp.json()["response"]

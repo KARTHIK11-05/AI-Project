@@ -233,7 +233,7 @@ NEWS_CONFIRM_MIN_SOURCES = 2
 NEWS_DEVELOPING_MIN_SOURCES = 2  # ... one tier 1, or this many tier 2 or better, give developing
 NEWS_DENIAL_LEVELS = 1          # an official denial lowers the state this many levels
 # Local LLM for stories the classifier's rules are unsure of (D61); Ollama must be running
-NEWS_LLM_MODEL = "qwen2.5:7b"
+NEWS_LLM_MODEL = "qwen3.5:9b"     # fits the 8 GB RTX 4060 (D62)
 NEWS_LLM_URL = "http://localhost:11434/api/generate"
 NEWS_LLM_TIMEOUT_SECONDS = 120
 

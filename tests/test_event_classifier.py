@@ -221,7 +221,7 @@ def test_ollama_request_is_deterministic():
     ((url, body, timeout),) = calls
     assert url == config.NEWS_LLM_URL and timeout == config.NEWS_LLM_TIMEOUT_SECONDS
     assert body["model"] == config.NEWS_LLM_MODEL and body["prompt"] == "hello"
-    assert body["format"] == "json" and body["stream"] is False
+    assert body["format"] == "json" and body["stream"] is False and body["think"] is False
     assert body["options"] == {"temperature": 0, "seed": config.SEED}
 
 
@@ -236,7 +236,8 @@ def test_real_llm_answers_in_the_allowed_labels():
 
 @pytest.mark.network
 def test_labelled_set_accuracy_with_llm_is_recorded():
-    """The first scoring run with Ollama (D61) is a floor; two runs gave identical answers."""
+    """The scoring run with config.NEWS_LLM_MODEL (D61, model D62) is a floor; two runs gave
+    identical answers."""
     result = news_eval.score(news_eval.load_labelled_set(), ec.predict_with_llm,
                              fields=news_eval.CLASSIFIER_FIELDS)
     assert result.errors == 0
@@ -244,6 +245,12 @@ def test_labelled_set_accuracy_with_llm_is_recorded():
     assert result.correct["severity"] >= RECORDED_WITH_LLM["severity"]
 
 
-# correct of 52 on the first scoring run with the LLM (D61): category 92.3%, severity 71.2%;
-# 10 of the 52 stories went to the LLM
-RECORDED_WITH_LLM = {"category": 48, "severity": 37}
+# correct of 52 with qwen3.5:9b, the owner's choice (D62): category 90.4%, severity 75.0%;
+# 10 of the 52 stories went to the LLM. Qwen2.5 (D61) had given 48 and 37.
+RECORDED_WITH_LLM = {"category": 47, "severity": 39}
+RECORDED_WITH_LLM_MODEL = "qwen3.5:9b"
+
+
+def test_llm_floor_belongs_to_the_configured_model():
+    """A different NEWS_LLM_MODEL needs its own scoring run and decision row (D62)."""
+    assert config.NEWS_LLM_MODEL == RECORDED_WITH_LLM_MODEL

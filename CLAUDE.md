@@ -264,7 +264,7 @@ def build_prompt(headline, summary) -> str: ...   # TRD 11.1 label rules + story
 def ollama_llm(prompt, *, post=None) -> str: ...   # NEWS_LLM_MODEL at NEWS_LLM_URL, temperature 0, SEED
 def category_rules() -> tuple[str, ...]: ...
 def predict(event) -> dict: ...   # news_eval classifier: --classifier agents.event_classifier:predict; first run 45/52 category, 36/52 severity
-def predict_with_llm(event) -> dict: ...   # rules + Ollama for unsure stories; first run 48/52 category, 37/52 severity (D61)
+def predict_with_llm(event) -> dict: ...   # rules + Ollama for unsure stories; Qwen3.5 9B: 47/52 category, 39/52 severity (D62)
 
 # agents/news_eval.py  (TRD 11.1, Task 4.1, D57) — python -m agents.news_eval [--classifier MODULE:FUNC] [--verifier MODULE:FUNC]
 def load_labelled_set(path=None, *, expected_hash=LABELLED_SET_HASH) -> list[dict]: ...   # frozen set; LabelledSetError if malformed, small, unbalanced or edited
