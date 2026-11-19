@@ -210,6 +210,24 @@ NEWS_SOURCE_TIERS = ("official", "wire and major press", "aggregators and RSS",
                      "social and forums")
 NEWS_EVAL_MIN_EVENTS = 45       # the labelled news set holds at least this many real events
 NEWS_EVAL_MIN_PER_CATEGORY = 3  # ... and at least this many in every category
+# Feeds polled by news_agent (D58): (outlet, tier, url). An outlet counts once however many
+# of its feeds carry a story. Moneycontrol's RSS stopped updating in April 2024, so it is absent.
+NEWS_FEEDS = (
+    ("NSE", 0, "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml"),
+    ("Economic Times", 1, "https://economictimes.indiatimes.com/markets/stocks/news/rssfeeds/2146842.cms"),
+    ("Economic Times", 1, "https://economictimes.indiatimes.com/news/company/corporate-trends/rssfeeds/13357555.cms"),
+    ("Business Standard", 1, "https://www.business-standard.com/rss/markets-106.rss"),
+    ("Business Standard", 1, "https://www.business-standard.com/rss/companies-101.rss"),
+    ("Mint", 2, "https://www.livemint.com/rss/markets"),
+    ("Mint", 2, "https://www.livemint.com/rss/companies"),
+)
+# Outlets with no feed of their own that stories credit, e.g. "(PTI)" or "according to Reuters"
+NEWS_CREDITED_OUTLETS = (("Reuters", 1), ("Bloomberg", 1), ("PTI", 1), ("IANS", 2))
+NEWS_FETCH_TIMEOUT_SECONDS = 15
+NEWS_MAX_AGE_HOURS = 72         # items older than this are dropped on reading (= EVENT_VETO_HOURS)
+NEWS_DUPLICATE_SIMILARITY = 0.5  # headline word overlap (Jaccard) at which two items are one story
+NEWS_DUPLICATE_HOURS = 24       # ... if the later one is within this many hours of the story's first
+NEWS_MIN_SYMBOL_LENGTH = 3      # shorter exchange symbols are not matched in text (too many false hits)
 
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
@@ -311,6 +329,24 @@ def _inside(defaults, search) -> bool:
     return ([d[0] for d in defaults] == list(ranges)
             and all(ranges[n][0] <= x <= ranges[n][1] and (ranges[n][2] != "int" or _int()(x))
                     for n, x in defaults))
+
+
+def _feeds(v: object) -> bool:
+    """A non-empty tuple of (outlet, tier, https url): distinct urls, one tier per outlet."""
+    if not (isinstance(v, tuple) and v and all(
+            isinstance(f, tuple) and len(f) == 3 and _str(f[0]) and _int(0)(f[1])
+            and isinstance(f[2], str) and f[2].startswith("https://") for f in v)):
+        return False
+    tiers: dict[str, int] = {}
+    return (len({f[2] for f in v}) == len(v)
+            and all(tiers.setdefault(f[0], f[1]) == f[1] for f in v))
+
+
+def _outlet_tiers(v: object) -> bool:
+    """A tuple of (outlet, tier) pairs with distinct outlets (may be empty)."""
+    return (isinstance(v, tuple)
+            and all(isinstance(o, tuple) and len(o) == 2 and _str(o[0]) and _int(0)(o[1]) for o in v)
+            and len({o[0] for o in v}) == len(v))
 
 
 def _hhmm(v: object) -> bool:
@@ -438,6 +474,14 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "NEWS_SOURCE_TIERS": (_unique_names, "a non-empty tuple of distinct tier names, tier 0 first"),
     "NEWS_EVAL_MIN_EVENTS": (_int(1), "an int >= 1"),
     "NEWS_EVAL_MIN_PER_CATEGORY": (_int(1), "an int >= 1"),
+    "NEWS_FEEDS": (_feeds, "a non-empty tuple of (outlet, tier, https url) with distinct urls "
+                           "and one tier per outlet"),
+    "NEWS_CREDITED_OUTLETS": (_outlet_tiers, "a tuple of (outlet, tier) pairs with distinct outlets"),
+    "NEWS_FETCH_TIMEOUT_SECONDS": (_num(0, lo_open=True), "a number > 0"),
+    "NEWS_MAX_AGE_HOURS": (_num(0, lo_open=True), "a number > 0"),
+    "NEWS_DUPLICATE_SIMILARITY": (_num(0, 1, lo_open=True), "a number in (0, 1]"),
+    "NEWS_DUPLICATE_HOURS": (_num(0, lo_open=True), "a number > 0"),
+    "NEWS_MIN_SYMBOL_LENGTH": (_int(1), "an int >= 1"),
     "DRIFT_MIN_TRADES": (_int(1), "an int >= 1"),
     "MARKET_OPEN": (_hhmm, "an 'HH:MM' string"),
     "MARKET_CLOSE": (_hhmm, "an 'HH:MM' string"),
@@ -496,6 +540,13 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("NEWS_EVAL_MIN_EVENTS", "NEWS_EVAL_MIN_PER_CATEGORY", "NEWS_CATEGORIES"),
      lambda c: c["NEWS_EVAL_MIN_EVENTS"] >= c["NEWS_EVAL_MIN_PER_CATEGORY"] * len(c["NEWS_CATEGORIES"]),
      "NEWS_EVAL_MIN_EVENTS must leave room for NEWS_EVAL_MIN_PER_CATEGORY events in every category"),
+    (("NEWS_FEEDS", "NEWS_CREDITED_OUTLETS", "NEWS_SOURCE_TIERS"),
+     lambda c: all(t < len(c["NEWS_SOURCE_TIERS"])
+                   for t in [f[1] for f in c["NEWS_FEEDS"]] + [o[1] for o in c["NEWS_CREDITED_OUTLETS"]]),
+     "every NEWS_FEEDS and NEWS_CREDITED_OUTLETS tier must be a position in NEWS_SOURCE_TIERS"),
+    (("NEWS_FEEDS", "NEWS_CREDITED_OUTLETS"),
+     lambda c: not {f[0] for f in c["NEWS_FEEDS"]} & {o[0] for o in c["NEWS_CREDITED_OUTLETS"]},
+     "an outlet in NEWS_CREDITED_OUTLETS must not also have a feed in NEWS_FEEDS"),
 ]
 
 

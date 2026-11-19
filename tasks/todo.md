@@ -522,8 +522,8 @@ Collect at least 45 real news events labelled for category, expected verificatio
 - **Verify:** `pytest tests/test_news_eval.py`.
 - **Depends on:** Gate 3. **Files:** `tests/fixtures/news_labelled.jsonl`, `agents/news_eval.py`, `tests/test_news_eval.py`, `config.py`. **Size:** M
 
-### - [ ] Task 4.2: Ingestion and de-duplication
-Fetch from tiered sources (injectable), link items to held and watched tickers only, cluster near-identical stories.
+### - [x] Task 4.2: Ingestion and de-duplication
+Fetch from tiered sources (injectable), link items to held and watched tickers only, cluster near-identical stories. Done (D58): NSE, Economic Times, Business Standard and Mint feeds in `config.NEWS_FEEDS`; credited outlets count instead of their carriers; headline-overlap clusters per ticker.
 - **Tests first:** `test_source_tier_assigned_from_config`; `test_entity_linking_limited_to_holdings_and_watchlist`; `test_near_duplicate_stories_cluster`; `test_corroboration_counts_independent_outlets_only`; `test_feed_failure_does_not_stop_other_feeds`.
 - **Verify:** `pytest tests/test_news_ingest.py`.
 - **Depends on:** 4.1. **Files:** `agents/news_agent.py`, `tests/test_news_ingest.py`, `config.py`. **Size:** M

@@ -184,6 +184,7 @@ Most of the plan is a chain, but these groups are independent once their inputs 
 | Classical models and the LSTM are too slow per fold. | Medium | Capped 5,000-event sample per fold with a fixed seed (2.3); runtime measured on fold 1 before the full run (2.11). |
 | Windows signal handling: `SIGTERM` is not delivered the way it is on Linux. | Medium | Shutdown is driven by `system_status = SHUTDOWN` in SQLite; `SIGINT`/`SIGBREAK` handlers only set that status (5.12). Tests use the status path. |
 | No labelled news set exists (v1 set is gone). | Medium | Task 4.1 built a new set of 52 events, labelled before any classifier code was written, so the set cannot be fitted to the classifier. At the owner's request Claude labelled it under fixed rules written first (TRD 11.1, D57); the set is frozen by a content hash, and Task 4.4 tests that the classifier holds no text taken from it. |
+| One news event is reported in different words, so its stories are not grouped and its sources are undercounted (D58). | Low | Grouping errs towards splitting, so a story is never wrongly raised to Confirmed; an exchange filing confirms on its own. The one-week live run (4.10) notes any missed or doubled alert. |
 | Ollama or FinBERT is missing on the machine. | Low | Both sit behind interfaces with fakes; the explanation falls back to the fixed template; the self-test reports the missing dependency. |
 | The plan drifts from the documents. | Medium | Task 0.3 reconciles the documents first; every gate has the docs-match-code item. |
 
