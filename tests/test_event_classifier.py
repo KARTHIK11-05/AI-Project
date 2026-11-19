@@ -153,3 +153,97 @@ def test_labelled_set_accuracy_is_recorded():
 # correct of 52 on the first and only scoring run, before any rule saw a miss (D60):
 # category 86.5%, severity 69.2%
 RECORDED = {"category": 45, "severity": 36}
+
+
+# --- The LLM for stories the rules are unsure of (D61) -------------------------------------
+
+class FakeLLM:
+    def __init__(self, answer):
+        self.answer, self.prompts = answer, []
+
+    def __call__(self, prompt: str) -> str:
+        self.prompts.append(prompt)
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+def test_llm_asked_only_when_the_rules_are_unsure():
+    llm = FakeLLM('{"category": "macro shock", "severity": "high"}')
+    sure = ec.classify("Acme Corp board approves 1:1 bonus issue", llm=llm)
+    assert llm.prompts == [] and sure.category == "corporate action" and sure.rule == "capital or ownership"
+
+    none = ec.classify("Weather to stay sunny this weekend", llm=llm)          # no rule matches
+    assert len(llm.prompts) == 1
+    assert (none.category, none.severity, none.rule) == ("macro shock", "high", "llm")
+
+    two = ec.classify("Acme CEO quits amid fraud probe", llm=llm)              # two categories match
+    assert len(llm.prompts) == 2 and two.rule == "llm"
+    assert ec.unsure("Acme CEO quits amid fraud probe")
+    assert not ec.unsure("Three workers killed in explosion at Acme plant")    # one tie rule, one answer
+
+
+def test_llm_failure_or_bad_answer_falls_back_to_rules():
+    headline = "Weather to stay sunny this weekend"
+    for answer in [ConnectionError("Ollama is not running"), "not json", '{"category": "gossip"}',
+                   '{"category": "other", "severity": "huge"}', '["other", "low"]']:
+        c = ec.classify(headline, llm=FakeLLM(answer))
+        assert (c.category, c.severity) == ("other", "low")
+        assert c.rule.startswith("rules (llm ")
+
+
+def test_llm_prompt_holds_the_written_rules_and_the_story():
+    llm = FakeLLM('{"category": "other", "severity": "low"}')
+    ec.classify("Weather to stay sunny this weekend", "Rain expected next week.", llm=llm)
+    (prompt,) = llm.prompts
+    for name in config.NEWS_CATEGORIES + config.NEWS_SEVERITIES:
+        assert f'"{name}"' in prompt
+    assert "Weather to stay sunny this weekend" in prompt and "Rain expected next week." in prompt
+    assert "misconduct is governance or scandal even when" in prompt          # the TRD tie rules
+    assert ec.build_prompt("h", "s") == ec.build_prompt("h", "s")
+
+
+def test_ollama_request_is_deterministic():
+    calls = []
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"response": '{"category": "other", "severity": "low"}'}
+
+    def post(url, json, timeout):
+        calls.append((url, json, timeout))
+        return Response()
+
+    assert ec.ollama_llm("hello", post=post) == '{"category": "other", "severity": "low"}'
+    ((url, body, timeout),) = calls
+    assert url == config.NEWS_LLM_URL and timeout == config.NEWS_LLM_TIMEOUT_SECONDS
+    assert body["model"] == config.NEWS_LLM_MODEL and body["prompt"] == "hello"
+    assert body["format"] == "json" and body["stream"] is False
+    assert body["options"] == {"temperature": 0, "seed": config.SEED}
+
+
+@pytest.mark.network
+def test_real_llm_answers_in_the_allowed_labels():
+    """Ollama with config.NEWS_LLM_MODEL must be running."""
+    for headline in ["Weather to stay sunny this weekend", "Acme CEO quits amid fraud probe"]:
+        c = ec.classify(headline, llm=ec.ollama_llm)
+        assert c.rule == "llm", c
+        assert c.category in config.NEWS_CATEGORIES and c.severity in config.NEWS_SEVERITIES
+
+
+@pytest.mark.network
+def test_labelled_set_accuracy_with_llm_is_recorded():
+    """The first scoring run with Ollama (D61) is a floor; two runs gave identical answers."""
+    result = news_eval.score(news_eval.load_labelled_set(), ec.predict_with_llm,
+                             fields=news_eval.CLASSIFIER_FIELDS)
+    assert result.errors == 0
+    assert result.correct["category"] >= RECORDED_WITH_LLM["category"]
+    assert result.correct["severity"] >= RECORDED_WITH_LLM["severity"]
+
+
+# correct of 52 on the first scoring run with the LLM (D61): category 92.3%, severity 71.2%;
+# 10 of the 52 stories went to the LLM
+RECORDED_WITH_LLM = {"category": 48, "severity": 37}

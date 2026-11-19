@@ -232,6 +232,10 @@ NEWS_MIN_SYMBOL_LENGTH = 3      # shorter exchange symbols are not matched in te
 NEWS_CONFIRM_MIN_SOURCES = 2
 NEWS_DEVELOPING_MIN_SOURCES = 2  # ... one tier 1, or this many tier 2 or better, give developing
 NEWS_DENIAL_LEVELS = 1          # an official denial lowers the state this many levels
+# Local LLM for stories the classifier's rules are unsure of (D61); Ollama must be running
+NEWS_LLM_MODEL = "qwen2.5:7b"
+NEWS_LLM_URL = "http://localhost:11434/api/generate"
+NEWS_LLM_TIMEOUT_SECONDS = 120
 
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
@@ -489,6 +493,10 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "NEWS_CONFIRM_MIN_SOURCES": (_int(2), "an int >= 2"),
     "NEWS_DEVELOPING_MIN_SOURCES": (_int(2), "an int >= 2"),
     "NEWS_DENIAL_LEVELS": (_int(1), "an int >= 1"),
+    "NEWS_LLM_MODEL": (_str, "a non-empty Ollama model name"),
+    "NEWS_LLM_URL": (lambda v: _str(v) and v.startswith(("http://localhost", "http://127.0.0.1")),
+                     "a local Ollama URL"),
+    "NEWS_LLM_TIMEOUT_SECONDS": (_num(0, lo_open=True), "a number > 0"),
     "DRIFT_MIN_TRADES": (_int(1), "an int >= 1"),
     "MARKET_OPEN": (_hhmm, "an 'HH:MM' string"),
     "MARKET_CLOSE": (_hhmm, "an 'HH:MM' string"),

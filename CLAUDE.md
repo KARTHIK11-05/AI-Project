@@ -258,9 +258,13 @@ def predict(event) -> dict: ...   # news_eval verifier: --verifier agents.source
 # Reversal: event_id, ticker, from_state, to_state, source, at
 
 # agents/event_classifier.py  (TRD 11.1, Task 4.4, D60) — keyword rules; headline first; no text from the labelled set
-def classify(headline, summary="") -> Classification: ...   # category, severity, rule
+def classify(headline, summary="", *, llm=None) -> Classification: ...   # category, severity, rule; llm only when unsure (D61)
+def unsure(headline, summary="") -> bool: ...   # no category rule, or two categories, match
+def build_prompt(headline, summary) -> str: ...   # TRD 11.1 label rules + story, JSON answer
+def ollama_llm(prompt, *, post=None) -> str: ...   # NEWS_LLM_MODEL at NEWS_LLM_URL, temperature 0, SEED
 def category_rules() -> tuple[str, ...]: ...
 def predict(event) -> dict: ...   # news_eval classifier: --classifier agents.event_classifier:predict; first run 45/52 category, 36/52 severity
+def predict_with_llm(event) -> dict: ...   # rules + Ollama for unsure stories; first run 48/52 category, 37/52 severity (D61)
 
 # agents/news_eval.py  (TRD 11.1, Task 4.1, D57) — python -m agents.news_eval [--classifier MODULE:FUNC] [--verifier MODULE:FUNC]
 def load_labelled_set(path=None, *, expected_hash=LABELLED_SET_HASH) -> list[dict]: ...   # frozen set; LabelledSetError if malformed, small, unbalanced or edited

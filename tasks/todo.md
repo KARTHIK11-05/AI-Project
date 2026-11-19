@@ -535,7 +535,7 @@ Done (D59): the D57 trust rules with the counts in config; an official denial lo
 - **Depends on:** 4.2. **Files:** `agents/source_verifier.py`, `tests/test_source_verifier.py`. **Size:** S
 
 ### - [x] Task 4.4: `event_classifier.py`
-Done (D60): keyword rules; first and only scoring run 86.5% category (45 of 52), 69.2% severity (36 of 52); below the 93% target, next step for the owner.
+Done (D60): keyword rules; first and only scoring run 86.5% category (45 of 52), 69.2% severity (36 of 52); below the 93% target, next step for the owner. Owner chose the Qwen2.5 fallback (D61): rules plus Ollama for the 10 unsure stories give 92.3% category (48 of 52), 71.2% severity (37 of 52), one story short of 93%; written up in Task 4.9.
 Rules first; local Qwen2.5 zero-shot fallback only if the rules miss the target on the labelled set (Open question 6).
 - **Tests first:** one test per category on a clear example; `test_unrelated_headline_is_other`; `test_classifier_deterministic`; `test_severity_levels_assigned`; `test_classifier_has_no_text_from_the_labelled_set` (no company name, ticker, id or headline phrase from the set appears in the classifier's code, D57).
 - **Acceptance:** accuracy on the labelled set is measured with the Task 4.1 runner and recorded; the labelled set itself is not edited to raise the score.
