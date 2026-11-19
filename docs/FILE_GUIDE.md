@@ -107,7 +107,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | File | What it does | Status |
 | --- | --- | --- |
 | `agents/news_agent.py` | Collects news on held and watched stocks and raises alerts. Never touches positions. Reads the feeds, links stories to stocks and groups repeats (4.2); the alert cycle comes in 4.6. | Built in part (4.2); 4.6 planned |
-| `agents/source_verifier.py` | Decides how far a news item can be trusted, based on who reported it. | Planned (4.3) |
+| `agents/source_verifier.py` | Decides how far a news item can be trusted, based on who reported it; an official denial lowers it and is logged. | Built (4.3) |
 | `agents/event_classifier.py` | Sorts a news item into a category such as leadership change or legal trouble. | Planned (4.4) |
 | `agents/impact_assessor.py` | Estimates the likely effect of an event from similar past events. | Planned (4.5) |
 | `agents/news_eval.py` | Loads the frozen labelled news set and scores the news modules against it (`python -m agents.news_eval`). | Built (4.1) |

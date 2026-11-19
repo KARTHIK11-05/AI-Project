@@ -528,7 +528,8 @@ Fetch from tiered sources (injectable), link items to held and watched tickers o
 - **Verify:** `pytest tests/test_news_ingest.py`.
 - **Depends on:** 4.1. **Files:** `agents/news_agent.py`, `tests/test_news_ingest.py`, `config.py`. **Size:** M
 
-### - [ ] Task 4.3: `source_verifier.py`
+### - [x] Task 4.3: `source_verifier.py`
+Done (D59): the D57 trust rules with the counts in config; an official denial lowers the state one level and logs the reversal; agrees with all 52 labelled states.
 - **Tests first:** `test_official_source_alone_is_confirmed`; `test_two_independent_tier1_is_confirmed`; `test_one_tier1_is_developing`; `test_tier2_with_corroboration_is_developing`; `test_social_only_is_unconfirmed`; `test_official_denial_downgrades_and_logs_reversal`.
 - **Verify:** `pytest tests/test_source_verifier.py`.
 - **Depends on:** 4.2. **Files:** `agents/source_verifier.py`, `tests/test_source_verifier.py`. **Size:** S

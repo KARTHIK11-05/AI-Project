@@ -250,6 +250,13 @@ def cluster_stories(linked: Iterable[tuple[NewsItem, str]]) -> tuple[Cluster, ..
 def ingest(tickers, *, feeds=None, fetch=None, names=None, now=None) -> IngestResult: ...   # clusters, failures, n_items, n_linked
 # Cluster: id, ticker, items; headline, first_seen, sources() (labelled-set shape: name, tier, repeats?, note?), outlets, corroboration
 
+# agents/source_verifier.py  (TRD 11.1, Task 4.3, D57, D59) — state from sources; NEWS_CONFIRM_MIN_SOURCES, NEWS_DEVELOPING_MIN_SOURCES
+def verify(sources) -> Verdict: ...   # state, counted, denied_by; repeats and names_company false do not count
+def apply_denial(event, denial, *, now) -> tuple[dict, Reversal | None]: ...   # official denial: NEWS_DENIAL_LEVELS down, logged
+def is_denial(text) -> bool: ...   # explicit denials only
+def predict(event) -> dict: ...   # news_eval verifier: --verifier agents.source_verifier:predict
+# Reversal: event_id, ticker, from_state, to_state, source, at
+
 # agents/news_eval.py  (TRD 11.1, Task 4.1, D57) — python -m agents.news_eval [--classifier MODULE:FUNC] [--verifier MODULE:FUNC]
 def load_labelled_set(path=None, *, expected_hash=LABELLED_SET_HASH) -> list[dict]: ...   # frozen set; LabelledSetError if malformed, small, unbalanced or edited
 def score(events, predict, *, fields=None) -> EvalResult: ...   # predict sees inputs(event) only; invalid, missing or failed answers count as wrong
@@ -384,7 +391,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Decision | `decision/vetoes.py` | built (3.5) |
 | Decision | `decision/scanner.py` | built (3.6-3.7) |
 | Agents | `agents/news_agent.py` | built in part: ingestion (4.2); cycle and alerts planned (4.6) |
-| Agents | `agents/source_verifier.py` | planned (4.3) |
+| Agents | `agents/source_verifier.py` | built (4.3) |
 | Agents | `agents/event_classifier.py` | planned (4.4) |
 | Agents | `agents/impact_assessor.py` | planned (4.5) |
 | Agents | `agents/news_eval.py` | built (4.1) |

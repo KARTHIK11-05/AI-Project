@@ -228,6 +228,10 @@ NEWS_MAX_AGE_HOURS = 72         # items older than this are dropped on reading (
 NEWS_DUPLICATE_SIMILARITY = 0.5  # headline word overlap (Jaccard) at which two items are one story
 NEWS_DUPLICATE_HOURS = 24       # ... if the later one is within this many hours of the story's first
 NEWS_MIN_SYMBOL_LENGTH = 3      # shorter exchange symbols are not matched in text (too many false hits)
+# Verification (D57, D59): one official source confirms; so do this many independent tier 1 ...
+NEWS_CONFIRM_MIN_SOURCES = 2
+NEWS_DEVELOPING_MIN_SOURCES = 2  # ... one tier 1, or this many tier 2 or better, give developing
+NEWS_DENIAL_LEVELS = 1          # an official denial lowers the state this many levels
 
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
@@ -482,6 +486,9 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "NEWS_DUPLICATE_SIMILARITY": (_num(0, 1, lo_open=True), "a number in (0, 1]"),
     "NEWS_DUPLICATE_HOURS": (_num(0, lo_open=True), "a number > 0"),
     "NEWS_MIN_SYMBOL_LENGTH": (_int(1), "an int >= 1"),
+    "NEWS_CONFIRM_MIN_SOURCES": (_int(2), "an int >= 2"),
+    "NEWS_DEVELOPING_MIN_SOURCES": (_int(2), "an int >= 2"),
+    "NEWS_DENIAL_LEVELS": (_int(1), "an int >= 1"),
     "DRIFT_MIN_TRADES": (_int(1), "an int >= 1"),
     "MARKET_OPEN": (_hhmm, "an 'HH:MM' string"),
     "MARKET_CLOSE": (_hhmm, "an 'HH:MM' string"),
