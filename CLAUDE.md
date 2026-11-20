@@ -264,7 +264,7 @@ def build_prompt(headline, summary) -> str: ...   # TRD 11.1 label rules + story
 def ollama_llm(prompt, *, post=None) -> str: ...   # NEWS_LLM_MODEL at NEWS_LLM_URL, temperature 0, SEED
 def category_rules() -> tuple[str, ...]: ...
 def predict(event) -> dict: ...   # news_eval classifier: --classifier agents.event_classifier:predict; first run 45/52 category, 36/52 severity
-def predict_with_llm(event) -> dict: ...   # rules + Ollama for unsure stories; Qwen3.5 9B: 47/52 category, 39/52 severity (D62)
+def predict_with_llm(event) -> dict: ...   # rules + Ollama for unsure stories; Qwen3.5 9B from a cold start: 47/52 category, 38/52 severity (D62, D64)
 
 # agents/impact_assessor.py  (TRD 11.1, Task 4.5, D63) — analogs of the same category and severity; labels only, never a figure
 def past_events(*, store=None, labelled=None) -> tuple[PastEvent, ...]: ...   # labelled set (first ticker) + stored news_events; Developing or Confirmed

@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 import pytest
+import requests
 
 import config
 from agents import event_classifier as ec
@@ -234,20 +235,34 @@ def test_real_llm_answers_in_the_allowed_labels():
         assert c.category in config.NEWS_CATEGORIES and c.severity in config.NEWS_SEVERITIES
 
 
+def cold_start():
+    """Unload the model, so the next call loads it fresh. Ollama reuses the prompt's shared
+    start (the label rules) from earlier calls, and a borderline answer can depend on which
+    call computed it; from a cold start the run is always the same (D64)."""
+    requests.post(config.NEWS_LLM_URL, json={"model": config.NEWS_LLM_MODEL, "keep_alive": 0},
+                  timeout=config.NEWS_LLM_TIMEOUT_SECONDS).raise_for_status()
+
+
 @pytest.mark.network
 def test_labelled_set_accuracy_with_llm_is_recorded():
-    """The scoring run with config.NEWS_LLM_MODEL (D61, model D62) is a floor; two runs gave
-    identical answers."""
-    result = news_eval.score(news_eval.load_labelled_set(), ec.predict_with_llm,
-                             fields=news_eval.CLASSIFIER_FIELDS)
-    assert result.errors == 0
-    assert result.correct["category"] >= RECORDED_WITH_LLM["category"]
-    assert result.correct["severity"] >= RECORDED_WITH_LLM["severity"]
+    """The scoring run with config.NEWS_LLM_MODEL from a cold start (D61, model D62, D64) is
+    a floor, and a second cold-start run gives the same answers."""
+    runs = []
+    for _ in range(2):
+        cold_start()
+        runs.append(news_eval.score(news_eval.load_labelled_set(), ec.predict_with_llm,
+                                    fields=news_eval.CLASSIFIER_FIELDS))
+    first, second = runs
+    assert first.errors == 0
+    assert first.correct == second.correct and first.misses.equals(second.misses)
+    assert first.correct["category"] >= RECORDED_WITH_LLM["category"]
+    assert first.correct["severity"] >= RECORDED_WITH_LLM["severity"]
 
 
-# correct of 52 with qwen3.5:9b, the owner's choice (D62): category 90.4%, severity 75.0%;
-# 10 of the 52 stories went to the LLM. Qwen2.5 (D61) had given 48 and 37.
-RECORDED_WITH_LLM = {"category": 47, "severity": 39}
+# correct of 52 with qwen3.5:9b from a cold start (D62, D64): category 90.4%, severity 73.1%;
+# 10 of the 52 stories went to the LLM. Qwen2.5 (D61) had given 48 and 37. The 39 first
+# recorded for severity came from a warm model (one borderline story, S37, flips).
+RECORDED_WITH_LLM = {"category": 47, "severity": 38}
 RECORDED_WITH_LLM_MODEL = "qwen3.5:9b"
 
 
