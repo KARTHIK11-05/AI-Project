@@ -236,6 +236,14 @@ NEWS_DENIAL_LEVELS = 1          # an official denial lowers the state this many 
 NEWS_LLM_MODEL = "qwen3.5:9b"     # fits the 8 GB RTX 4060 (D62)
 NEWS_LLM_URL = "http://localhost:11434/api/generate"
 NEWS_LLM_TIMEOUT_SECONDS = 120
+# Impact estimate from past news analogs (D63): a stock's move against BENCHMARK_TICKER from the
+# close before the news to this many trading days later
+NEWS_IMPACT_HORIZON_DAYS = 5
+NEWS_IMPACT_MIN_ANALOGS = 3     # fewer same-severity analogs widen to the category; fewer still: low confidence
+NEWS_IMPACT_HIGH_ANALOGS = 5    # this many same-severity analogs, agreeing, on a confirmed event: high
+NEWS_IMPACT_MAX_ANALOGS = 20    # the most recent analogs kept
+NEWS_IMPACT_AGREEMENT = 0.7     # share of analogs moving one way needed to name a direction
+NEWS_IMPACT_BANDS_PCT = (2.0, 5.0, 10.0)   # band edges for the median absolute move, percent
 
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
@@ -355,6 +363,12 @@ def _outlet_tiers(v: object) -> bool:
     return (isinstance(v, tuple)
             and all(isinstance(o, tuple) and len(o) == 2 and _str(o[0]) and _int(0)(o[1]) for o in v)
             and len({o[0] for o in v}) == len(v))
+
+
+def _rising_pct(v: object) -> bool:
+    """A non-empty tuple of positive numbers, strictly rising."""
+    return (isinstance(v, tuple) and bool(v) and all(_num(0, lo_open=True)(x) for x in v)
+            and all(a < b for a, b in zip(v, v[1:])))
 
 
 def _hhmm(v: object) -> bool:
@@ -497,6 +511,12 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "NEWS_LLM_URL": (lambda v: _str(v) and v.startswith(("http://localhost", "http://127.0.0.1")),
                      "a local Ollama URL"),
     "NEWS_LLM_TIMEOUT_SECONDS": (_num(0, lo_open=True), "a number > 0"),
+    "NEWS_IMPACT_HORIZON_DAYS": (_int(1), "an int >= 1"),
+    "NEWS_IMPACT_MIN_ANALOGS": (_int(1), "an int >= 1"),
+    "NEWS_IMPACT_HIGH_ANALOGS": (_int(1), "an int >= 1"),
+    "NEWS_IMPACT_MAX_ANALOGS": (_int(1), "an int >= 1"),
+    "NEWS_IMPACT_AGREEMENT": (_num(0.5, 1, lo_open=True), "a number in (0.5, 1]"),
+    "NEWS_IMPACT_BANDS_PCT": (_rising_pct, "a non-empty tuple of rising percentages > 0"),
     "DRIFT_MIN_TRADES": (_int(1), "an int >= 1"),
     "MARKET_OPEN": (_hhmm, "an 'HH:MM' string"),
     "MARKET_CLOSE": (_hhmm, "an 'HH:MM' string"),
@@ -505,6 +525,9 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
 
 # (parameters involved, rule, description)
 CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
+    (("NEWS_IMPACT_MIN_ANALOGS", "NEWS_IMPACT_HIGH_ANALOGS", "NEWS_IMPACT_MAX_ANALOGS"),
+     lambda c: c["NEWS_IMPACT_MIN_ANALOGS"] <= c["NEWS_IMPACT_HIGH_ANALOGS"] <= c["NEWS_IMPACT_MAX_ANALOGS"],
+     "NEWS_IMPACT_MIN_ANALOGS <= NEWS_IMPACT_HIGH_ANALOGS <= NEWS_IMPACT_MAX_ANALOGS must hold"),
     (("RISK_MIN_PCT", "RISK_MAX_PCT"),
      lambda c: c["RISK_MIN_PCT"] <= c["RISK_MAX_PCT"],
      "RISK_MIN_PCT must not exceed RISK_MAX_PCT"),

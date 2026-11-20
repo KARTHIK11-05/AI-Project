@@ -542,8 +542,8 @@ Rules first; local Qwen2.5 zero-shot fallback only if the rules miss the target 
 - **Verify:** `pytest tests/test_event_classifier.py`; `python -m agents.news_eval`.
 - **Depends on:** 4.1. **Files:** `agents/event_classifier.py`, `tests/test_event_classifier.py`. **Size:** M
 
-### - [ ] Task 4.5: `impact_assessor.py`
-Direction, magnitude band, confidence and supporting analogs for events that are Developing or better.
+### - [x] Task 4.5: `impact_assessor.py`
+Direction, magnitude band, confidence and supporting analogs for events that are Developing or better. Done (D63): analogs from the labelled set (owner's choice) plus stored events, same category and severity (widened to category under 3); move against the Nifty over 5 trading days through the guarded reader; labels only; 44 of 49 usable labelled events have prices.
 - **Tests first:** `test_unconfirmed_event_gets_no_estimate`; `test_estimate_is_a_band_never_a_single_figure`; `test_estimate_lists_its_analogs`; `test_analog_returns_read_through_guarded_reader`; `test_no_analogs_gives_low_confidence`.
 - **Verify:** `pytest tests/test_impact_assessor.py`.
 - **Depends on:** 4.3, 4.4. **Files:** `agents/impact_assessor.py`, `tests/test_impact_assessor.py`. **Size:** S

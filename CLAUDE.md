@@ -266,6 +266,13 @@ def category_rules() -> tuple[str, ...]: ...
 def predict(event) -> dict: ...   # news_eval classifier: --classifier agents.event_classifier:predict; first run 45/52 category, 36/52 severity
 def predict_with_llm(event) -> dict: ...   # rules + Ollama for unsure stories; Qwen3.5 9B: 47/52 category, 39/52 severity (D62)
 
+# agents/impact_assessor.py  (TRD 11.1, Task 4.5, D63) — analogs of the same category and severity; labels only, never a figure
+def past_events(*, store=None, labelled=None) -> tuple[PastEvent, ...]: ...   # labelled set (first ticker) + stored news_events; Developing or Confirmed
+def analog_moves(events, *, asof, reader=None) -> tuple[AnalogMove, ...]: ...   # vs BENCHMARK_TICKER over NEWS_IMPACT_HORIZON_DAYS; guarded reader; closed by asof
+def assess(event, *, asof, moves) -> Impact | None: ...   # None if Unconfirmed; direction, band, confidence, match, analogs
+def band_labels() -> tuple[str, ...]: ...   # from NEWS_IMPACT_BANDS_PCT, plus "unknown"
+# Impact: direction (up|down|mixed|unknown), band, confidence (low|medium|high), category, severity, match, horizon_days, analogs; to_record() -> news_events.impact JSON
+
 # agents/news_eval.py  (TRD 11.1, Task 4.1, D57) — python -m agents.news_eval [--classifier MODULE:FUNC] [--verifier MODULE:FUNC]
 def load_labelled_set(path=None, *, expected_hash=LABELLED_SET_HASH) -> list[dict]: ...   # frozen set; LabelledSetError if malformed, small, unbalanced or edited
 def score(events, predict, *, fields=None) -> EvalResult: ...   # predict sees inputs(event) only; invalid, missing or failed answers count as wrong
@@ -402,7 +409,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Agents | `agents/news_agent.py` | built in part: ingestion (4.2); cycle and alerts planned (4.6) |
 | Agents | `agents/source_verifier.py` | built (4.3) |
 | Agents | `agents/event_classifier.py` | built (4.4) |
-| Agents | `agents/impact_assessor.py` | planned (4.5) |
+| Agents | `agents/impact_assessor.py` | built (4.5) |
 | Agents | `agents/news_eval.py` | built (4.1) |
 | Agents | `agents/sentiment.py` | planned (4.8) |
 | Agents | `agents/position_monitor.py` | planned (5.1) |
