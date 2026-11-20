@@ -28,7 +28,7 @@ TRD_TABLES = {
     "retrain_log": ["run_id", "trigger", "champion_version", "challenger_version",
                     "champion_metric", "challenger_metric", "promoted", "timestamp"],
     "news_events": ["id", "timestamp", "ticker", "category", "state", "confidence", "sources",
-                    "summary", "impact", "acknowledged"],
+                    "summary", "impact", "acknowledged", "alerted_at"],   # alerted_at: D65
     "sentiment_log": ["ticker", "timestamp", "source", "score", "model_version"],
     "fundamentals_snapshots": ["ticker", "as_of", "metric", "value"],
     "data_trims": ["ticker", "usable_from", "reasons", "since"],      # D24

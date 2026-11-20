@@ -112,7 +112,8 @@ SCHEMA: dict[str, str] = {
         sources      TEXT NOT NULL,
         summary      TEXT NOT NULL,
         impact       TEXT,
-        acknowledged INTEGER NOT NULL DEFAULT 0 CHECK (acknowledged IN (0, 1))""",
+        acknowledged INTEGER NOT NULL DEFAULT 0 CHECK (acknowledged IN (0, 1)),
+        alerted_at   TEXT""",
     "sentiment_log": """
         ticker        TEXT NOT NULL,
         timestamp     TEXT NOT NULL,
@@ -194,6 +195,18 @@ class StateStore:
         with self._write() as conn:
             for table, body in SCHEMA.items():
                 conn.execute(f"CREATE TABLE IF NOT EXISTS {table} ({body}\n)")
+            self._add_missing_columns(conn)
+
+    @staticmethod
+    def _add_missing_columns(conn: sqlite3.Connection) -> None:
+        """An older database gains columns added to SCHEMA since (D65). Only a column that
+        may be empty or has a default can be added this way."""
+        for table, body in SCHEMA.items():
+            have = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+            for line in body.strip().splitlines():
+                name = line.split()[0].strip('"')
+                if name in COLUMNS[table] and name not in have:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {line.strip().rstrip(',')}")
 
     @staticmethod
     def default_path() -> Path:

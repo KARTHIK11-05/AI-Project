@@ -13,14 +13,18 @@ the carrier adds nothing (TRD 11.1, D57). The verifier (Task 4.3) rates the clus
 Network access sits behind `fetch` (default `http_fetch`); a feed that fails or returns no
 items is recorded in `FetchResult.failures` and the other feeds carry on.
 
-The cycle that classifies, verifies and writes `news_events` is added in Task 4.6. This
-module reads the `positions` table and never writes it (TRD 11.3).
+`run_cycle` (Task 4.6, D65) classifies, verifies and assesses each new or changed story,
+stores it in `news_events`, applies official denials and sends the alerts that are due
+within the rate limits; `alerts` and `acknowledge` serve the dashboard. This module reads
+the `positions` table and never writes it (TRD 11.3).
 """
 from __future__ import annotations
 
 import calendar as _calendar
 import hashlib
 import html
+import json
+import logging
 import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -30,8 +34,11 @@ from typing import Callable, Iterable, Mapping, Sequence
 import pandas as pd
 
 import config
+from agents import event_classifier, impact_assessor, source_verifier
 from core.calendar import IST
 from data.build_universe import HTTP_HEADERS, read_universe
+
+log = logging.getLogger(__name__)
 
 WATCHING = "watching"                 # the watchlist status the scanner writes
 # trailing words dropped from a listed name to get the name a headline uses
@@ -365,3 +372,236 @@ def ingest(tickers: Iterable[str], *, feeds: Sequence[Feed] | None = None,
 
 
 _EMPTY_UNIVERSE = pd.DataFrame(columns=["ticker", "nse_symbol", "bse_symbol", "name"])
+
+
+# --- The cycle: classify, verify, assess, store, alert (Task 4.6, D65) ---------------------
+
+SUGGESTED_ACTION = "review"           # an alert never instructs a trade (TRD 11.1)
+ALERT_FIELDS = ("id", "timestamp", "ticker", "category", "state", "confidence", "sources",
+                "summary", "impact", "suggested_action", "alerted_at", "acknowledged")
+# unconfirmed 0, developing 1, confirmed 2
+_STATE_RANK = {s: i for i, s in enumerate(reversed(source_verifier.STATES))}
+
+
+@dataclass(frozen=True)
+class Alert:
+    id: str
+    timestamp: str                    # the story's first item, ISO in IST
+    ticker: str
+    category: str
+    state: str
+    confidence: str | None
+    sources: list
+    summary: str
+    impact: dict | None
+    alerted_at: str
+    acknowledged: bool
+    suggested_action: str = SUGGESTED_ACTION
+
+    def to_record(self) -> dict:
+        return {f: getattr(self, f) for f in ALERT_FIELDS}
+
+
+@dataclass(frozen=True)
+class CycleResult:
+    tickers: tuple[str, ...]
+    written: tuple[str, ...]          # news_events ids added or changed this cycle
+    alerted: tuple[str, ...]
+    held_back: tuple[str, ...]        # due an alert but over a rate limit; they wait
+    reversals: tuple[source_verifier.Reversal, ...]
+    errors: tuple[tuple[str, str], ...]   # (story id, reason) for stories that failed
+    failures: tuple[FeedFailure, ...]
+
+
+def run_cycle(*, store, now: datetime | None = None, feeds: Sequence[Feed] | None = None,
+              fetch: Fetch | None = None, names: Mapping[str, Sequence[str]] | None = None,
+              llm=event_classifier.ollama_llm, reader=None,
+              labelled: Sequence[Mapping] | None = None) -> CycleResult:
+    """One news cycle for the tracked tickers: ingest, classify, verify, assess, store in
+    news_events, apply official denials, then send the alerts that are due within the rate
+    limits. A story that fails is logged and skipped; the rest carry on."""
+    now = _aware(now)
+    tickers = tuple(tracked_tickers(store))
+    if not tickers:
+        return CycleResult((), (), (), (), (), (), ())
+    ingested = ingest(tickers, feeds=feeds, fetch=fetch, names=names, now=now)
+    stored = {r["id"]: r for r in _rows(store)}
+    moves = _analog_moves(store, now, reader, labelled) if ingested.clusters else ()
+    written, errors, reversals = [], [], []
+    for cluster in ingested.clusters:
+        try:
+            row = _story_row(cluster, stored, moves=moves, llm=llm, now=now)
+            if row is None:
+                continue                              # known story, same sources
+            store.write_news_event(row)
+            stored[row["id"]] = row
+            written.append(row["id"])
+            for updated, reversal in _denials(cluster, row, stored, moves=moves, now=now):
+                store.write_news_event(updated)
+                stored[updated["id"]] = updated
+                written.append(updated["id"])
+                reversals.append(reversal)
+        except Exception as exc:                      # one bad story must not stop the cycle
+            log.exception("news story %s (%s) failed", cluster.id, cluster.ticker)
+            errors.append((cluster.id, f"{type(exc).__name__}: {exc}"))
+    alerted, held_back = _send_alerts(store, now)
+    return CycleResult(tickers, tuple(dict.fromkeys(written)), alerted, held_back,
+                       tuple(reversals), tuple(errors), ingested.failures)
+
+
+def alerts(store, *, unseen_only: bool = True) -> list[Alert]:
+    """Alerts sent, oldest first; by default only those not yet acknowledged."""
+    out = [Alert(id=r["id"], timestamp=r["timestamp"], ticker=r["ticker"], category=r["category"],
+                 state=r["state"], confidence=r["confidence"], sources=r["sources"],
+                 summary=r["summary"], impact=r["impact"], alerted_at=r["alerted_at"],
+                 acknowledged=bool(r["acknowledged"]))
+           for r in _rows(store) if r["alerted_at"] and not (unseen_only and r["acknowledged"])]
+    return sorted(out, key=lambda a: (a.alerted_at, a.timestamp, a.id))
+
+
+def acknowledge(store, event_id: str) -> None:
+    """Marks an alert seen (from the dashboard). KeyError for an unknown id."""
+    rows = {r["id"]: r for r in _rows(store)}
+    if event_id not in rows:
+        raise KeyError(event_id)
+    store.write_news_event({**rows[event_id], "acknowledged": 1})
+
+
+def summarise(cluster: Cluster, classification, state: str) -> str:
+    """The alert's summary, written from the labels; of the story it quotes only the
+    headline, with the outlets that carried it."""
+    outlets = ", ".join(s["name"] for s in cluster.sources())
+    return (f"{state.capitalize()} {classification.category} story on {cluster.ticker}, "
+            f"rated {classification.severity}. {outlets}: \"{cluster.headline}\"")
+
+
+def _rows(store) -> list[dict]:
+    rows = store.query("SELECT * FROM news_events ORDER BY timestamp, id")
+    for r in rows:
+        for col in ("sources", "impact"):
+            if isinstance(r[col], str):
+                r[col] = json.loads(r[col])
+    return rows
+
+
+def _analog_moves(store, now: datetime, reader, labelled):
+    try:
+        library = impact_assessor.past_events(store=store, labelled=labelled)
+        return impact_assessor.analog_moves(library, asof=now.astimezone(IST).date(), reader=reader)
+    except Exception:
+        log.exception("analog moves unavailable; impact estimates have no analogs this cycle")
+        return ()
+
+
+def _with_links(cluster: Cluster) -> list[dict]:
+    """The cluster's sources, each outlet with the links of its own items (so a later cycle
+    finds the same story again however its items are ordered)."""
+    links: dict[str, set[str]] = {}
+    for item in cluster.items:
+        links.setdefault(item.outlet, set()).add(item.link)
+    return [{**s, "links": sorted(links[s["name"]])} if s["name"] in links else s
+            for s in cluster.sources()]
+
+
+def _links(row: Mapping) -> set[str]:
+    return {link for s in row["sources"] for link in s.get("links", ())}
+
+
+def _core(sources: Sequence[Mapping]) -> list[tuple]:
+    return sorted((s["name"], s["tier"], s.get("repeats") or "") for s in sources if not s.get("denies"))
+
+
+def _story_row(cluster: Cluster, stored: Mapping[str, dict], *, moves, llm, now) -> dict | None:
+    sources = _with_links(cluster)
+    links = {item.link for item in cluster.items}
+    known = sorted((r for r in stored.values() if r["ticker"] == cluster.ticker and links & _links(r)),
+                   key=lambda r: (r["timestamp"], r["id"]))
+    previous = known[0] if known else None
+    if previous is not None:
+        if _core(previous["sources"]) == _core(sources):
+            return None
+        names_now = {s["name"] for s in sources}
+        sources += [s for s in previous["sources"] if s.get("denies") and s["name"] not in names_now]
+    event_id = previous["id"] if previous else cluster.id
+    c = event_classifier.classify(cluster.headline, cluster.items[0].summary, llm=llm)
+    state = source_verifier.verify(sources).state
+    impact = impact_assessor.assess({"id": event_id, "category": c.category, "severity": c.severity,
+                                     "state": state}, asof=now.astimezone(IST).date(), moves=moves)
+    rose = previous is not None and _STATE_RANK[state] > _STATE_RANK[previous["state"]]
+    keep = previous is not None and not rose
+    return {"id": event_id,
+            "timestamp": previous["timestamp"] if previous else cluster.first_seen.astimezone(IST).isoformat(),
+            "ticker": cluster.ticker, "category": c.category, "state": state,
+            "confidence": impact.confidence if impact else None, "sources": sources,
+            "summary": summarise(cluster, c, state),
+            "impact": impact.to_record() if impact else None,
+            "acknowledged": previous["acknowledged"] if keep else 0,
+            "alerted_at": previous["alerted_at"] if keep else None}
+
+
+def _denials(cluster: Cluster, row: Mapping, stored: Mapping[str, dict], *, moves, now):
+    """An official item that denies a report lowers the ticker's recent stories that no
+    official source reported (TRD 11.1, D59, D65)."""
+    official = [i for i in cluster.items if i.tier == source_verifier.OFFICIAL
+                and source_verifier.is_denial(i.text)]
+    if not official:
+        return []
+    oldest = now - timedelta(hours=config.NEWS_MAX_AGE_HOURS)
+    out = []
+    for target in sorted(stored.values(), key=lambda r: (r["timestamp"], r["id"])):
+        if (target["ticker"] != cluster.ticker or target["id"] == row["id"]
+                or target["state"] == source_verifier.UNCONFIRMED
+                or datetime.fromisoformat(target["timestamp"]) < oldest
+                or any(s["tier"] == source_verifier.OFFICIAL and not s.get("denies")
+                       for s in target["sources"])):
+            continue
+        event = {"id": target["id"], "ticker": target["ticker"], "state": target["state"],
+                 "sources": target["sources"]}
+        updated, reversal = source_verifier.apply_denial(
+            event, {"name": official[0].outlet, "tier": source_verifier.OFFICIAL}, now=now)
+        if reversal is None:
+            continue
+        impact = None
+        severity = (target["impact"] or {}).get("severity")
+        if updated["state"] != source_verifier.UNCONFIRMED and severity:
+            impact = impact_assessor.assess({"id": target["id"], "category": target["category"],
+                                             "severity": severity, "state": updated["state"]},
+                                            asof=now.astimezone(IST).date(), moves=moves)
+        out.append(({**target, "state": updated["state"], "sources": updated["sources"],
+                     "confidence": impact.confidence if impact else None,
+                     "impact": impact.to_record() if impact else None},
+                    reversal))
+    return out
+
+
+def _send_alerts(store, now: datetime) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Alerts every stored story that is due (an alert state, rated at least
+    NEWS_ALERT_MIN_SEVERITY, not yet alerted, at most NEWS_MAX_AGE_HOURS old), most serious first, while the per-ticker and total limits
+    over the last NEWS_ALERT_WINDOW_HOURS allow; the rest wait for a later cycle."""
+    rows = _rows(store)
+    since = now - timedelta(hours=config.NEWS_ALERT_WINDOW_HOURS)
+    recent = [r for r in rows if r["alerted_at"] and datetime.fromisoformat(r["alerted_at"]) > since]
+    per_ticker: dict[str, int] = {}
+    for r in recent:
+        per_ticker[r["ticker"]] = per_ticker.get(r["ticker"], 0) + 1
+    total = len(recent)
+    oldest = now - timedelta(hours=config.NEWS_MAX_AGE_HOURS)
+    severity_rank = {s: i for i, s in enumerate(config.NEWS_SEVERITIES)}
+    floor = severity_rank[config.NEWS_ALERT_MIN_SEVERITY]
+    due = [r for r in rows if not r["alerted_at"] and r["state"] in config.NEWS_ALERT_STATES
+           and severity_rank.get((r["impact"] or {}).get("severity"), -1) >= floor
+           and datetime.fromisoformat(r["timestamp"]) >= oldest]
+    due.sort(key=lambda r: (-_STATE_RANK[r["state"]],
+                            -severity_rank.get((r["impact"] or {}).get("severity"), -1),
+                            r["timestamp"], r["id"]))
+    alerted, held_back = [], []
+    for r in due:
+        if (per_ticker.get(r["ticker"], 0) < config.NEWS_ALERT_MAX_PER_TICKER
+                and total < config.NEWS_ALERT_MAX_TOTAL):
+            store.write_news_event({**r, "alerted_at": now.isoformat(), "acknowledged": 0})
+            per_ticker[r["ticker"]] = per_ticker.get(r["ticker"], 0) + 1
+            total += 1
+            alerted.append(r["id"])
+        else:
+            held_back.append(r["id"])
+    return tuple(alerted), tuple(held_back)

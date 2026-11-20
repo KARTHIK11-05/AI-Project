@@ -244,6 +244,13 @@ NEWS_IMPACT_HIGH_ANALOGS = 5    # this many same-severity analogs, agreeing, on 
 NEWS_IMPACT_MAX_ANALOGS = 20    # the most recent analogs kept
 NEWS_IMPACT_AGREEMENT = 0.7     # share of analogs moving one way needed to name a direction
 NEWS_IMPACT_BANDS_PCT = (2.0, 5.0, 10.0)   # band edges for the median absolute move, percent
+# Alerts (D65): stories in these states alert once, and again when their state rises; at most
+# this many alerts per ticker, and in all, in any NEWS_ALERT_WINDOW_HOURS (the rest wait)
+NEWS_ALERT_STATES = ("confirmed", "developing")
+NEWS_ALERT_MIN_SEVERITY = "medium"   # low is routine by the D57 rules: stored, not alerted
+NEWS_ALERT_WINDOW_HOURS = 24
+NEWS_ALERT_MAX_PER_TICKER = 3
+NEWS_ALERT_MAX_TOTAL = 10
 
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
@@ -517,6 +524,11 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "NEWS_IMPACT_MAX_ANALOGS": (_int(1), "an int >= 1"),
     "NEWS_IMPACT_AGREEMENT": (_num(0.5, 1, lo_open=True), "a number in (0.5, 1]"),
     "NEWS_IMPACT_BANDS_PCT": (_rising_pct, "a non-empty tuple of rising percentages > 0"),
+    "NEWS_ALERT_STATES": (_unique_names, "a non-empty tuple of distinct state names"),
+    "NEWS_ALERT_MIN_SEVERITY": (_str, "a severity name"),
+    "NEWS_ALERT_WINDOW_HOURS": (_num(0, lo_open=True), "a number > 0"),
+    "NEWS_ALERT_MAX_PER_TICKER": (_int(1), "an int >= 1"),
+    "NEWS_ALERT_MAX_TOTAL": (_int(1), "an int >= 1"),
     "DRIFT_MIN_TRADES": (_int(1), "an int >= 1"),
     "MARKET_OPEN": (_hhmm, "an 'HH:MM' string"),
     "MARKET_CLOSE": (_hhmm, "an 'HH:MM' string"),
@@ -525,6 +537,15 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
 
 # (parameters involved, rule, description)
 CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
+    (("NEWS_ALERT_STATES", "NEWS_STATES"),
+     lambda c: set(c["NEWS_ALERT_STATES"]) <= set(c["NEWS_STATES"]),
+     "NEWS_ALERT_STATES must be states in NEWS_STATES"),
+    (("NEWS_ALERT_MIN_SEVERITY", "NEWS_SEVERITIES"),
+     lambda c: c["NEWS_ALERT_MIN_SEVERITY"] in c["NEWS_SEVERITIES"],
+     "NEWS_ALERT_MIN_SEVERITY must be one of NEWS_SEVERITIES"),
+    (("NEWS_ALERT_MAX_PER_TICKER", "NEWS_ALERT_MAX_TOTAL"),
+     lambda c: c["NEWS_ALERT_MAX_PER_TICKER"] <= c["NEWS_ALERT_MAX_TOTAL"],
+     "NEWS_ALERT_MAX_PER_TICKER must not exceed NEWS_ALERT_MAX_TOTAL"),
     (("NEWS_IMPACT_MIN_ANALOGS", "NEWS_IMPACT_HIGH_ANALOGS", "NEWS_IMPACT_MAX_ANALOGS"),
      lambda c: c["NEWS_IMPACT_MIN_ANALOGS"] <= c["NEWS_IMPACT_HIGH_ANALOGS"] <= c["NEWS_IMPACT_MAX_ANALOGS"],
      "NEWS_IMPACT_MIN_ANALOGS <= NEWS_IMPACT_HIGH_ANALOGS <= NEWS_IMPACT_MAX_ANALOGS must hold"),

@@ -548,8 +548,8 @@ Direction, magnitude band, confidence and supporting analogs for events that are
 - **Verify:** `pytest tests/test_impact_assessor.py`.
 - **Depends on:** 4.3, 4.4. **Files:** `agents/impact_assessor.py`, `tests/test_impact_assessor.py`. **Size:** S
 
-### - [ ] Task 4.6: News pipeline, alerts and guardrails
-One cycle: ingest, classify, verify, assess, write `news_events`; rate limits; acknowledgement.
+### - [x] Task 4.6: News pipeline, alerts and guardrails
+One cycle: ingest, classify, verify, assess, write `news_events`; rate limits; acknowledgement. Done (D65): stories keep their id through their links; official denials applied; alerts for Developing or Confirmed rated medium or worse, at most 3 per ticker and 10 in all per 24 hours, the rest held back; new `alerted_at` column; first live cycle 21 stories, 3 alerts, no errors.
 - **Tests first:** **`test_news_no_position_write`** (the four news modules neither import nor call any `positions` writer; a run of the pipeline leaves the `positions` table byte-identical); `test_alert_record_has_all_fields`; `test_suggested_action_is_always_review`; `test_rate_limit_per_ticker_and_total`; `test_duplicate_alert_not_repeated`; `test_alert_unseen_until_acknowledged`; `test_cycle_survives_one_bad_item`.
 - **Verify:** `pytest tests/test_news_pipeline.py`.
 - **Depends on:** 4.5. **Files:** `agents/news_agent.py`, `core/state.py`, `tests/test_news_pipeline.py`, `config.py`. **Size:** M

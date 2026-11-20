@@ -240,7 +240,7 @@ def stage5(ticker, *, snapshot, store, now) -> VetoResult: ...   # ticker, vetoe
 def fundamentals_veto(snapshot) -> tuple[reasons, flags]: ...   # missing data flags, never vetoes
 def event_veto(ticker, *, store, now) -> list[str]: ...   # news_events: confirmed, impact.severity high|critical, within EVENT_VETO_HOURS
 
-# agents/news_agent.py  (TRD 11.1, Task 4.2, D58) — ingestion; the cycle that writes news_events is Task 4.6
+# agents/news_agent.py  (TRD 11.1, Tasks 4.2 and 4.6, D58, D65) — ingestion, the cycle that writes news_events, alerts
 def fetch_feeds(feeds=None, *, fetch=None, now=None) -> FetchResult: ...   # items (tier from config.NEWS_FEEDS), failures, dropped_old
 def tracked_tickers(store) -> list[str]: ...   # open positions + watchlist rows still "watching"
 def ticker_names(tickers, *, universe=None) -> dict[str, tuple[str, ...]]: ...   # listed name, lower case, plus symbols
@@ -248,6 +248,11 @@ def link_tickers(item: NewsItem, names) -> tuple[str, ...]: ...
 def credited_outlet(text, outlet) -> str | None: ...   # "(PTI)", "according to Reuters"; never tier 0
 def cluster_stories(linked: Iterable[tuple[NewsItem, str]]) -> tuple[Cluster, ...]: ...   # per ticker, NEWS_DUPLICATE_*
 def ingest(tickers, *, feeds=None, fetch=None, names=None, now=None) -> IngestResult: ...   # clusters, failures, n_items, n_linked
+def run_cycle(*, store, now=None, feeds=None, fetch=None, names=None, llm=ollama_llm, reader=None, labelled=None) -> CycleResult: ...   # Task 4.6, D65
+#   new or changed stories: classify, verify, assess, write news_events; official denials; then alerts within NEWS_ALERT_* limits
+def alerts(store, *, unseen_only=True) -> list[Alert]: ...   # Alert: ALERT_FIELDS, suggested_action always "review"
+def acknowledge(store, event_id) -> None: ...   # marks an alert seen; KeyError if unknown
+# CycleResult: tickers, written, alerted, held_back, reversals, errors, failures
 # Cluster: id, ticker, items; headline, first_seen, sources() (labelled-set shape: name, tier, repeats?, note?), outlets, corroboration
 
 # agents/source_verifier.py  (TRD 11.1, Task 4.3, D57, D59) — state from sources; NEWS_CONFIRM_MIN_SOURCES, NEWS_DEVELOPING_MIN_SOURCES
@@ -406,7 +411,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Decision | `decision/gate.py` | built (3.4) |
 | Decision | `decision/vetoes.py` | built (3.5) |
 | Decision | `decision/scanner.py` | built (3.6-3.7) |
-| Agents | `agents/news_agent.py` | built in part: ingestion (4.2); cycle and alerts planned (4.6) |
+| Agents | `agents/news_agent.py` | built: ingestion (4.2); cycle and alerts (4.6) |
 | Agents | `agents/source_verifier.py` | built (4.3) |
 | Agents | `agents/event_classifier.py` | built (4.4) |
 | Agents | `agents/impact_assessor.py` | built (4.5) |

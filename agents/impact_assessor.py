@@ -143,6 +143,9 @@ def analog_moves(events: Iterable[PastEvent], *, asof: date,
     is skipped; a read past `asof` raises, as the guarded reader does."""
     read = reader or get_ohlcv
     asof = pd.Timestamp(asof).date()
+    events = [e for e in events if e.date < asof]
+    if not events:
+        return ()
     bench = read(config.BENCHMARK_TICKER, None, asof, asof)["close"]
     cache: dict[str, pd.Series | None] = {}
     moves = []
