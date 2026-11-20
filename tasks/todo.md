@@ -555,9 +555,9 @@ One cycle: ingest, classify, verify, assess, write `news_events`; rate limits; a
 - **Depends on:** 4.5. **Files:** `agents/news_agent.py`, `core/state.py`, `tests/test_news_pipeline.py`, `config.py`. **Size:** M
 
 ### Checkpoint 4A
-- [ ] `pytest -m "not network"` is green.
-- [ ] One live cycle against the real feeds writes sensible rows to `news_events` (`network` test plus a read of the rows).
-- [ ] First accuracy figures on the labelled set recorded.
+- [x] `pytest -m "not network"` is green (1028 passed, 47 min).
+- [x] One live cycle against the real feeds writes sensible rows to `news_events` (`network` test plus a read of the rows): 21 stories (16 Developing, 5 Unconfirmed), 3 alerts, no errors on 2026-11-20; one alert was a classifier miss (a broker's stock list called regulatory), for Task 4.9.
+- [x] First accuracy figures on the labelled set recorded: verifier 52 of 52 on state (D59); rules alone 45 category, 36 severity (D60); rules with Qwen3.5 9B from a cold start 47 category (90.4%), 38 severity (73.1%) (D62, D64).
 
 ## Sub-phase 4B: Scanner link, sentiment and evaluation
 
