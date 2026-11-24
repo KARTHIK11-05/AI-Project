@@ -581,7 +581,7 @@ Done (D68): FinBERT scorer in `models/sentiment_model.py` (rule 4 now covers `tr
 - **Acceptance:** `reports/news_eval.md` saved; classification accuracy at or above 93% on the new set (Open question 5), or the shortfall is written up with the confusion table and the owner decides.
 - **Verify:** `pytest tests/test_news_eval.py`; read the report.
 - **Depends on:** 4.6. **Files:** `agents/news_eval.py`, `reports/news_eval.md`, `tests/test_news_eval.py`. **Size:** S
-Done (D69): `python -m agents.news_eval --report` wrote `reports/news_eval.md`; two runs byte-identical. Verification 52 of 52; category 45 (rules) and 47 (rules + Qwen3.5 9B, 90.4%); severity 36 and 38. Two stories short of the 93% target (49 of 52): the five misses are written up and the next step is the owner's decision. Every scan carries `OVERLAY_NOTE` (no backtest claim for sentiment and fundamentals).
+Done (D69): `python -m agents.news_eval --report` wrote `reports/news_eval.md`; two runs byte-identical. Verification 52 of 52; category 45 (rules) and 47 (rules + Qwen3.5 9B, 90.4%); severity 36 and 38. Two stories short of the 93% target (49 of 52): the five misses are written up. Owner accepted 47 of 52 as the floor (D70). Every scan carries `OVERLAY_NOTE` (no backtest claim for sentiment and fundamentals).
 
 ### - [ ] Task 4.10: One-week live run
 Operational task: run the news agent for seven days on a small watched list.
