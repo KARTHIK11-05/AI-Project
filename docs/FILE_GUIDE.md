@@ -161,6 +161,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/calibration.png` | The same check as a picture: the adjustment, and predicted against real hit rates. | Exists |
 | `reports/scan_timing.md` | How long one scan of every stock takes, stage by stage, and what it found. | Exists |
 | `reports/smc_delta.md` | Whether SMC confirm or conflict readings changed past hit rates, and so whether SMC moves the score. | Exists |
+| `reports/news_eval.md` | How well the news modules do on the labelled set: source checking, story type and severity, against the 93% target, with the misses spelled out. | Exists |
 | `reports/holdout_run_log.md` | The readable holdout run log: when it ran, on what, with which settings. | Exists |
 | `reports/test_results.md` | The latest full test run in tables: totals, per phase, gate tests, per file, and anything that did not pass. | Exists |
 | `reports/bakeoff_timing.md` | How long each model takes on a small sample, and the projected time of the full bake-off (Checkpoint 2B). | Exists |

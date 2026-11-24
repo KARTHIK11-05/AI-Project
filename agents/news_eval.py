@@ -20,6 +20,7 @@ category and severity, a verifier returns state. An answer outside the allowed
 values, a missing answer and a predictor error all count as wrong.
 
     python -m agents.news_eval [--classifier MODULE:FUNC] [--verifier MODULE:FUNC]
+    python -m agents.news_eval --report [--out PATH]     # reports/news_eval.md (Task 4.9)
 
 prints the accuracy tables. With no predictor it scores the majority baseline, which
 gives every event the most common label of each field: the floor a module must beat.
@@ -30,6 +31,7 @@ import argparse
 import hashlib
 import importlib
 import json
+import math
 import re
 from collections import Counter
 from dataclasses import dataclass
@@ -276,6 +278,33 @@ def _pct(share: float) -> str:
     return f"{100 * share:.1f}%"
 
 
+def _run_body(result: EvalResult, *, level: int = 3) -> list[str]:
+    """One run's accuracy table, a confusion table per field and the misses."""
+    head = "#" * level
+    lines = [f"Predictor errors: {result.errors} of {result.n} events.", "",
+             "| Field | Correct | Accuracy |", "| --- | ---: | ---: |"]
+    lines += [f"| {f} | {result.correct[f]} of {result.n} | {_pct(result.accuracy[f])} |"
+              for f in result.fields]
+    for f in result.fields:
+        table = result.confusion[f]
+        lines += ["", f"{head} {f}", "",
+                  "| Labelled \\ answered | " + " | ".join(table.columns) + " | Right |",
+                  "| --- | " + " | ".join("---:" for _ in table.columns) + " | ---: |"]
+        for label, row in table.iterrows():
+            total = int(row.sum())
+            lines.append(f"| {label} | " + " | ".join(str(int(v)) for v in row)
+                         + f" | {int(row[label])} of {total} |")
+    misses = result.misses
+    lines += ["", f"{head} Misses", ""]
+    if misses.empty:
+        lines.append("None.")
+    else:
+        lines += ["| Event | Field | Labelled | Answered |", "| --- | --- | --- | --- |"]
+        lines += [f"| {m.id} | {m.field} | {m.labelled} | {m.answered} |"
+                  for m in misses.itertuples(index=False)]
+    return lines + [""]
+
+
 def render_eval(results: Mapping[str, EvalResult], *, set_hash: str) -> str:
     """Markdown accuracy tables, one section per named predictor run. No timestamps."""
     first = next(iter(results.values()))
@@ -283,29 +312,108 @@ def render_eval(results: Mapping[str, EvalResult], *, set_hash: str) -> str:
              f"Labelled set: {first.n} events, hash `{set_hash}`.",
              f"Config hash: `{config.config_hash()}`.", ""]
     for name, result in results.items():
-        lines += [f"## {name}", "", f"Predictor errors: {result.errors} of {result.n} events.", "",
-                  "| Field | Correct | Accuracy |", "| --- | ---: | ---: |"]
-        lines += [f"| {f} | {result.correct[f]} of {result.n} | {_pct(result.accuracy[f])} |"
-                  for f in result.fields]
-        for f in result.fields:
-            table = result.confusion[f]
-            lines += ["", f"### {f}", "",
-                      "| Labelled \\ answered | " + " | ".join(table.columns) + " | Right |",
-                      "| --- | " + " | ".join("---:" for _ in table.columns) + " | ---: |"]
-            for label, row in table.iterrows():
-                total = int(row.sum())
-                lines.append(f"| {label} | " + " | ".join(str(int(v)) for v in row)
-                             + f" | {int(row[label])} of {total} |")
-        misses = result.misses
-        lines += ["", "### Misses", ""]
-        if misses.empty:
-            lines.append("None.")
-        else:
-            lines += ["| Event | Field | Labelled | Answered |", "| --- | --- | --- | --- |"]
-            lines += [f"| {m.id} | {m.field} | {m.labelled} | {m.answered} |"
-                      for m in misses.itertuples(index=False)]
-        lines.append("")
+        lines += [f"## {name}", ""] + _run_body(result)
     return "\n".join(lines)
+
+
+# --- The report (Task 4.9): reports/news_eval.md ------------------------------------------
+
+VERIFIER_SPEC = "agents.source_verifier:predict"
+RULES_SPEC = "agents.event_classifier:predict"
+LLM_SPEC = "agents.event_classifier:predict_with_llm"
+REPORT_PATH = config.REPORTS_DIR / "news_eval.md"
+
+
+@dataclass(frozen=True)
+class ReportRuns:
+    baseline: EvalResult          # majority labels: the floor
+    verifier: EvalResult          # state
+    rules: EvalResult             # category and severity, keyword rules alone
+    with_llm: EvalResult          # rules, with the local LLM for the stories they are unsure of
+
+
+def report_runs(events: Sequence[Mapping], *, verifier: Predictor | None = None,
+                rules: Predictor | None = None, with_llm: Predictor | None = None,
+                reset: Callable[[], None] | None = None) -> ReportRuns:
+    """The four scoring runs behind the report. The LLM run starts from a cold model (`reset`,
+    by default unloading it from Ollama), so it repeats exactly (D64)."""
+    if reset is None:
+        from agents.event_classifier import unload_llm as reset
+    baseline = score(events, majority_predictor(events))
+    checked = score(events, verifier or load_predictor(VERIFIER_SPEC), fields=VERIFIER_FIELDS)
+    by_rules = score(events, rules or load_predictor(RULES_SPEC), fields=CLASSIFIER_FIELDS)
+    reset()
+    by_llm = score(events, with_llm or load_predictor(LLM_SPEC), fields=CLASSIFIER_FIELDS)
+    return ReportRuns(baseline, checked, by_rules, by_llm)
+
+
+def _needed(n: int, target_pct: float) -> int:
+    """The fewest right answers out of n that reach target_pct."""
+    return math.ceil(round(target_pct * n / 100, 9))
+
+
+def render_news_report(runs: ReportRuns, events: Sequence[Mapping]) -> str:
+    """`reports/news_eval.md`: verification and classification accuracy on the labelled set,
+    against the target, with the shortfall written up for the owner. No timestamps."""
+    from decision.scanner import OVERLAY_NOTE
+    n, target = runs.verifier.n, config.NEWS_CLASSIFICATION_TARGET_PCT
+    llm_name = f"Rules + {config.NEWS_LLM_MODEL} from a cold start"
+    named = [("Majority baseline", runs.baseline, LABEL_FIELDS),
+             ("Verification", runs.verifier, ("state",)),
+             ("Rules alone", runs.rules, CLASSIFIER_FIELDS),
+             (llm_name, runs.with_llm, CLASSIFIER_FIELDS)]
+    lines = ["# News evaluation", "",
+             f"Labelled set: {n} real Indian market news events, frozen, hash "
+             f"`{labelled_set_hash(events)}`.",
+             f"Config hash: `{config.config_hash()}`. Local model: `{config.NEWS_LLM_MODEL}`, "
+             "temperature 0, unloaded before its run so the run starts cold (D64).", "",
+             OVERLAY_NOTE, "", "## Summary", "",
+             "| Run | Field | Correct | Accuracy |", "| --- | --- | ---: | ---: |"]
+    for name, result, fields in named:
+        lines += [f"| {name} | {f} | {result.correct[f]} of {n} | {_pct(result.accuracy[f])} |"
+                  for f in fields]
+    best_name, best = max([("Rules alone", runs.rules), (llm_name, runs.with_llm)],
+                          key=lambda r: r[1].correct["category"])
+    need, got = _needed(n, target), best.correct["category"]
+    short = need - got
+    verdict = ("which meets the target." if short <= 0 else
+               f"{short} {'story' if short == 1 else 'stories'} short.")
+    lines += ["", f"Target: category accuracy at or above {target:.0f}% ({need} of {n}), with "
+              "verification reported beside it (PRD section 4). "
+              f"Best classifier: {best_name}, {got} of {n} ({_pct(best.accuracy['category'])}), "
+              + verdict, ""]
+    if short > 0:
+        headline = {e["id"]: e["headline"] for e in events}
+        missed = best.misses[best.misses["field"] == "category"]
+        lines += ["## Shortfall against the target", "",
+                  f"{best_name} gives {got} of {n} stories the right category; the target "
+                  f"needs {need}. The stories it gets wrong:", "",
+                  "| Event | Headline | Labelled | Answered |", "| --- | --- | --- | --- |"]
+        lines += [f"| {m.id} | {headline[m.id]} | {m.labelled} | {m.answered} |"
+                  for m in missed.itertuples(index=False)]
+        lines += ["", "The set is the classifier's only test, so the rules are not tuned on these "
+                  "misses (D60). The owner decides the next step: accept the figure as the floor, "
+                  "label a fresh set to score on, or try another local model (D60-D62).", ""]
+    lines += ["## Verification", "",
+              f"`{VERIFIER_SPEC}`: the state each event's sources support.", ""]
+    lines += _run_body(runs.verifier)
+    lines += ["## Classification", "", "### Rules alone", "", f"`{RULES_SPEC}`.", ""]
+    lines += _run_body(runs.rules, level=4)
+    lines += [f"### {llm_name}", "", f"`{LLM_SPEC}`: the rules answer first; a story goes to "
+              "the model only when no category rule, or two, match (D61).", ""]
+    lines += _run_body(runs.with_llm, level=4)
+    lines += ["## Majority baseline", "", "Every event given the most common label of each "
+              "field: the floor a module must beat.", ""]
+    lines += _run_body(runs.baseline)
+    return "\n".join(lines)
+
+
+def write_news_report(runs: ReportRuns, events: Sequence[Mapping],
+                      path: Path | None = None) -> Path:
+    path = Path(path or REPORT_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(render_news_report(runs, events), encoding="utf-8", newline="\n")
+    return path
 
 
 def load_predictor(spec: str) -> Predictor:
@@ -326,8 +434,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="a function returning category and severity for one event")
     parser.add_argument("--verifier", metavar="MODULE:FUNC",
                         help="a function returning the state for one event")
+    parser.add_argument("--report", action="store_true",
+                        help="run the verifier, the rules and the rules with the LLM, and write "
+                             "reports/news_eval.md (needs Ollama)")
+    parser.add_argument("--out", type=Path,
+                        help="where --report writes (default reports/news_eval.md)")
     args = parser.parse_args(argv)
     events = load_labelled_set()
+    if args.report:
+        path = write_news_report(report_runs(events), events, args.out)
+        print(f"wrote {path}")
+        return 0
     runs: dict[str, EvalResult] = {}
     if args.classifier:
         runs[f"Classifier {args.classifier}"] = score(events, load_predictor(args.classifier),

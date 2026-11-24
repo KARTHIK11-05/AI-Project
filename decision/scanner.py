@@ -56,6 +56,9 @@ CANDIDATE_FIELDS = ("ticker", "signal_date", "entry", "stop", "target", "risk_pc
                     "expected_days", "quadrant", "drivers", "active_alerts", "trigger_level",
                     "fundamentals")
 IMMEDIATE, WATCHLIST = "immediate", "watchlist"
+# printed with every scan and in the reports (PRD 4, D9)
+OVERLAY_NOTE = ("Sentiment and fundamentals are live-only context: they carry no backtest claim, "
+                "because free sources give no point-in-time history (D9).")
 SCAN_STAGES = ("funnel", "trigger", "stage5", "score", "save")   # timed parts of a scan
 _GUARD = threading.Lock()         # one scan at a time in this process (TRD 10 scan guard)
 
@@ -117,6 +120,7 @@ class ScanResult:
     model_version: str
     cached: bool = False          # served from the scans table, not recomputed
     seconds: dict = field(default_factory=dict)   # wall time per stage (SCAN_STAGES); empty when cached
+    note: str = OVERLAY_NOTE      # shown with the scan: sentiment and fundamentals carry no backtest claim
 
 
 @dataclass(frozen=True)
@@ -433,7 +437,8 @@ def render_scan_timing(result: ScanResult, *, n_tickers: int, total_seconds: flo
              f"- {SURVIVORSHIP_NOTE.format(universe_date=universe_date)}",
              "- Fundamentals: " + ("fetched live from Yahoo for each event, as on the day of a real scan"
                                    if fundamentals_live else "not fetched (past date; stored snapshots only)"),
-             "- A fresh state store was used, so nothing came from the scan cache.", "",
+             "- A fresh state store was used, so nothing came from the scan cache.",
+             f"- {result.note}", "",
              f"**Total: {total_seconds:.1f} s ({total_seconds / 60:.1f} min).**", "",
              "| Stage | What it does | Seconds | Share |", "| --- | --- | --- | --- |"]
     what = {"funnel": "stages 1-4 on every ticker", "trigger": "support bounce and cool-off on survivors",

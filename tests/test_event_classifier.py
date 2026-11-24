@@ -8,7 +8,6 @@ import re
 from pathlib import Path
 
 import pytest
-import requests
 
 import config
 from agents import event_classifier as ec
@@ -239,8 +238,23 @@ def cold_start():
     """Unload the model, so the next call loads it fresh. Ollama reuses the prompt's shared
     start (the label rules) from earlier calls, and a borderline answer can depend on which
     call computed it; from a cold start the run is always the same (D64)."""
-    requests.post(config.NEWS_LLM_URL, json={"model": config.NEWS_LLM_MODEL, "keep_alive": 0},
-                  timeout=config.NEWS_LLM_TIMEOUT_SECONDS).raise_for_status()
+    ec.unload_llm()
+
+
+def test_unload_llm_asks_ollama_to_drop_the_model():
+    calls = []
+
+    class Reply:
+        def raise_for_status(self):
+            calls.append("checked")
+
+    def post(url, *, json, timeout):
+        calls.append((url, json, timeout))
+        return Reply()
+
+    ec.unload_llm(post=post)
+    assert calls == [(config.NEWS_LLM_URL, {"model": config.NEWS_LLM_MODEL, "keep_alive": 0},
+                      config.NEWS_LLM_TIMEOUT_SECONDS), "checked"]
 
 
 @pytest.mark.network

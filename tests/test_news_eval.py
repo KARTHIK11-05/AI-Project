@@ -1,5 +1,6 @@
 """Task 4.1: the labelled news set and its scoring runner (TRD 11.1, D57)."""
 import json
+import re
 from collections import Counter
 
 import pytest
@@ -221,3 +222,75 @@ def test_command_prints_accuracy_tables(events, capsys):
     assert f"| state | {confirmed} of {n} |" in out
     with pytest.raises(ValueError, match="MODULE:FUNC"):
         news_eval.main(["--classifier", "test_news_eval"])
+
+
+# --- Task 4.9: the news evaluation report (reports/news_eval.md) --------------------------
+
+def _report_runs(events, *, category_right=None):
+    """Runs for the report from stand-in predictors: a perfect verifier, a rules classifier
+    that gets the first `category_right` categories right, and the LLM run equal to it."""
+    right = len(events) if category_right is None else category_right
+    truth = {e["id"]: e for e in events}
+    order = [e["id"] for e in events]
+
+    def classifier(event):
+        e = truth[event["id"]]
+        wrong = next(c for c in config.NEWS_CATEGORIES if c != e["category"])
+        return {"category": e["category"] if order.index(event["id"]) < right else wrong,
+                "severity": e["severity"]}
+
+    verifier = lambda event: {"state": truth[event["id"]]["state"]}
+    return news_eval.report_runs(events, verifier=verifier, rules=classifier,
+                                 with_llm=classifier, reset=lambda: None)
+
+
+def test_news_eval_report_has_classification_and_verification_tables(events):
+    short = len(events) - 5
+    text = news_eval.render_news_report(_report_runs(events, category_right=short), events)
+    assert text.startswith("# News evaluation\n")
+    assert "## Summary" in text and "## Verification" in text and "## Classification" in text
+    assert f"| Verification | state | {len(events)} of {len(events)} | 100.0% |" in text
+    assert f"| category | {short} of {len(events)} |" in text
+    for heading in ("### state", "### category", "### severity", "### Misses"):
+        assert heading in text
+    assert "| Labelled \\ answered |" in text                 # confusion tables
+    # below the target: the shortfall is written up with the stories missed, for the owner
+    target = config.NEWS_CLASSIFICATION_TARGET_PCT
+    assert "## Shortfall against the target" in text and f"{target:.0f}%" in text
+    missed = [e for e in events[short:]]
+    assert all(e["id"] in text and e["headline"] in text for e in missed)
+    assert "owner" in text.lower()
+    met = news_eval.render_news_report(_report_runs(events), events)
+    assert "## Shortfall against the target" not in met and "meets the target" in met
+
+
+def test_news_eval_report_deterministic(events, tmp_path):
+    runs = _report_runs(events, category_right=40)
+    first = news_eval.render_news_report(runs, events)
+    assert news_eval.render_news_report(_report_runs(events, category_right=40), events) == first
+    assert news_eval.LABELLED_SET_HASH in first and config.config_hash() in first
+    assert not re.search(r"\d{2}:\d{2}|20\d\d-\d\d-\d\dT", first)   # no timestamps
+    path = news_eval.write_news_report(runs, events, tmp_path / "news_eval.md")
+    assert path.read_text(encoding="utf-8") == first
+
+
+def test_no_backtest_claim_statement_present(events):
+    from decision.scanner import OVERLAY_NOTE, ScanResult, render_scan_timing
+    assert "sentiment" in OVERLAY_NOTE.lower() and "fundamentals" in OVERLAY_NOTE.lower()
+    assert "no backtest claim" in OVERLAY_NOTE.lower()
+    assert OVERLAY_NOTE in news_eval.render_news_report(_report_runs(events), events)
+    result = ScanResult(scan_id="2026-11-20:fake/v1", asof="2026-11-20", immediate=[],
+                        watchlist=[], wait=True, stage_counts={"input": 1}, model_name="fake",
+                        model_version="v1")
+    assert result.note == OVERLAY_NOTE                        # every scan carries it
+    timing = render_scan_timing(result, n_tickers=1, total_seconds=1.0, universe_date="2026-11-12",
+                                fundamentals_live=False)
+    assert OVERLAY_NOTE in timing
+
+
+def test_report_command_writes_the_report(events, tmp_path, monkeypatch):
+    runs = _report_runs(events, category_right=50)
+    monkeypatch.setattr(news_eval, "report_runs", lambda evs, **kw: runs)
+    out = tmp_path / "news_eval.md"
+    assert news_eval.main(["--report", "--out", str(out)]) == 0
+    assert out.read_text(encoding="utf-8") == news_eval.render_news_report(runs, events)

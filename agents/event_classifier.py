@@ -236,6 +236,17 @@ def ollama_llm(prompt: str, *, post=None) -> str:
     return resp.json()["response"]
 
 
+def unload_llm(*, post=None) -> None:
+    """Unloads the model, so the next call starts cold. Ollama reuses the shared start of
+    the prompt from earlier calls, and a borderline answer can depend on it; scoring runs
+    start from a cold model so they repeat exactly (D64)."""
+    if post is None:
+        import requests
+        post = requests.post
+    post(config.NEWS_LLM_URL, json={"model": config.NEWS_LLM_MODEL, "keep_alive": 0},
+         timeout=config.NEWS_LLM_TIMEOUT_SECONDS).raise_for_status()
+
+
 def category_rules() -> tuple[str, ...]:
     """Categories that have a rule, in the order they are tried."""
     return tuple(dict.fromkeys(c for _, c, _, _, _ in _CATEGORY_RULES))

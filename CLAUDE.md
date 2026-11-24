@@ -285,13 +285,17 @@ def assess(event, *, asof, moves) -> Impact | None: ...   # None if Unconfirmed;
 def band_labels() -> tuple[str, ...]: ...   # from NEWS_IMPACT_BANDS_PCT, plus "unknown"
 # Impact: direction (up|down|mixed|unknown), band, confidence (low|medium|high), category, severity, match, horizon_days, analogs; to_record() -> news_events.impact JSON
 
-# agents/news_eval.py  (TRD 11.1, Task 4.1, D57) — python -m agents.news_eval [--classifier MODULE:FUNC] [--verifier MODULE:FUNC]
+# agents/news_eval.py  (TRD 11.1, Tasks 4.1 and 4.9, D57, D69) — python -m agents.news_eval [--classifier MODULE:FUNC] [--verifier MODULE:FUNC] | --report [--out PATH]
 def load_labelled_set(path=None, *, expected_hash=LABELLED_SET_HASH) -> list[dict]: ...   # frozen set; LabelledSetError if malformed, small, unbalanced or edited
 def score(events, predict, *, fields=None) -> EvalResult: ...   # predict sees inputs(event) only; invalid, missing or failed answers count as wrong
 def validate_event(event) -> list[str]: ...   # INPUT_FIELDS + LABEL_FIELDS (category, state, severity) + note; sources: name, tier, note?, repeats?, names_company?
 def labelled_set_hash(events) -> str: ...   # sorted compact JSON per event
 def majority_predictor(events) -> Predictor: ...   # the floor: the most common label of each field
 def render_eval(results: Mapping[str, EvalResult], *, set_hash) -> str: ...   # accuracy, confusion and misses tables
+def report_runs(events, *, verifier=None, rules=None, with_llm=None, reset=None) -> ReportRuns: ...   # baseline, verifier, rules, rules + LLM from a cold start
+def render_news_report(runs, events) -> str: ...   # reports/news_eval.md: summary vs NEWS_CLASSIFICATION_TARGET_PCT, shortfall for the owner, tables; OVERLAY_NOTE
+def write_news_report(runs, events, path=None) -> Path: ...
+# agents/event_classifier.py: unload_llm(*, post=None)   # keep_alive 0: the next call starts cold (D64)
 # EvalResult: n, fields, correct, accuracy, confusion (labelled x answered), misses, errors
 
 # research/selection.py  (PRD 4, TRD 9.4, D41) — pure; committed before any result
@@ -338,6 +342,7 @@ def load_kit(registry_root=None) -> ScoringKit: ...   # model, calibration, delt
 def cached_scan(store, scan_id) -> ScanResult | None: ...   # D54: same date and champion version served from scans; ScanBusyError when one is running
 def refresh_news(result, *, store, now) -> ScanResult: ...   # D67: a served scan drops stocks vetoed since (vetoed_since_scan) and refreshes active_alerts
 def render_scan_timing(result, *, n_tickers, total_seconds, universe_date, fundamentals_live) -> str: ...   # reports/scan_timing.md (D55)
+# OVERLAY_NOTE: every ScanResult.note and the reports say sentiment and fundamentals carry no backtest claim (D9, D69)
 # python -m decision.scanner timing [--asof DATE]   # full-universe scan, fresh store, live fundamentals
 # ScanResult: scan_id, asof, immediate, watchlist, wait, stage_counts, model_name, model_version, cached, seconds (SCAN_STAGES); Candidate: CANDIDATE_FIELDS, to_record()
 

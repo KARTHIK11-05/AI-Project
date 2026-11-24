@@ -236,6 +236,7 @@ NEWS_DENIAL_LEVELS = 1          # an official denial lowers the state this many 
 NEWS_LLM_MODEL = "qwen3.5:9b"     # fits the 8 GB RTX 4060 (D62)
 NEWS_LLM_URL = "http://localhost:11434/api/generate"
 NEWS_LLM_TIMEOUT_SECONDS = 120
+NEWS_CLASSIFICATION_TARGET_PCT = 93.0   # category accuracy on the labelled set (PRD 4, v1 figure)
 # Impact estimate from past news analogs (D63): a stock's move against BENCHMARK_TICKER from the
 # close before the news to this many trading days later
 NEWS_IMPACT_HORIZON_DAYS = 5
@@ -522,6 +523,7 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "NEWS_DEVELOPING_MIN_SOURCES": (_int(2), "an int >= 2"),
     "NEWS_DENIAL_LEVELS": (_int(1), "an int >= 1"),
     "NEWS_LLM_MODEL": (_str, "a non-empty Ollama model name"),
+    "NEWS_CLASSIFICATION_TARGET_PCT": (_num(0, 100, lo_open=True), "a number in (0, 100]"),
     "NEWS_LLM_URL": (lambda v: _str(v) and v.startswith(("http://localhost", "http://127.0.0.1")),
                      "a local Ollama URL"),
     "NEWS_LLM_TIMEOUT_SECONDS": (_num(0, lo_open=True), "a number > 0"),
