@@ -568,12 +568,13 @@ One cycle: ingest, classify, verify, assess, write `news_events`; rate limits; a
 Done (D66): the news cycle on fake feeds writes a Confirmed critical event and the scan vetoes and counts it; cards carry only alerts that were sent and not acknowledged (`active_alerts`), no longer every stored row; the veto lifts after 72 hours.
 Owner follow-up (D67): a same-day rescan served from `scans` drops stocks vetoed since the scan (`vetoed_since_scan`) and refreshes the alerts on its cards; no model runs.
 
-### - [ ] Task 4.8: FinBERT sentiment log
+### - [x] Task 4.8: FinBERT sentiment log
 Score recent headlines per ticker, store in `sentiment_log`, attach to cards as display-only context.
 - **Tests first:** `test_sentiment_logged_with_timestamp_and_model_version`; `test_sentiment_does_not_change_p_adj_or_ranking` (same scan with extreme positive and extreme negative sentiment gives identical candidates and scores); `test_sentiment_not_imported_by_features_models_research` (source scan); `test_sentiment_missing_is_shown_as_unavailable`.
 - **Acceptance:** the FinBERT call is injectable; one `slow` test runs the real checkpoint on three headlines.
 - **Verify:** `pytest tests/test_sentiment.py`.
 - **Depends on:** 4.7. **Files:** `agents/sentiment.py`, `tests/test_sentiment.py`. **Size:** S
+Done (D68): FinBERT scorer in `models/sentiment_model.py` (rule 4 now covers `transformers`), ProsusAI/finbert pinned at `0bc2ac1` from the local cache; one `sentiment_log` row per headline; cards show the 72-hour mean or "unavailable"; the same scan at +1 and -1 sentiment gives identical candidates. The real checkpoint scored a profit headline +0.81, a fraud headline -0.88 and a board-meeting notice near 0.
 
 ### - [ ] Task 4.9: News evaluation report
 - **Tests first:** `test_news_eval_report_has_classification_and_verification_tables`; `test_news_eval_report_deterministic`; `test_no_backtest_claim_statement_present` (the report and the scan output both state that sentiment and fundamentals carry no backtest claim).

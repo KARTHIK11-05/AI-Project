@@ -251,6 +251,13 @@ NEWS_ALERT_MIN_SEVERITY = "medium"   # low is routine by the D57 rules: stored, 
 NEWS_ALERT_WINDOW_HOURS = 24
 NEWS_ALERT_MAX_PER_TICKER = 3
 NEWS_ALERT_MAX_TOTAL = 10
+# Sentiment (TRD 11.4, D9, D68): display-only, never scored. FinBERT from the local Hugging
+# Face cache at a pinned revision; a card shows the mean score of the distinct headlines
+# logged on the ticker in the last SENTIMENT_WINDOW_HOURS, labelled neutral within the band
+FINBERT_MODEL = "ProsusAI/finbert"
+FINBERT_REVISION = "0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031"
+SENTIMENT_WINDOW_HOURS = 72     # = NEWS_MAX_AGE_HOURS, the age of the headlines read
+SENTIMENT_NEUTRAL_BAND = 0.15   # |score| at or below this is neutral; the score runs -1 to +1
 
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
@@ -529,6 +536,11 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "NEWS_ALERT_WINDOW_HOURS": (_num(0, lo_open=True), "a number > 0"),
     "NEWS_ALERT_MAX_PER_TICKER": (_int(1), "an int >= 1"),
     "NEWS_ALERT_MAX_TOTAL": (_int(1), "an int >= 1"),
+    "FINBERT_MODEL": (_str, "a non-empty Hugging Face model id"),
+    "FINBERT_REVISION": (lambda v: isinstance(v, str) and len(v) == 40
+                         and set(v) <= set("0123456789abcdef"), "a 40-character commit hash"),
+    "SENTIMENT_WINDOW_HOURS": (_num(0, lo_open=True), "a number > 0"),
+    "SENTIMENT_NEUTRAL_BAND": (lambda v: _num(0, 1)(v) and v < 1, "a number in [0, 1)"),
     "DRIFT_MIN_TRADES": (_int(1), "an int >= 1"),
     "MARKET_OPEN": (_hhmm, "an 'HH:MM' string"),
     "MARKET_CLOSE": (_hhmm, "an 'HH:MM' string"),

@@ -16,7 +16,7 @@ These come from PRD section 3 and TRD section 5.5. Changing one needs a new deci
 1. **Price action originates every signal.** An event exists only when a ticker passes funnel stages 1-4 and shows a price-action trigger.
 2. **SMC/ICT only confirms or downgrades** a candidate that already exists. No SMC function produces events.
 3. **No autonomous execution.** The system never places, sizes or closes a real order. Paper trades are tracked in R and percent only; there is no capital allocator (D17).
-4. **No model library imports outside `models/`.** `xgboost`, `torch`, `statsforecast` and `arch` are imported only inside `models/`. Lanes 4-7 load the champion through `models/registry/champion.json`.
+4. **No model library imports outside `models/`.** `xgboost`, `torch`, `statsforecast`, `arch` and `transformers` (D68) are imported only inside `models/`. Lanes 4-7 load the champion through `models/registry/champion.json`.
 5. **No data read past the as-of date.** `data/db.get_ohlcv` is the only read path for prices and raises `LookaheadError` when `end > asof`. It also refuses quarantined tickers and starts trimmed ones at their `usable_from` date (D24); only the quality gate passes `raw=True`. Features are dated at confirmation, never at the swing bar.
 6. **One trade rule.** Labels, the backtest harness and the live position monitor all call `core/trade_rule.simulate_trade`.
 7. **No random train/test split** anywhere. Only the expanding, purged walk-forward folds in `research/harness.py`.
@@ -256,6 +256,12 @@ def acknowledge(store, event_id) -> None: ...   # marks an alert seen; KeyError 
 # CycleResult: tickers, written, alerted, held_back, reversals, errors, failures
 # Cluster: id, ticker, items; headline, first_seen, sources() (labelled-set shape: name, tier, repeats?, note?), outlets, corroboration
 
+# agents/sentiment.py  (TRD 11.4, Task 4.8, D9, D68) — display only; the scanner never reads sentiment_log
+def log_sentiment(tickers, *, store, now=None, feeds=None, fetch=None, names=None, scorer=None, model_version=None) -> dict[str, int]: ...   # one row per headline
+def card_sentiment(ticker, *, store, now) -> Sentiment: ...   # mean of distinct headlines in SENTIMENT_WINDOW_HOURS; label positive|negative|neutral|unavailable
+def attach_sentiment(record, *, store, now) -> dict: ...   # record + "sentiment", nothing else changed
+# models/sentiment_model.py: finbert_scorer(*, model=None, revision=None) -> (texts -> P(pos) - P(neg)); model_version() -> "<model>@<rev7>"
+
 # agents/source_verifier.py  (TRD 11.1, Task 4.3, D57, D59) — state from sources; NEWS_CONFIRM_MIN_SOURCES, NEWS_DEVELOPING_MIN_SOURCES
 def verify(sources) -> Verdict: ...   # state, counted, denied_by; repeats and names_company false do not count
 def apply_denial(event, denial, *, now) -> tuple[dict, Reversal | None]: ...   # official denial: NEWS_DENIAL_LEVELS down, logged
@@ -391,6 +397,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/volatility.py` | built (1.10; variance path 2.6) |
 | Models | `models/path_sim.py` | built (2.6) |
 | Models | `models/calibration.py` | built (3.1) |
+| Models | `models/sentiment_model.py` | built (4.8): FinBERT scorer, display-only sentiment (D68) |
 | Models | `models/contenders/rule_baseline.py` | built (1.20) |
 | Models | `models/registry/__init__.py` | built (2.1): contender list, versioned saves, `champion.json` |
 | Models | `models/contenders/xgb.py` | built (2.5) |
@@ -418,7 +425,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Agents | `agents/event_classifier.py` | built (4.4) |
 | Agents | `agents/impact_assessor.py` | built (4.5) |
 | Agents | `agents/news_eval.py` | built (4.1) |
-| Agents | `agents/sentiment.py` | planned (4.8) |
+| Agents | `agents/sentiment.py` | built (4.8) |
 | Agents | `agents/position_monitor.py` | planned (5.1) |
 | Agents | `agents/watchlist_monitor.py` | planned (5.2) |
 | Agents | `agents/learning.py` | planned (5.3-5.4) |

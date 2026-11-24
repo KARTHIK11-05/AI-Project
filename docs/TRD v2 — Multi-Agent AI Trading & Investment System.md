@@ -33,6 +33,7 @@ CORE, used by every lane:  config.py · trade_rule.py · state.py (SQLite) · ca
 6 MONITORS   position_monitor.py · watchlist_monitor.py · maintenance.py · garbage_collector.py
              news: news_agent.py · source_verifier.py · event_classifier.py · impact_assessor.py
                    news_eval.py · sentiment.py ──► alerts, and the stage 5 event veto in lane 4
+                   sentiment.py scores with FinBERT (models/sentiment_model.py); cards only, never the score
              ops: system_controller.py · selftest.py
                                                                                    │
 7 LEARNING   learning.py (log, drift, retrain) · paper_report.py
@@ -41,7 +42,7 @@ CORE, used by every lane:  config.py · trade_rule.py · state.py (SQLite) · ca
 
 Read it top to bottom: data becomes features, Research turns features into a calibrated champion, and an on-demand scan uses that champion to fill the dashboard. Monitors watch what the user took, and Learning sends a challenger back to Research, where it must beat the champion to replace it.
 
-Layer rule: a module may import only from lanes above it. Nothing in lanes 4-7 imports a model library; they go through `models/registry/`.
+Layer rule: a module may import only from lanes above it. Nothing in lanes 4-7 imports a model library; they go through `models/registry/`, and the sentiment agent through `models/sentiment_model.py` (D68).
 
 ## 2. Flow changes against v1
 
@@ -653,6 +654,7 @@ A Confirmed event rated high or critical within the last 72 hours makes Stage 5 
 ### 11.4 Sentiment and fundamentals
 
 - **Sentiment.** FinBERT scores recent headlines per ticker. The score is shown on the card and stored in `sentiment_log` with its timestamp. It is not part of the score. After six months of logged history it can be tested as a model feature through the normal challenger route.
+  *Exactly (D68).* `agents.sentiment.log_sentiment(tickers, *, store, now, feeds, fetch, names, scorer, model_version)` reads the feeds through the news agent's `ingest`, scores each story's headline and writes one `sentiment_log` row per headline: ticker, the time it was scored, the headline as `source`, the score and the model version. The scorer is injectable; the default is `models.sentiment_model.finbert_scorer`, FinBERT (`FINBERT_MODEL`) at the pinned `FINBERT_REVISION` from the local Hugging Face cache, version `<model>@<first 7 of the revision>`. It lives in `models/` because `transformers` loads `torch`, and `transformers` joins the model libraries of rule 4. A headline's score is P(positive) minus P(negative), from -1 to +1. A scorer that fails is logged and writes nothing. `card_sentiment(ticker, *, store, now)` gives the card's figure: each distinct headline's latest score in the last `SENTIMENT_WINDOW_HOURS`, averaged, with the count, the model version and when the newest was scored; the label is neutral when the mean is within `SENTIMENT_NEUTRAL_BAND` of zero, positive or negative beyond it, and "unavailable" when there is no row. `attach_sentiment(record, *, store, now)` adds it to a candidate record under `sentiment` and changes nothing else. The scanner never reads `sentiment_log`, so a scan's candidates, scores and ranking are the same whatever the sentiment, and no file in `features/`, `models/`, `research/`, `data/`, `decision/` or `core/` (outside the table's writer) reads it.
 - **Fundamentals.** A yfinance snapshot per ticker is stored in `fundamentals_snapshots` with `as_of` set to the fetch date. Stage 5 applies the two hard vetoes and shows the quality figures. From v2 onward these snapshots build a genuine point-in-time history.
   *Exactly (D52).* `data.fundamentals.get_fundamentals(ticker, as_of, *, store, fetch)` serves the day's snapshot from the store or fetches it (`fetch` injectable, default Yahoo `info`) and stores six metrics, `debt_to_equity`, `trailing_pe`, `return_on_equity`, `revenue_growth`, `earnings_growth`, `free_cashflow`, plus `financial_exempt`: 1 when Yahoo's industry is in `FINANCIAL_EXEMPT_INDUSTRIES`, 0 for another industry, empty when Yahoo gives none (the table holds numbers only). A failed or empty fetch stores nothing and returns None. `decision.vetoes.stage5(ticker, *, snapshot, store, now)` returns a `VetoResult`: rejected when debt-to-equity is above `VETO_DE` and the company is not exempt, when P/E is above `VETO_PE` (a negative P/E passes), or on the event veto; equality passes. Missing figures never veto and are flagged (`fundamentals_missing`, `debt_to_equity_missing` unless exempt, `pe_missing`, `industry_missing`). Growth, ROE, debt-to-equity and free cash flow come back as quality figures for the card and are never scored.
 

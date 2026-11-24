@@ -7,7 +7,7 @@ from conftest import repo_python_files
 
 pytestmark = pytest.mark.phase2
 
-MODEL_LIBRARIES = {"xgboost", "torch", "statsforecast", "arch"}
+MODEL_LIBRARIES = {"xgboost", "torch", "statsforecast", "arch", "transformers"}   # transformers: D68
 
 
 def model_imports(source: str) -> list[str]:

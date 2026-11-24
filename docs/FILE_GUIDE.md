@@ -64,6 +64,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | File | What it does | Status |
 | --- | --- | --- |
 | `models/base.py` | The shape every model must have, so any model can be swapped in. | Exists |
+| `models/sentiment_model.py` | Loads FinBERT from the local cache and turns a headline into a score from -1 (negative) to +1 (positive). Used only by the sentiment agent. | Exists |
 | `models/volatility.py` | Fits the GARCH volatility forecast, used as a feature and by the GARCH model. | Exists |
 | `models/path_sim.py` | Simulates 2,000 possible 60-day price paths per setup and counts how many reach the target before the stop; also holds what the ARIMA, ETS and GARCH models share. | Exists |
 | `models/contenders/rule_baseline.py` | The simple rule-based model that sets the floor every other model must beat. | Exists |
@@ -111,7 +112,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `agents/event_classifier.py` | Sorts a news item into a category such as leadership change or legal trouble. | Built (4.4) |
 | `agents/impact_assessor.py` | Estimates the likely effect of a news event from how stocks moved after similar past news: a direction, a size band and a confidence, with the past events listed. | Built (4.5) |
 | `agents/news_eval.py` | Loads the frozen labelled news set and scores the news modules against it (`python -m agents.news_eval`). | Built (4.1) |
-| `agents/sentiment.py` | Scores recent headlines with FinBERT. Shown on cards only, never part of the score. | Planned (4.8) |
+| `agents/sentiment.py` | Scores recent headlines with FinBERT and logs each score with its time and model version. Shown on cards only, never part of the score. | Exists |
 | `agents/position_monitor.py` | Watches open paper trades and closes them on target, stop or timeout. | Planned (5.1) |
 | `agents/watchlist_monitor.py` | Watches the watchlist and promotes or drops names. | Planned (5.2) |
 | `agents/learning.py` | Logs every closed trade, checks for drift and retrains the model on schedule. | Planned (5.3-5.4) |
