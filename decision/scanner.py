@@ -42,7 +42,7 @@ from data.quality_checker import SURVIVORSHIP_NOTE
 from decision.analogs import POOL_FILE, SETUP_TYPE, estimate, find_analogs, quadrant
 from decision.gate import GATE_CHECKS, check_gate, trade_measures
 from decision.smc_confirm import DELTA_FILE, SmcDelta
-from decision.vetoes import stage5
+from decision.vetoes import active_alerts, stage5
 from features.events import regime_of, select_events
 from features.funnel import MEASURE_COLUMNS, funnel_frame, run_funnel
 from features.ml_features import indicator_vector
@@ -203,12 +203,6 @@ def live_event(ticker: str, ohlcv: pd.DataFrame, benchmark: pd.DataFrame, asof, 
 def _default_vol_forecast():
     from models.volatility import garch_vol_forecast
     return garch_vol_forecast
-
-
-def _active_alerts(ticker: str, store) -> list[str]:
-    rows = store.query("SELECT id, timestamp FROM news_events WHERE ticker = ? "
-                       "AND acknowledged = 0 ORDER BY timestamp, id", (ticker,))
-    return [r["id"] for r in rows]
 
 
 def _drivers(event: LiveEvent, verdict: pd.Series | None) -> dict:
@@ -375,7 +369,7 @@ def _run_scan(day: pd.Timestamp, *, now: datetime, kit: ScoringKit, store, read,
                 expected_days=est.expected_days,
                 quadrant=quadrant(est.predicted_roi_pct, est.expected_days, kit.medians),
                 drivers=_drivers(event, verdict_row),
-                active_alerts=_active_alerts(event.ticker, store),
+                active_alerts=active_alerts(event.ticker, store=store),
                 trigger_level=event.trigger_level, fundamentals=fundamentals)
             chased = event.close > event.trigger_level * (1 + config.WATCHLIST_TRIGGER_PCT / 100)
             passers.append((WATCHLIST if chased else IMMEDIATE, candidate))

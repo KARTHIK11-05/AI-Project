@@ -171,7 +171,8 @@ def test_candidate_has_every_field(store):
     setup = Setup({"A.NS": _event("A.NS")})
     store.write_news_event({"id": "n9", "timestamp": (NOW - timedelta(days=5)).isoformat(),
                             "ticker": "A.NS", "category": "corporate action", "state": "developing",
-                            "sources": ["x"], "summary": "s", "impact": None})
+                            "sources": ["x"], "summary": "s", "impact": None,
+                            "alerted_at": (NOW - timedelta(days=5)).isoformat()})   # sent (D66)
     result = _scan(setup, _kit({"A.NS": 0.5}), store)
     cand = result.immediate[0]
     assert set(TRD_FIELDS) <= set(CANDIDATE_FIELDS)

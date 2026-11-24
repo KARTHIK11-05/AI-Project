@@ -235,10 +235,11 @@ def get_fundamentals(ticker, as_of, *, store=None, fetch=None) -> dict | None: .
 def latest_fundamentals(ticker, *, store=None, asof=None) -> dict | None: ...
 def snapshot_from_info(info) -> dict: ...   # Yahoo info -> metrics; financial_exempt 1/0/None from FINANCIAL_EXEMPT_INDUSTRIES
 
-# decision/vetoes.py  (TRD 7.2 stage 5, 11.2, D16, D52) — live scans only
+# decision/vetoes.py  (TRD 7.2 stage 5, 11.2, D16, D52, D66) — live scans only
 def stage5(ticker, *, snapshot, store, now) -> VetoResult: ...   # ticker, vetoed, reasons (debt_to_equity, pe, event), flags, quality, events
 def fundamentals_veto(snapshot) -> tuple[reasons, flags]: ...   # missing data flags, never vetoes
 def event_veto(ticker, *, store, now) -> list[str]: ...   # news_events: confirmed, impact.severity high|critical, within EVENT_VETO_HOURS
+def active_alerts(ticker, *, store) -> list[str]: ...   # news_events sent as alerts (alerted_at set), not acknowledged; the card's active_alerts (D66)
 
 # agents/news_agent.py  (TRD 11.1, Tasks 4.2 and 4.6, D58, D65) — ingestion, the cycle that writes news_events, alerts
 def fetch_feeds(feeds=None, *, fetch=None, now=None) -> FetchResult: ...   # items (tier from config.NEWS_FEEDS), failures, dropped_old

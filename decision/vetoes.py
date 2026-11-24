@@ -8,7 +8,9 @@ flow) are returned for display and never scored.
 
 The event veto reads `news_events`, written by the Phase 4 news pipeline: `state` is
 "confirmed", the rating is `impact["severity"]`, and `timestamp` is an ISO time with its
-offset.
+offset. A card's active alerts are the ticker's rows the pipeline sent as alerts
+(`alerted_at` set) and nobody has acknowledged yet (D66); stored rows never sent are not
+alerts.
 """
 from __future__ import annotations
 
@@ -83,6 +85,13 @@ def event_veto(ticker: str, *, store, now: datetime) -> list[str]:
         if isinstance(impact, dict) and impact.get("severity") in VETO_SEVERITIES:
             hits.append((stamp, row["id"]))
     return [i for _, i in sorted(hits)]
+
+
+def active_alerts(ticker: str, *, store) -> list[str]:
+    """Ids of the alerts sent on `ticker` and not yet acknowledged, oldest first."""
+    rows = store.query("SELECT id FROM news_events WHERE ticker = ? AND alerted_at IS NOT NULL "
+                       "AND acknowledged = 0 ORDER BY timestamp, id", (ticker,))
+    return [r["id"] for r in rows]
 
 
 def stage5(ticker: str, *, snapshot: dict | None, store, now: datetime) -> VetoResult:

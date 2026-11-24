@@ -561,10 +561,11 @@ One cycle: ingest, classify, verify, assess, write `news_events`; rate limits; a
 
 ## Sub-phase 4B: Scanner link, sentiment and evaluation
 
-### - [ ] Task 4.7: Event veto and alerts wired into the scanner
+### - [x] Task 4.7: Event veto and alerts wired into the scanner
 - **Tests first:** `test_scan_rejects_ticker_with_confirmed_critical_event_end_to_end` (pipeline writes the event, the scan vetoes it at Stage 5 and counts it); `test_active_alerts_attached_to_candidate`; `test_veto_expires_after_72_hours`.
 - **Verify:** `pytest tests/test_scanner_news.py`.
 - **Depends on:** 4.6. **Files:** `decision/scanner.py`, `decision/vetoes.py`, `tests/test_scanner_news.py`. **Size:** S
+Done (D66): the news cycle on fake feeds writes a Confirmed critical event and the scan vetoes and counts it; cards carry only alerts that were sent and not acknowledged (`active_alerts`), no longer every stored row; the veto lifts after 72 hours.
 
 ### - [ ] Task 4.8: FinBERT sentiment log
 Score recent headlines per ticker, store in `sentiment_log`, attach to cards as display-only context.
