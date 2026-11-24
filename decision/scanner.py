@@ -25,7 +25,7 @@ from __future__ import annotations
 import math
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from pathlib import Path
 from typing import Callable
@@ -42,7 +42,7 @@ from data.quality_checker import SURVIVORSHIP_NOTE
 from decision.analogs import POOL_FILE, SETUP_TYPE, estimate, find_analogs, quadrant
 from decision.gate import GATE_CHECKS, check_gate, trade_measures
 from decision.smc_confirm import DELTA_FILE, SmcDelta
-from decision.vetoes import active_alerts, stage5
+from decision.vetoes import active_alerts, event_veto, stage5
 from features.events import regime_of, select_events
 from features.funnel import MEASURE_COLUMNS, funnel_frame, run_funnel
 from features.ml_features import indicator_vector
@@ -239,7 +239,7 @@ def scan(asof: date, *, tickers: list[str] | None = None, reader=None, store=Non
         name, version = kit.model_name, kit.version
     cached = cached_scan(store, _scan_id(day, name, version))
     if cached is not None:
-        return cached
+        return refresh_news(cached, store=store, now=now)
     if not _GUARD.acquire(blocking=False):
         raise ScanBusyError("a scan is already running; try again when it finishes")
     try:
@@ -280,6 +280,26 @@ def cached_scan(store, scan_id: str) -> ScanResult | None:
     return ScanResult(scan_id=scan_id, asof=row["asof"], immediate=buckets[IMMEDIATE],
                       watchlist=buckets[WATCHLIST], wait=bool(row["wait"]), stage_counts=counts,
                       model_name=model_name, model_version=version, cached=True)
+
+
+def refresh_news(result: ScanResult, *, store, now: datetime) -> ScanResult:
+    """A saved scan brought up to date with the news since it ran (D67). A candidate whose
+    stock now has an event veto is dropped and counted in `vetoed_since_scan`; the others get
+    their current active alerts. No model runs, nobody takes a dropped Immediate slot (the
+    stocks past the cap are not saved), and the saved scan is left as it was found."""
+    kept, dropped = {}, 0
+    for bucket in (IMMEDIATE, WATCHLIST):
+        out = []
+        for c in getattr(result, bucket):
+            if event_veto(c.ticker, store=store, now=now):
+                dropped += 1
+                continue
+            out.append(replace(c, active_alerts=active_alerts(c.ticker, store=store)))
+        kept[bucket] = out
+    counts = {**result.stage_counts, "vetoed_since_scan": dropped,
+              "immediate": len(kept[IMMEDIATE]), "watchlist": len(kept[WATCHLIST])}
+    return replace(result, immediate=kept[IMMEDIATE], watchlist=kept[WATCHLIST],
+                   wait=not kept[IMMEDIATE], stage_counts=counts)
 
 
 def _run_scan(day: pd.Timestamp, *, now: datetime, kit: ScoringKit, store, read, tickers,
@@ -381,7 +401,7 @@ def _run_scan(day: pd.Timestamp, *, now: datetime, kit: ScoringKit, store, read,
     ready = [c for b, c in ranked if b == IMMEDIATE]
     immediate = ready[:config.MAX_CANDIDATES]
     counts.update(watchlist=len(watch), over_cap=len(ready) - len(immediate),
-                  immediate=len(immediate))
+                  immediate=len(immediate), vetoed_since_scan=0)
     scan_id = _scan_id(day, kit.model_name, kit.version)
     out = ScanResult(scan_id=scan_id, asof=f"{day:%Y-%m-%d}", immediate=immediate,
                      watchlist=watch, wait=not immediate, stage_counts=counts,

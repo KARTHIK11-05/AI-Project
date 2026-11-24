@@ -566,6 +566,7 @@ One cycle: ingest, classify, verify, assess, write `news_events`; rate limits; a
 - **Verify:** `pytest tests/test_scanner_news.py`.
 - **Depends on:** 4.6. **Files:** `decision/scanner.py`, `decision/vetoes.py`, `tests/test_scanner_news.py`. **Size:** S
 Done (D66): the news cycle on fake feeds writes a Confirmed critical event and the scan vetoes and counts it; cards carry only alerts that were sent and not acknowledged (`active_alerts`), no longer every stored row; the veto lifts after 72 hours.
+Owner follow-up (D67): a same-day rescan served from `scans` drops stocks vetoed since the scan (`vetoed_since_scan`) and refreshes the alerts on its cards; no model runs.
 
 ### - [ ] Task 4.8: FinBERT sentiment log
 Score recent headlines per ticker, store in `sentiment_log`, attach to cards as display-only context.

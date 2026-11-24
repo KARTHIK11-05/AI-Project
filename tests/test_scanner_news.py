@@ -109,3 +109,28 @@ def test_veto_expires_after_72_hours(store):
     assert not inside.cached and not after.cached
     assert after.stage_counts["stage5"] == 0
     assert HIT in {c.ticker for c in after.immediate + after.watchlist}
+
+
+def test_cached_scan_rechecks_news(store):
+    """A same-day rescan is served from `scans`, but news since the scan still counts (D67):
+    a stock vetoed since is dropped and counted, and alerts sent since are on the cards."""
+    first = _scan(store, NOW)
+    assert {c.ticker for c in first.immediate} == {HIT, CLEAN} and not first.cached
+    assert first.stage_counts["vetoed_since_scan"] == 0
+    _cycle(store, pages(nse=[story(HIT, LICENCE, 1, hours_ago=0.0)],
+                        et=[story(CLEAN, RESIGNS, 2, hours_ago=0.0)]), now=NOW + timedelta(hours=1))
+    alert = _row(store, CLEAN)["id"]
+
+    again = _scan(store, NOW + timedelta(hours=2))
+    assert again.cached and again.scan_id == first.scan_id
+    assert [c.ticker for c in again.immediate] == [CLEAN]
+    assert again.immediate[0].active_alerts == [alert]
+    assert again.stage_counts["vetoed_since_scan"] == 1
+    assert again.stage_counts["immediate"] == 1
+    assert again.stage_counts["stage5"] == first.stage_counts["stage5"]
+    # the saved scan is the record of what the scan found; it is not rewritten
+    saved = {r["ticker"] for r in store.query("SELECT ticker FROM candidates")}
+    assert saved == {HIT, CLEAN}
+
+    na.acknowledge(store, alert)
+    assert _scan(store, NOW + timedelta(hours=3)).immediate[0].active_alerts == []
