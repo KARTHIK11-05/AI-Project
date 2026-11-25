@@ -614,10 +614,11 @@ Take a candidate as a paper trade; check every open position against the trade r
 - **Depends on:** Gate 4. **Files:** `agents/position_monitor.py`, `core/state.py`, `tests/test_position_monitor.py`. **Size:** M
 Done (D73): positions gain signal date, scan id, the candidate as scored, risk, return, days held and last check; the monitor calls `replay_trade` and nothing else decides an exit. Built before Gate 4 closed, by D72.
 
-### - [ ] Task 5.2: `watchlist_monitor.py`
+### - [x] Task 5.2: `watchlist_monitor.py`
 - **Tests first:** `test_promotes_when_price_reaches_trigger`; `test_promotes_when_score_rises_above_threshold`; `test_drops_when_price_hits_stored_stop`; `test_promotion_never_opens_a_position`; `test_watchlist_pauses_on_status`.
 - **Verify:** `pytest tests/test_watchlist_monitor.py`.
 - **Depends on:** 5.1. **Files:** `agents/watchlist_monitor.py`, `tests/test_watchlist_monitor.py`. **Size:** S
+Done (D74): drop on a close at the stop; promote near the trigger or on a newer Immediate scan; `watchlist` gains `changed_at` and `reason`.
 
 ### - [ ] Task 5.3: Learning log and drift check
 - **Tests first:** `test_every_closure_writes_learning_log_row` (close N positions, expect N rows with the candidate as scored); `test_no_drift_check_below_30_trades`; `test_drift_flagged_when_win_rate_below_interval`; `test_no_drift_when_inside_interval`; `test_drift_counts_only_trades_under_current_champion`; `test_drift_queues_retrain`.

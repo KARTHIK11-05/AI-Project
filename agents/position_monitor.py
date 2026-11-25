@@ -40,7 +40,7 @@ class MonitorResult:
     errors: tuple[tuple[str, str], ...]       # (trade id, reason); the others carry on
 
 
-def _default_reader() -> Reader:
+def default_reader() -> Reader:
     from data.db import get_ohlcv
     return get_ohlcv
 
@@ -48,7 +48,7 @@ def _default_reader() -> Reader:
 def market_calendar(*, reader: Reader | None = None, today: date | None = None) -> NSECalendar:
     """NSE trading days: the benchmark's history in the lake, weekdays after it."""
     today = today or datetime.now(IST).date()
-    reader = reader or _default_reader()
+    reader = reader or default_reader()
     return NSECalendar(reader(config.BENCHMARK_TICKER, None, today, today).index)
 
 
@@ -98,7 +98,7 @@ def check_positions(*, store, now: datetime, reader: Reader | None = None) -> Mo
     A position whose prices cannot be read is listed in `errors`; the rest carry on."""
     if now.tzinfo is None:
         raise ValueError("now must carry a timezone")
-    reader = reader or _default_reader()
+    reader = reader or default_reader()
     asof = now.astimezone(IST).date()
     rows = store.query("SELECT * FROM positions WHERE status = 'open' ORDER BY trade_id")
     checked, closed, errors = [], [], []

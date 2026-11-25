@@ -270,6 +270,11 @@ def due(now, *, last_run, calendar) -> bool: ...   # NSE hours, and once after t
 def run_once(*, store, now=None, reader=None, calendar=None, last_run=None) -> MonitorResult | None: ...   # pauses on DOWNLOADING or MAINTENANCE; heartbeat always
 def market_calendar(*, reader=None, today=None) -> NSECalendar: ...   # benchmark history, weekdays after
 
+# agents/watchlist_monitor.py  (TRD 12.2, Task 5.2, D53, D74) — promotion never opens a position
+def check_watchlist(*, store, now, reader=None) -> WatchResult: ...   # drop at the stop; promote near the trigger or on a newer Immediate scan
+def run_once(*, store, now=None, reader=None, calendar=None) -> WatchResult | None: ...   # NSE hours; pauses; heartbeat
+# WatchResult: checked, promoted, dropped, errors; statuses WATCHING, PROMOTED, DROPPED
+
 # agents/sentiment.py  (TRD 11.4, Task 4.8, D9, D68) — display only; the scanner never reads sentiment_log
 def log_sentiment(tickers, *, store, now=None, feeds=None, fetch=None, names=None, scorer=None, model_version=None) -> dict[str, int]: ...   # one row per headline
 def card_sentiment(ticker, *, store, now) -> Sentiment: ...   # mean of distinct headlines in SENTIMENT_WINDOW_HOURS; label positive|negative|neutral|unavailable
@@ -447,7 +452,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Agents | `agents/sentiment.py` | built (4.8) |
 | Agents | `agents/alert_volume.py` | built (4.10): the live run's alert-volume review |
 | Agents | `agents/position_monitor.py` | built (5.1) |
-| Agents | `agents/watchlist_monitor.py` | planned (5.2) |
+| Agents | `agents/watchlist_monitor.py` | built (5.2) |
 | Agents | `agents/learning.py` | planned (5.3-5.4) |
 | Agents | `agents/garbage_collector.py` | planned (5.5) |
 | Agents | `agents/maintenance.py` | planned (5.5) |

@@ -72,7 +72,9 @@ SCHEMA: dict[str, str] = {
         trigger_level REAL NOT NULL,
         stop          REAL NOT NULL,
         added_at      TEXT NOT NULL,
-        status        TEXT NOT NULL""",
+        status        TEXT NOT NULL,
+        changed_at    TEXT,
+        reason        TEXT""",
     "positions": """
         trade_id      TEXT PRIMARY KEY,
         ticker        TEXT NOT NULL,

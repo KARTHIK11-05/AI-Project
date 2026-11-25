@@ -20,7 +20,8 @@ TRD_TABLES = {
     "quarantine": ["ticker", "check_failed", "detail", "since"],
     "scans": ["scan_id", "asof", "model_version", "stage_counts", "wait", "created_at"],
     "candidates": ["scan_id", "ticker", "bucket", "record"],
-    "watchlist": ["ticker", "trigger_level", "stop", "added_at", "status"],
+    "watchlist": ["ticker", "trigger_level", "stop", "added_at", "status",
+                  "changed_at", "reason"],                                     # D74
     "positions": ["trade_id", "ticker", "entry_date", "entry", "stop", "target", "status",
                   "exit_date", "exit_price", "outcome", "r_multiple", "model_version",
                   "signal_date", "scan_id", "candidate_record", "risk_pct", "return_pct",
