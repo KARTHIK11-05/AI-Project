@@ -17,6 +17,11 @@ items is recorded in `FetchResult.failures` and the other feeds carry on.
 stores it in `news_events`, applies official denials and sends the alerts that are due
 within the rate limits; `alerts` and `acknowledge` serve the dashboard. This module reads
 the `positions` table and never writes it (TRD 11.3).
+
+    python -m agents.news_agent cycle [--trial | --db PATH] [--tickers T,...] [--log PATH]
+
+runs one cycle and appends a line to the cycle log (Task 4.10, D71); `--trial` is the
+one-week live run: `NEWS_TRIAL_TICKERS` in its own store under `NEWS_TRIAL_DIR`.
 """
 from __future__ import annotations
 
@@ -26,6 +31,7 @@ import html
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -416,12 +422,14 @@ class CycleResult:
 def run_cycle(*, store, now: datetime | None = None, feeds: Sequence[Feed] | None = None,
               fetch: Fetch | None = None, names: Mapping[str, Sequence[str]] | None = None,
               llm=event_classifier.ollama_llm, reader=None,
-              labelled: Sequence[Mapping] | None = None) -> CycleResult:
-    """One news cycle for the tracked tickers: ingest, classify, verify, assess, store in
-    news_events, apply official denials, then send the alerts that are due within the rate
-    limits. A story that fails is logged and skipped; the rest carry on."""
+              labelled: Sequence[Mapping] | None = None,
+              tickers: Iterable[str] | None = None) -> CycleResult:
+    """One news cycle for the tracked tickers (or `tickers`, as the live run names them,
+    D71): ingest, classify, verify, assess, store in news_events, apply official denials,
+    then send the alerts that are due within the rate limits. A story that fails is logged
+    and skipped; the rest carry on."""
     now = _aware(now)
-    tickers = tuple(tracked_tickers(store))
+    tickers = tuple(sorted(set(tickers))) if tickers is not None else tuple(tracked_tickers(store))
     if not tickers:
         return CycleResult((), (), (), (), (), (), ())
     ingested = ingest(tickers, feeds=feeds, fetch=fetch, names=names, now=now)
@@ -605,3 +613,69 @@ def _send_alerts(store, now: datetime) -> tuple[tuple[str, ...], tuple[str, ...]
         else:
             held_back.append(r["id"])
     return tuple(alerted), tuple(held_back)
+
+
+# --- Command line (Task 4.10, D71) --------------------------------------------------------
+
+HEARTBEAT = "news_agent"
+
+
+def cycle_record(result: CycleResult | None, *, at: datetime, seconds: float,
+                 error: str | None = None) -> dict:
+    """One line of the cycle log: counts, the feeds that failed, and a crash if any."""
+    r = result or CycleResult((), (), (), (), (), (), ())
+    return {"at": at.isoformat(), "tickers": len(r.tickers), "written": len(r.written),
+            "alerted": len(r.alerted), "held_back": len(r.held_back), "errors": len(r.errors),
+            "failures": sorted({f.outlet for f in r.failures}), "seconds": round(seconds, 1),
+            **({"crash": error} if error else {})}
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """python -m agents.news_agent cycle [--trial | --db PATH] [--tickers T,...] [--log PATH]"""
+    import argparse
+
+    from core.state import StateStore
+
+    parser = argparse.ArgumentParser(prog="python -m agents.news_agent",
+                                     description="Run one news cycle.")
+    parser.add_argument("command", choices=["cycle"])
+    where = parser.add_mutually_exclusive_group()
+    where.add_argument("--trial", action="store_true",
+                       help="the one-week live run: NEWS_TRIAL_TICKERS in NEWS_TRIAL_DIR/state.sqlite")
+    where.add_argument("--db", type=Path, help="state file (default: the system's state.sqlite)")
+    parser.add_argument("--tickers", help="comma-separated tickers (default: held and watched)")
+    parser.add_argument("--log", type=Path, help="append one JSON line per cycle to this file")
+    args = parser.parse_args(argv)
+    tickers = [t.strip() for t in args.tickers.split(",") if t.strip()] if args.tickers else None
+    db, log_path = args.db, args.log
+    if args.trial:
+        db = config.NEWS_TRIAL_DIR / "state.sqlite"
+        log_path = log_path or config.NEWS_TRIAL_DIR / "cycles.jsonl"
+        tickers = tickers or list(config.NEWS_TRIAL_TICKERS)
+    at, start = datetime.now(IST), time.perf_counter()
+    store = StateStore(db)
+    result, error = None, None
+    try:
+        result = run_cycle(store=store, tickers=tickers)
+    except Exception as exc:                          # logged and recorded; the next cycle retries
+        log.exception("news cycle failed")
+        error = f"{type(exc).__name__}: {exc}"
+    try:
+        record = cycle_record(result, at=at, seconds=time.perf_counter() - start, error=error)
+        problems = ([f"feeds failed: {', '.join(record['failures'])}"] if record["failures"] else [])
+        problems += [f"{record['errors']} stories failed"] if record["errors"] else []
+        problems += [f"cycle failed: {error}"] if error else []
+        store.write_heartbeat(HEARTBEAT, last_error="; ".join(problems) or None, at=at.isoformat())
+    finally:
+        store.close()
+    if log_path is not None:
+        log_path = Path(log_path)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(log_path, "a", encoding="utf-8", newline="\n") as fh:
+            fh.write(json.dumps(record, sort_keys=True) + "\n")
+    print(json.dumps(record, sort_keys=True))
+    return 1 if error else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

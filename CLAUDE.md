@@ -249,11 +249,17 @@ def link_tickers(item: NewsItem, names) -> tuple[str, ...]: ...
 def credited_outlet(text, outlet) -> str | None: ...   # "(PTI)", "according to Reuters"; never tier 0
 def cluster_stories(linked: Iterable[tuple[NewsItem, str]]) -> tuple[Cluster, ...]: ...   # per ticker, NEWS_DUPLICATE_*
 def ingest(tickers, *, feeds=None, fetch=None, names=None, now=None) -> IngestResult: ...   # clusters, failures, n_items, n_linked
-def run_cycle(*, store, now=None, feeds=None, fetch=None, names=None, llm=ollama_llm, reader=None, labelled=None) -> CycleResult: ...   # Task 4.6, D65
+def run_cycle(*, store, now=None, feeds=None, fetch=None, names=None, llm=ollama_llm, reader=None, labelled=None, tickers=None) -> CycleResult: ...   # Task 4.6, D65; tickers replaces the tracked ones (D71)
 #   new or changed stories: classify, verify, assess, write news_events; official denials; then alerts within NEWS_ALERT_* limits
 def alerts(store, *, unseen_only=True) -> list[Alert]: ...   # Alert: ALERT_FIELDS, suggested_action always "review"
 def acknowledge(store, event_id) -> None: ...   # marks an alert seen; KeyError if unknown
 # CycleResult: tickers, written, alerted, held_back, reversals, errors, failures
+def main(argv=None) -> int: ...   # python -m agents.news_agent cycle [--trial | --db PATH] [--tickers T,...] [--log PATH]: one cycle, heartbeat, cycle-log line (D71)
+
+# agents/alert_volume.py  (Task 4.10, D71) — python -m agents.alert_volume --trial [--start DATE] [--days N] [--review PATH] [--out PATH]
+def alert_volume_summary(store, *, start, days=None) -> AlertVolume: ...   # per IST day, per ticker, most in any NEWS_ALERT_WINDOW_HOURS; within_limits; not_alerted with the reason
+def read_cycles(path, *, start, days=None) -> Cycles: ...   # cycle log: n, longest gap, feed failures, crashes, alerts sent
+def render_alert_review(summary, *, cycles=None, review=None, tickers=None) -> str: ...   # reports/alert_volume_review.md; false and missed alerts from the review file
 # Cluster: id, ticker, items; headline, first_seen, sources() (labelled-set shape: name, tier, repeats?, note?), outlets, corroboration
 
 # agents/sentiment.py  (TRD 11.4, Task 4.8, D9, D68) — display only; the scanner never reads sentiment_log
@@ -431,6 +437,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Agents | `agents/impact_assessor.py` | built (4.5) |
 | Agents | `agents/news_eval.py` | built (4.1) |
 | Agents | `agents/sentiment.py` | built (4.8) |
+| Agents | `agents/alert_volume.py` | built (4.10): the live run's alert-volume review |
 | Agents | `agents/position_monitor.py` | planned (5.1) |
 | Agents | `agents/watchlist_monitor.py` | planned (5.2) |
 | Agents | `agents/learning.py` | planned (5.3-5.4) |

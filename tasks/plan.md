@@ -103,6 +103,7 @@ config.py ── CLAUDE.md
                 agents/news_* ───────────┘            ▼
                 (event veto, alerts)        agents/position_monitor, watchlist_monitor
                 agents/sentiment (FinBERT via models/sentiment_model; cards only)
+                agents/alert_volume (one-week live run review, D71)
                                             agents/learning (log, drift, retrain) ──► bakeoff
                                             agents/reasoning (Ollama + number check)
                                                       │

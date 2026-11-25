@@ -252,6 +252,10 @@ NEWS_ALERT_MIN_SEVERITY = "medium"   # low is routine by the D57 rules: stored, 
 NEWS_ALERT_WINDOW_HOURS = 24
 NEWS_ALERT_MAX_PER_TICKER = 3
 NEWS_ALERT_MAX_TOTAL = 10
+# One-week live run (Task 4.10, D71): the news cycle on these tickers, in its own state file
+NEWS_TRIAL_TICKERS = ("ADANIENT.NS", "BHARTIARTL.NS", "HDFCBANK.NS", "ICICIBANK.NS", "INFY.NS",
+                      "ITC.NS", "LT.NS", "RELIANCE.NS", "SBIN.NS", "TCS.NS")
+NEWS_TRIAL_DAYS = 7
 # Sentiment (TRD 11.4, D9, D68): display-only, never scored. FinBERT from the local Hugging
 # Face cache at a pinned revision; a card shows the mean score of the distinct headlines
 # logged on the ticker in the last SENTIMENT_WINDOW_HOURS, labelled neutral within the band
@@ -286,6 +290,7 @@ REPORTS_DIR = ROOT / "reports"
 REGISTRY_DIR = ROOT / "models" / "registry"
 TRACKER_PATH = ROOT / "tracker" / "phase_status.json"
 NEWS_LABELLED_PATH = ROOT / "tests" / "fixtures" / "news_labelled.jsonl"   # frozen (D57)
+NEWS_TRIAL_DIR = ROOT / "data" / "news_trial"   # the live run's state.sqlite and cycles.jsonl (D71)
 
 
 # --- Validation -----------------------------------------------------------------------
@@ -538,6 +543,10 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "NEWS_ALERT_WINDOW_HOURS": (_num(0, lo_open=True), "a number > 0"),
     "NEWS_ALERT_MAX_PER_TICKER": (_int(1), "an int >= 1"),
     "NEWS_ALERT_MAX_TOTAL": (_int(1), "an int >= 1"),
+    "NEWS_TRIAL_TICKERS": (lambda v: isinstance(v, tuple) and len(v) > 0 and len(set(v)) == len(v)
+                           and all(isinstance(t, str) and t.endswith(".NS") and len(t) > 3 for t in v),
+                           "a non-empty tuple of distinct .NS tickers"),
+    "NEWS_TRIAL_DAYS": (_int(1), "an int >= 1"),
     "FINBERT_MODEL": (_str, "a non-empty Hugging Face model id"),
     "FINBERT_REVISION": (lambda v: isinstance(v, str) and len(v) == 40
                          and set(v) <= set("0123456789abcdef"), "a 40-character commit hash"),

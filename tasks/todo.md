@@ -589,6 +589,7 @@ Operational task: run the news agent for seven days on a small watched list.
 - **Acceptance:** `reports/alert_volume_review.md` shows alerts per day and per ticker against the configured limit, with any missed or false alert noted.
 - **Verify:** read the review note.
 - **Depends on:** 4.6. **Files:** `reports/alert_volume_review.md`, `tests/test_alert_volume.py`. **Size:** S (one week elapsed)
+Started 2026-11-25 (D71): `python -m agents.news_agent cycle --trial` on the ten `NEWS_TRIAL_TICKERS`, every 30 minutes from the Windows task "TradingV2 news week" until 2026-12-02; the first cycle (07:51 IST) stored 9 stories and sent 1 alert. After the week: review the alerts, then `python -m agents.alert_volume --trial` writes the report.
 
 ### GATE 4 — Event risk and live overlays
 - [ ] **`test_news_no_position_write`** passes.

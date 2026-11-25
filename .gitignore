@@ -24,3 +24,6 @@ models/registry/*
 .idea/
 Thumbs.db
 .DS_Store
+
+# The one-week news run (D71): its own state store and cycle log
+data/news_trial/
