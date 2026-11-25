@@ -129,7 +129,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `app.py` | The Streamlit dashboard (`streamlit run app.py`): one page at a time from the sidebar, with the chat box. | Built (5.7) |
 | `ui/pages_scan.py` | The Status and Scan pages and the candidate card, with its chart, explanation and Take paper trade button. | Built (5.7) |
 | `ui/pages_monitor.py` | The Watchlist (with what changed since your last visit), Positions, Alerts (each to acknowledge) and Learning (drift and retrain history) pages. | Built (5.8) |
-| `ui/chat.py` | The chat box for filtering candidates and asking about one of them. | Planned (5.9) |
+| `ui/chat.py` | The chat box: filters candidates by quadrant and answers a question about one candidate or alert from its record, with the number check; it will not compare scans. | Built (5.9) |
 | `charts/component.py` | Draws the candle chart with swings, zones and trade lines, and saves pictures of past setups for checking by eye. | Exists |
 | `charts/frontend/` | The self-hosted chart library (Lightweight Charts v4.2.0) and its licence. | Exists |
 | `ops/system_controller.py` | Starts the whole system, makes sure only one copy runs, and shuts it down cleanly. | Planned (5.10, 5.12) |

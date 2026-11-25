@@ -737,6 +737,8 @@ Monthly: drop duplicate and expired news items, prune scan caches older than 90 
 
 **Chat.** A simple box that filters current candidates by quadrant and answers questions about one candidate or one alert from its JSON record. It uses the same number check. It does not compare across past scans in v2.
 
+*Exactly (D79).* `ui.chat.answer(question, record, *, llm, kind)` refuses a question that names an earlier, previous, past, other or yesterday's scan, or asks to compare scans, without calling the model. Otherwise it asks the model to answer from the record's `explain_input` JSON only; an answer that fails `number_check` is replaced by a fixed sentence and the record's template. `filter_by_quadrant` narrows the current scan's candidates (the session's scan, else the latest saved one); the box offers those candidates and the latest alerts as subjects.
+
 ## 14. Data schemas
 
 Prices and research outputs are Parquet files; everything that changes at runtime is a table in `state.sqlite`.

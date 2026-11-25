@@ -666,11 +666,12 @@ Done (D79): AppTest covers each page element; the owner's hand-run scan is Check
 - **Depends on:** 5.7, 5.4. **Files:** `ui/pages_monitor.py`, `tests/test_app_pages.py`. **Size:** M
 Done (D79): last watchlist visit kept in SQLite; alerts acknowledged from the page.
 
-### - [ ] Task 5.9: Chat box
+### - [x] Task 5.9: Chat box
 Quadrant filter and questions about one candidate or one alert, answered from its JSON with the number check.
 - **Tests first:** `test_chat_filters_candidates_by_quadrant`; `test_chat_answer_passes_number_check_or_falls_back`; `test_chat_refuses_cross_scan_comparison`.
 - **Verify:** `pytest tests/test_chat.py`.
 - **Depends on:** 5.7. **Files:** `ui/chat.py`, `tests/test_chat.py`. **Size:** S
+Done (D79): refusal before any model call; fallback to the template on a failed number check.
 
 ### Checkpoint 5B
 - [ ] `pytest -m "not network"` is green.
