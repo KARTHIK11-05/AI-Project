@@ -8,6 +8,7 @@ Read this first in every coding session. It names every module and public functi
 2. Work the next unticked task in `tasks/todo.md`, test first.
 3. **Stop and report after every sub-phase** (checkpoint or gate). Do not start the next sub-phase until the owner says so.
    Owner exception for the three-day sprint (D72, 25 Nov 2026): Phase 5 code starts before Gate 4 closes; Checkpoints 5A and 5C are reported briefly without stopping; Checkpoint 5B and every gate still stop.
+   Owner decision D80 (25 Nov 2026): the paper is submitted in January 2027, so Gate 5 closes on the built system; the three-month paper-trading period and the go/no-go (Tasks 5.15-5.16) move to sub-phase 5E after the submission. Never describe backtest or holdout results as a live track record.
 4. End by updating the tracker through `python -m tracker`, never by hand.
 
 ## Rules that must not be reversed

@@ -794,5 +794,6 @@ Each PRD gate item maps to one row here. A phase is Complete when every row for 
 | 5 | `test_selftest_halts`, `test_duplicate_launch`, `test_shutdown_finishes_task` | Lifecycle safety. |
 | 5 | `test_explanation_number_check` | An explanation with an invented number is rejected. |
 | 5 | `test_retrain_logged` | Every retrain writes a `retrain_log` row with both versions. |
-| 5 | `reports/paper_vs_backtest.md`, go/no-go note | Paper gate met and decision recorded. |
+| 5 | `reports/paper_vs_backtest.md` | Paper trades so far against the backtest; a small sample is stated as such (D80). |
+| 5E | `reports/paper_vs_backtest.md`, go/no-go note | After the submission: 30 trades over 3 months, decision recorded (D80). |
 | All | Docs check at each gate | PRD, TRD and flow diagram match the code as built. |

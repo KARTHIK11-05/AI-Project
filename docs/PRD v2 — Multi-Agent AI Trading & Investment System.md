@@ -213,7 +213,7 @@ Everything the bake-off stands on. The harness is the riskiest module in the pro
 - [ ] Alert volume over a live run (three days, D72) is reviewed against a set limit.
 - [ ] Dashboard and reports state that sentiment and fundamentals carry no backtest claim.
 
-### Phase 5 - Operations, dashboard and paper-trading gate (about 2 weeks, then at least 3 months of paper trading)
+### Phase 5 - Operations, dashboard and paper-trading gate (about 2 weeks; the 3 months of paper trading follow the January 2027 submission, D80)
 
 1. Controller with single-instance lock, boot self-test and graceful shutdown.
 2. Streamlit dashboard live from boot: status, candidates, charts, alerts, explanation.
@@ -228,6 +228,10 @@ Everything the bake-off stands on. The harness is the riskiest module in the pro
 - [ ] A shutdown signal during a task lets the task finish first.
 - [ ] Position monitor handles any number of open positions.
 - [ ] Every closure appears in the learning log; every model swap shows before and after metrics.
+- [ ] Paper results so far compared with the backtest in `reports/paper_vs_backtest.md`, which states when the sample is too small to judge.
+
+**After the submission (D80)**
+
 - [ ] At least 30 closed paper trades over at least 3 months, all made by v2.
 - [ ] Paper results compared with the backtest; any gap outside tolerance investigated.
 - [ ] Go/no-go decision written down.
@@ -321,6 +325,7 @@ Newest first. D1-D5 are carried from v1; D6-D20 were made on 12 Nov 2026 with th
 
 | ID | Date | Decision | Reason |
 | --- | --- | --- | --- |
+| D80 | 2026-11-25 | Owner decision: the project is submitted as a paper in January 2027, so the three-month paper-trading period no longer gates the build. Phase 5 now closes at Gate 5 on the built and tested system: the lifecycle tests, the learning loop, and `reports/paper_vs_backtest.md` from Task 5.14, which reports whatever paper trades have closed by then and says plainly when there are fewer than 30 or less than three months. The paper-trading period (Task 5.15), the 30 stable days and the go/no-go (Task 5.16) move to sub-phase 5E, after the submission. Until 5E is done the system has no live track record, and no result may be described as one. | Three months of paper trading would end after the deadline. The backtest folds and the holdout, scored once (rule 8), are the evidence for the paper; the system keeps running and logging paper trades, so 5E can follow without new code. |
 | D79 | 2026-11-25 | Dashboard (Tasks 5.7-5.9). Streamlit pages over `StateStore` and the registry only; the scan button scans the lake's last trading day (`scanner.last_trading_day`); explanations and charts are drawn on request, not for every card; the watchlist page keeps its last visit as the heartbeat `dashboard.watchlist_visit`; the chat box refuses comparisons across scans. | A full scan takes about two minutes and an explanation several seconds, so on-request keeps the page quick. Keeping the last visit in SQLite means "promoted since your last visit" survives a restart (rule 11). |
 | D78 | 2026-11-25 | Explanations (Task 5.6). The model sees the record plus the probabilities in percent; the number check accepts a figure equal to an input value rounded to the decimals shown, ignores separators, percent signs and signs, and reads numbers inside the input's text values; anything else discards the text for the template. | A strict exact match would reject "1,523.40" for 1523.4 and "43%" for 0.43; rounding to what is shown adds no new figure, and the percent fields are given to the model as input, so rule 10 holds. The first real Qwen3.5 9B explanation of a candidate passed the check. |
 | D77 | 2026-11-25 | Garbage collection and maintenance (Task 5.5). Expired news means Unconfirmed and never alerted, after `GC_NEWS_EXPIRE_DAYS` = 30; a duplicate is a second row of the same ticker and headline within `NEWS_DUPLICATE_HOURS`. Scans go after `GC_SCAN_CACHE_DAYS` = 90. Two narrow deletes join `StateStore`: `prune_news_events` (refuses alerts) and `prune_scans`. Maintenance jobs run only outside market hours; their last runs are heartbeats; the status is restored after each. | Developing and Confirmed stories feed the impact analogs, so only stories nobody could act on expire. Running jobs after the close keeps the monitors from pausing in NSE hours. The weekly lake refresh means a paper trade's close is seen up to a week late; its outcome is still exact, because the monitor replays every day's bar. |
