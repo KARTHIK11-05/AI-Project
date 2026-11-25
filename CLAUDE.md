@@ -294,6 +294,13 @@ def due_jobs(store, *, now) -> list[str]: ...   # lake_refresh weekly, garbage_c
 def run_due(*, store, now=None, jobs=None, pending_retrain=None) -> list[str]: ...   # outside market hours; DOWNLOADING or MAINTENANCE, then restored
 # core/state.py: StateStore.prune_news_events(ids) (refuses alerts), StateStore.prune_scans(scan_ids)
 
+# agents/reasoning.py  (TRD 13, Task 5.6, rule 10, D78) — the number check
+def explain(record, *, llm=ollama_text, kind="trade candidate") -> Explanation: ...   # text, source (llm | template), rejected, error
+def number_check(text, record) -> tuple[str, ...]: ...   # figures not in the input JSON; empty passes
+def explain_input(record) -> dict: ...   # record + p_cal_pct, p_adj_pct
+def template(record) -> str: ...   # fixed words, only the record's figures; alerts too
+def ollama_text(prompt, *, post=None) -> str: ...
+
 # agents/sentiment.py  (TRD 11.4, Task 4.8, D9, D68) — display only; the scanner never reads sentiment_log
 def log_sentiment(tickers, *, store, now=None, feeds=None, fetch=None, names=None, scorer=None, model_version=None) -> dict[str, int]: ...   # one row per headline
 def card_sentiment(ticker, *, store, now) -> Sentiment: ...   # mean of distinct headlines in SENTIMENT_WINDOW_HOURS; label positive|negative|neutral|unavailable
@@ -475,7 +482,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Agents | `agents/learning.py` | built: log and drift (5.3), retrain and promotion (5.4) |
 | Agents | `agents/garbage_collector.py` | built (5.5) |
 | Agents | `agents/maintenance.py` | built (5.5) |
-| Agents | `agents/reasoning.py` | planned (5.6) |
+| Agents | `agents/reasoning.py` | built (5.6) |
 | Dashboard | `app.py` | planned (5.7) |
 | Dashboard | `ui/pages_scan.py` | planned (5.7) |
 | Dashboard | `ui/pages_monitor.py` | planned (5.8) |

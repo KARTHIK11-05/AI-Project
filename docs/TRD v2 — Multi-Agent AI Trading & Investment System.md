@@ -730,6 +730,8 @@ Monthly: drop duplicate and expired news items, prune scan caches older than 90 
 
 **Explanation.** `agents/reasoning.py` sends the candidate record as JSON to Qwen3.5 9B (`NEWS_LLM_MODEL`, D62) through Ollama with an instruction to explain it and add no figure. After generation, a check extracts every number from the text and confirms each one appears in the input JSON. If any does not, the text is discarded and a fixed template is shown instead.
 
+*Exactly (D78).* `explain(record, *, llm, kind)` sends `explain_input(record)`: the record plus `p_cal_pct` and `p_adj_pct` (the probabilities in percent, one decimal), because a reader expects 43% rather than 0.43 and those figures are then part of the input. `ollama_text` is the call: temperature 0, `SEED`, thinking off, plain text. `number_check(text, record)` takes every figure in the text that is not glued to a word before it ("Q2", "v1" and "TCS.NS" are not figures), drops thousands separators and percent signs, compares magnitudes, and accepts a figure when an input value rounded half up to the decimals the text shows equals it; numbers inside the input's text values (dates, tickers, bands) count as input. Any figure left over, an empty answer or a failed call gives `template(record)`, fixed words around the record's own fields, which passes the same check; an alert record gets the alert template. The answer says which it is (`source`: llm or template) and lists the rejected figures.
+
 **Chat.** A simple box that filters current candidates by quadrant and answers questions about one candidate or one alert from its JSON record. It uses the same number check. It does not compare across past scans in v2.
 
 ## 14. Data schemas

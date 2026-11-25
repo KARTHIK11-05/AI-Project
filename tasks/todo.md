@@ -646,12 +646,13 @@ Done (D77): expired (Unconfirmed, never alerted, 30 days) and duplicate news, sc
 
 ## Sub-phase 5B: Reasoning and dashboard
 
-### - [ ] Task 5.6: `agents/reasoning.py`
+### - [x] Task 5.6: `agents/reasoning.py`
 Candidate JSON to Qwen3.5 9B (D62) through Ollama, with the number check and the template fallback.
 - **Tests first:** **`test_explanation_number_check`** (text containing a number absent from the input JSON is discarded and the template is shown); `test_explanation_with_only_input_numbers_passes`; `test_number_formats_handled` (percent signs, thousands separators, rounding to the precision shown); `test_ollama_down_falls_back_to_template`; `test_template_contains_only_input_numbers`.
 - **Acceptance:** the Ollama call is injectable; one `network` test calls the real local model.
 - **Verify:** `pytest tests/test_reasoning.py`.
 - **Depends on:** Gate 4. **Files:** `agents/reasoning.py`, `tests/test_reasoning.py`. **Size:** S
+Done (D78): number check with rounding to the decimals shown; template fallback; the network test's real Qwen3.5 9B explanation passed the check.
 
 ### - [ ] Task 5.7: Dashboard — Status, Scan and candidate card
 - **Tests first** (Streamlit `AppTest`): `test_status_page_shows_champion_and_heartbeats`; `test_scan_button_shows_at_most_five_cards`; `test_wait_message_shows_rejection_counts`; `test_card_shows_every_candidate_field_and_no_position_size`; `test_take_paper_trade_button_writes_position`; `test_card_states_overlays_have_no_backtest_claim`; `test_app_reads_only_sqlite_and_registry` (source scan).
