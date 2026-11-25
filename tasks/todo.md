@@ -660,10 +660,11 @@ Done (D78): number check with rounding to the decimals shown; template fallback;
 - **Depends on:** 5.6, 5.1, 1.21. **Files:** `app.py`, `ui/pages_scan.py`, `tests/test_app_scan.py`. **Size:** M
 Done (D79): AppTest covers each page element; the owner's hand-run scan is Checkpoint 5B.
 
-### - [ ] Task 5.8: Dashboard — Watchlist, Positions, Alerts and Learning
+### - [x] Task 5.8: Dashboard — Watchlist, Positions, Alerts and Learning
 - **Tests first:** `test_watchlist_page_shows_promotions_since_last_visit`; `test_positions_page_shows_open_and_closed_with_r`; `test_alert_requires_acknowledgement`; `test_learning_page_shows_drift_status_and_retrain_history_with_before_after_metrics`.
 - **Verify:** `pytest tests/test_app_pages.py`; click through each page by hand.
 - **Depends on:** 5.7, 5.4. **Files:** `ui/pages_monitor.py`, `tests/test_app_pages.py`. **Size:** M
+Done (D79): last watchlist visit kept in SQLite; alerts acknowledged from the page.
 
 ### - [ ] Task 5.9: Chat box
 Quadrant filter and questions about one candidate or one alert, answered from its JSON with the number check.

@@ -382,6 +382,7 @@ def card_html(ticker, signal_date, *, reader=None) -> str: ...   # the candidate
 
 # app.py, ui/  (TRD 13, Tasks 5.7-5.9, D79) — streamlit run app.py; StateStore and registry only
 # ui/pages_scan.py: status_page(store), scan_page(store), card(store, result, record), run_scan(store); FIELDS
+# ui/pages_monitor.py: watchlist_page(store, now=None), positions_page(store), alerts_page(store), learning_page(store)
 
 # decision/scanner.py  (TRD 10, D53) — funnel, live_event, stage 5, champion via load_kit, SMC, gate, analogs, rank and cap
 def scan(asof: date) -> ScanResult: ...   # also *, tickers, reader, store, fetch, now, kit, funnel, detect, status_fn, vol_forecast (stand-ins for tests)
@@ -490,7 +491,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Agents | `agents/reasoning.py` | built (5.6) |
 | Dashboard | `app.py` | built (5.7) |
 | Dashboard | `ui/pages_scan.py` | built (5.7) |
-| Dashboard | `ui/pages_monitor.py` | planned (5.8) |
+| Dashboard | `ui/pages_monitor.py` | built (5.8) |
 | Dashboard | `ui/chat.py` | planned (5.9) |
 | Dashboard | `charts/component.py` | built (1.21) |
 | Ops | `ops/system_controller.py` | planned (5.10, 5.12) |
