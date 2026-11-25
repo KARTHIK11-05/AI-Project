@@ -22,7 +22,9 @@ TRD_TABLES = {
     "candidates": ["scan_id", "ticker", "bucket", "record"],
     "watchlist": ["ticker", "trigger_level", "stop", "added_at", "status"],
     "positions": ["trade_id", "ticker", "entry_date", "entry", "stop", "target", "status",
-                  "exit_date", "exit_price", "outcome", "r_multiple", "model_version"],
+                  "exit_date", "exit_price", "outcome", "r_multiple", "model_version",
+                  "signal_date", "scan_id", "candidate_record", "risk_pct", "return_pct",
+                  "days_held", "checked_at"],                                  # D73
     "learning_log": ["trade_id", "candidate_record", "outcome", "r_multiple", "days_held",
                      "model_version"],
     "retrain_log": ["run_id", "trigger", "champion_version", "challenger_version",

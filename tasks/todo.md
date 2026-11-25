@@ -606,12 +606,13 @@ Started 2026-11-25 (D71): `python -m agents.news_agent cycle --trial` on the ten
 
 ## Sub-phase 5A: Monitors and the learning loop
 
-### - [ ] Task 5.1: Paper trades and `position_monitor.py`
+### - [x] Task 5.1: Paper trades and `position_monitor.py`
 Take a candidate as a paper trade; check every open position against the trade rule; close on target, stop or timeout.
 - **Tests first:** `test_take_paper_trade_writes_position_with_model_version`; `test_monitor_closes_on_target_stop_and_timeout` (replayed prices); `test_monitor_outcome_equals_simulate_trade`; `test_monitor_handles_200_open_positions`; `test_monitor_runs_only_in_market_hours_and_once_after_close`; `test_monitor_pauses_during_downloading_and_maintenance`; `test_monitor_writes_heartbeat`.
 - **Acceptance:** the monitor contains no exit logic of its own; it calls `replay_trade`.
 - **Verify:** `pytest tests/test_position_monitor.py`.
 - **Depends on:** Gate 4. **Files:** `agents/position_monitor.py`, `core/state.py`, `tests/test_position_monitor.py`. **Size:** M
+Done (D73): positions gain signal date, scan id, the candidate as scored, risk, return, days held and last check; the monitor calls `replay_trade` and nothing else decides an exit. Built before Gate 4 closed, by D72.
 
 ### - [ ] Task 5.2: `watchlist_monitor.py`
 - **Tests first:** `test_promotes_when_price_reaches_trigger`; `test_promotes_when_score_rises_above_threshold`; `test_drops_when_price_hits_stored_stop`; `test_promotion_never_opens_a_position`; `test_watchlist_pauses_on_status`.

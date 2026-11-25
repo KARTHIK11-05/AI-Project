@@ -263,6 +263,13 @@ def read_cycles(path, *, start, days=None) -> Cycles: ...   # cycle log: n, long
 def render_alert_review(summary, *, cycles=None, review=None, tickers=None) -> str: ...   # reports/alert_volume_review.md; false and missed alerts from the review file
 # Cluster: id, ticker, items; headline, first_seen, sources() (labelled-set shape: name, tier, repeats?, note?), outlets, corroboration
 
+# agents/position_monitor.py  (TRD 12.2, Task 5.1, rules 3 and 6, D73) — no exit logic of its own
+def take_paper_trade(candidate, *, store, model_version, scan_id=None, calendar=None) -> str: ...   # trade id <ticker>@<signal date>; planned levels until entered
+def check_positions(*, store, now, reader=None) -> MonitorResult: ...   # replay_trade per open position; checked, closed, errors
+def due(now, *, last_run, calendar) -> bool: ...   # NSE hours, and once after the close
+def run_once(*, store, now=None, reader=None, calendar=None, last_run=None) -> MonitorResult | None: ...   # pauses on DOWNLOADING or MAINTENANCE; heartbeat always
+def market_calendar(*, reader=None, today=None) -> NSECalendar: ...   # benchmark history, weekdays after
+
 # agents/sentiment.py  (TRD 11.4, Task 4.8, D9, D68) — display only; the scanner never reads sentiment_log
 def log_sentiment(tickers, *, store, now=None, feeds=None, fetch=None, names=None, scorer=None, model_version=None) -> dict[str, int]: ...   # one row per headline
 def card_sentiment(ticker, *, store, now) -> Sentiment: ...   # mean of distinct headlines in SENTIMENT_WINDOW_HOURS; label positive|negative|neutral|unavailable
@@ -439,7 +446,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Agents | `agents/news_eval.py` | built (4.1) |
 | Agents | `agents/sentiment.py` | built (4.8) |
 | Agents | `agents/alert_volume.py` | built (4.10): the live run's alert-volume review |
-| Agents | `agents/position_monitor.py` | planned (5.1) |
+| Agents | `agents/position_monitor.py` | built (5.1) |
 | Agents | `agents/watchlist_monitor.py` | planned (5.2) |
 | Agents | `agents/learning.py` | planned (5.3-5.4) |
 | Agents | `agents/garbage_collector.py` | planned (5.5) |

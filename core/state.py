@@ -85,7 +85,14 @@ SCHEMA: dict[str, str] = {
         exit_price    REAL,
         outcome       TEXT,
         r_multiple    REAL,
-        model_version TEXT NOT NULL""",
+        model_version TEXT NOT NULL,
+        signal_date   TEXT,
+        scan_id       TEXT,
+        candidate_record TEXT,
+        risk_pct      REAL,
+        return_pct    REAL,
+        days_held     INTEGER,
+        checked_at    TEXT""",
     "learning_log": """
         trade_id         TEXT PRIMARY KEY,
         candidate_record TEXT NOT NULL,
@@ -138,6 +145,7 @@ SCHEMA: dict[str, str] = {
 _JSON_COLUMNS = {
     ("scans", "stage_counts"), ("candidates", "record"), ("learning_log", "candidate_record"),
     ("news_events", "sources"), ("news_events", "impact"),
+    ("positions", "candidate_record"),
 }
 _BOOL_COLUMNS = {("scans", "wait"), ("retrain_log", "promoted"), ("news_events", "acknowledged")}
 _READ_ONLY_SQL = re.compile(r"^\s*(SELECT|WITH)\b", re.IGNORECASE)

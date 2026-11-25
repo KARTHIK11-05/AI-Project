@@ -685,6 +685,8 @@ A Confirmed event rated high or critical within the last 72 hours makes Stage 5 
 
 All four read `system_status` before each cycle and pause during DOWNLOADING and MAINTENANCE.
 
+*Position monitor, exactly (D73).* `agents.position_monitor.take_paper_trade(candidate, *, store, model_version, scan_id=None, calendar=None) -> trade_id` opens a paper position for a candidate record: trade id `<ticker>@<signal date>` (taking it twice is refused), entry date the next trading day, the scan's planned entry, stop and target, status open, outcome open, the candidate as scored in `candidate_record`, the scan id and the champion version. Nothing is sized or sent (rule 3). `check_positions(*, store, now, reader=None) -> MonitorResult` reads each open position's full price history known at `now` (`data.db.get_ohlcv` with as-of the IST date) and calls `core.trade_rule.replay_trade` from its signal date. Once the entry bar exists the position takes the rule's own entry, stop, target and risk; when the rule closes it (target, stop, timeout, or no trade when the ATR is undefined) the row gets status closed, exit date and price, outcome, R, return and days held. The module compares no price with a level, so a paper trade ends exactly as the backtest label of the same signal would (rule 6). A position whose prices cannot be read goes into `errors` and the others carry on; there is no cap on the count. `due(now, *, last_run, calendar)` is true in NSE hours and once after the close on a trading day; `run_once(*, store, now, reader, calendar, last_run)` skips while `system_status` is DOWNLOADING or MAINTENANCE or the monitor is not due, and writes the `position_monitor` heartbeat every time, its `last_error` naming the positions that failed. `market_calendar()` builds the NSE calendar from the benchmark's history in the lake.
+
 ### 12.3 Learning loop
 
 1. **Log.** Every closure appends a row to `learning_log`: the candidate as scored, the outcome, realised R, days held, model version.
@@ -738,7 +740,7 @@ Prices and research outputs are Parquet files; everything that changes at runtim
 | SQLite | `scans` | scan\_id, asof, model\_version, stage\_counts, wait, created\_at |
 | SQLite | `candidates` | scan\_id, ticker, bucket (immediate or watchlist), record (full candidate record as JSON) |
 | SQLite | `watchlist` | ticker, trigger\_level, stop, added\_at, status |
-| SQLite | `positions` | trade\_id, ticker, entry\_date, entry, stop, target, status (open or closed), exit\_date, exit\_price, outcome, r\_multiple, model\_version |
+| SQLite | `positions` | trade\_id, ticker, entry\_date, entry, stop, target, status (open or closed), exit\_date, exit\_price, outcome, r\_multiple, model\_version, signal\_date, scan\_id, candidate\_record, risk\_pct, return\_pct, days\_held, checked\_at (D73) |
 | SQLite | `learning_log` | trade\_id, candidate\_record (as JSON), outcome, r\_multiple, days\_held, model\_version |
 | SQLite | `retrain_log` | run\_id, trigger, champion\_version, challenger\_version, champion\_metric, challenger\_metric, promoted, timestamp |
 | SQLite | `news_events` | id, timestamp, ticker, category, state, confidence, sources, summary, impact, acknowledged, alerted_at (D65) |

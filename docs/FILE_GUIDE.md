@@ -115,7 +115,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `agents/news_eval.py` | Loads the frozen labelled news set and scores the news modules against it (`python -m agents.news_eval`). | Built (4.1) |
 | `agents/sentiment.py` | Scores recent headlines with FinBERT and logs each score with its time and model version. Shown on cards only, never part of the score. | Exists |
 | `agents/alert_volume.py` | Counts the alerts the news agent sent over the live run, per day and per stock, against the limits, and writes the review (`python -m agents.alert_volume --trial`). | Exists |
-| `agents/position_monitor.py` | Watches open paper trades and closes them on target, stop or timeout. | Planned (5.1) |
+| `agents/position_monitor.py` | Records a candidate you take as a paper trade, and checks every open paper trade with the one trade rule, closing it on target, stop or timeout. | Built (5.1) |
 | `agents/watchlist_monitor.py` | Watches the watchlist and promotes or drops names. | Planned (5.2) |
 | `agents/learning.py` | Logs every closed trade, checks for drift and retrains the model on schedule. | Planned (5.3-5.4) |
 | `agents/garbage_collector.py` | Clears out old news and old scan caches. | Planned (5.5) |
