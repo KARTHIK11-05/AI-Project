@@ -626,11 +626,12 @@ Done (D74): drop on a close at the stop; promote near the trigger or on a newer 
 - **Depends on:** 5.1. **Files:** `agents/learning.py`, `tests/test_learning.py`. **Size:** S
 Done (D75): closures logged once from the monitor; drift against the Binomial interval around the analog pool's hit rate; `drift_checks` holds every check and the queued retrain.
 
-### - [ ] Task 5.4: Retrain job and promotion
+### - [x] Task 5.4: Retrain job and promotion
 Quarterly or on drift: rebuild the event table, refit the champion's model type as a challenger through `bakeoff.py`, promote only if it beats the champion.
 - **Tests first:** **`test_retrain_logged`** (every run writes a `retrain_log` row with both versions and both metrics, promoted or not); `test_challenger_promoted_only_when_expectancy_higher_and_interval_not_below`; `test_champion_json_unchanged_when_not_promoted`; `test_promotion_recalibrates_and_updates_medians`; `test_retrain_goes_through_registry_and_bakeoff_only` (source scan: `learning.py` imports no model library); `test_retrain_never_touches_holdout_lock`.
 - **Verify:** `pytest tests/test_retrain.py`.
 - **Depends on:** 5.3. **Files:** `agents/learning.py`, `tests/test_retrain.py`. **Size:** M
+Done (D76): challenger refitted through `run_bakeoff` on the newest test fold; promoted only on a higher expectancy with the interval's low end not below; every run in `retrain_log`. The default steps run only in a real retrain (hours); tests use stand-ins for them.
 
 ### - [ ] Task 5.5: `garbage_collector.py` and the maintenance schedule
 - **Tests first:** `test_gc_drops_duplicate_and_expired_news`; `test_gc_prunes_scan_cache_older_than_90_days`; `test_gc_never_deletes_closed_trades_alerts_or_retrain_rows`; `test_maintenance_schedule_weekly_monthly_quarterly`; `test_maintenance_sets_and_restores_status`.
