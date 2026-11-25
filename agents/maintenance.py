@@ -72,7 +72,7 @@ def default_jobs(store, now: datetime) -> dict[str, Callable[[], object]]:
     def lake_refresh():
         from data.downloader import sync_universe_data
         from data.quality_checker import run_quality_gate
-        sync_universe_data()
+        sync_universe_data(full=True)       # a refresh is in full: adjusted prices change (TRD 6)
         run_quality_gate()
 
     def garbage_collection():

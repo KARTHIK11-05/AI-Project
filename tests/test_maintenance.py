@@ -150,3 +150,16 @@ def test_maintenance_runs_a_queued_drift_retrain(store):
     ran = mt.run_due(store=store, now=NOW, jobs={j: lambda: None for j in mt.JOBS},
                      pending_retrain=lambda: calls.append("drift") or True)
     assert ran == ["drift_retrain"] and calls == ["drift"]
+
+
+def test_lake_refresh_downloads_in_full(store, monkeypatch):
+    """Without full, the downloader skips every ticker that has a file (it resumes a first
+    download), so a refresh would fetch nothing and the quality gate would then find the
+    whole lake stale."""
+    import data.downloader as dl
+    import data.quality_checker as qc
+    calls = []
+    monkeypatch.setattr(dl, "sync_universe_data", lambda **kw: calls.append(("sync", kw)))
+    monkeypatch.setattr(qc, "run_quality_gate", lambda **kw: calls.append(("gate", kw)))
+    mt.default_jobs(store, NOW)["lake_refresh"]()
+    assert calls == [("sync", {"full": True}), ("gate", {})]
