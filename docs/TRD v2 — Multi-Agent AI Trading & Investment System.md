@@ -706,6 +706,8 @@ How the retrain works with federated final training (section 9.6) is settled whe
 
 Monthly: drop duplicate and expired news items, prune scan caches older than 90 days, keep every closed trade, alert and retrain record permanently.
 
+*Exactly (D77).* `agents.garbage_collector.collect(*, store, now) -> GcResult` drops Unconfirmed news events that never alerted and were first seen more than `GC_NEWS_EXPIRE_DAYS` ago (Developing and Confirmed ones are the impact assessor's analogs and stay), and second rows of one story: same ticker and headline, first seen within `NEWS_DUPLICATE_HOURS` of the kept row, which keeps the alerted copy or else the earliest. It prunes scans created more than `GC_SCAN_CACHE_DAYS` ago with their candidates. The deletes are `StateStore.prune_news_events`, which refuses any alert, and `StateStore.prune_scans`; nothing deletes positions, the learning log or the retrain log. `agents.maintenance.run_due(*, store, now, jobs, pending_retrain)` is the hourly check: outside market hours it runs `due_jobs`, which are `lake_refresh` after `MAINTENANCE_LAKE_REFRESH_DAYS` (sync and quality gate, under DOWNLOADING), `garbage_collection` in a new calendar month and `retrain` in a new calendar quarter (both under MAINTENANCE), then a retrain a drift check queued. Each job's last run is its heartbeat `maintenance.<job>`, with the error if it failed; the status before the job is restored afterwards, whatever happened.
+
 ## 13. Dashboard and reasoning layer
 
 `app.py` is a Streamlit app that reads only from SQLite and the registry, so it can never hold state the rest of the system does not see.

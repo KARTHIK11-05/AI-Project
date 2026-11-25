@@ -287,6 +287,13 @@ def promote_challenger(challenger, *, table_hash, trained_through, registry_root
 def run_pending_retrain(*, store, now=None, steps=None) -> RetrainResult | None: ...
 # BakeoffSteps: build_events, score_champion, fit_challenger, promote; Score: version, expectancy, ci_low, ci_high, trades
 
+# agents/garbage_collector.py  (TRD 12.4, Task 5.5, D77) — never deletes trades, learning, alerts or retrains
+def collect(*, store, now) -> GcResult: ...   # expired and duplicate news, scans older than GC_SCAN_CACHE_DAYS
+# agents/maintenance.py  (TRD 12.2, Task 5.5, D77)
+def due_jobs(store, *, now) -> list[str]: ...   # lake_refresh weekly, garbage_collection monthly, retrain quarterly
+def run_due(*, store, now=None, jobs=None, pending_retrain=None) -> list[str]: ...   # outside market hours; DOWNLOADING or MAINTENANCE, then restored
+# core/state.py: StateStore.prune_news_events(ids) (refuses alerts), StateStore.prune_scans(scan_ids)
+
 # agents/sentiment.py  (TRD 11.4, Task 4.8, D9, D68) — display only; the scanner never reads sentiment_log
 def log_sentiment(tickers, *, store, now=None, feeds=None, fetch=None, names=None, scorer=None, model_version=None) -> dict[str, int]: ...   # one row per headline
 def card_sentiment(ticker, *, store, now) -> Sentiment: ...   # mean of distinct headlines in SENTIMENT_WINDOW_HOURS; label positive|negative|neutral|unavailable
@@ -466,8 +473,8 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Agents | `agents/position_monitor.py` | built (5.1) |
 | Agents | `agents/watchlist_monitor.py` | built (5.2) |
 | Agents | `agents/learning.py` | built: log and drift (5.3), retrain and promotion (5.4) |
-| Agents | `agents/garbage_collector.py` | planned (5.5) |
-| Agents | `agents/maintenance.py` | planned (5.5) |
+| Agents | `agents/garbage_collector.py` | built (5.5) |
+| Agents | `agents/maintenance.py` | built (5.5) |
 | Agents | `agents/reasoning.py` | planned (5.6) |
 | Dashboard | `app.py` | planned (5.7) |
 | Dashboard | `ui/pages_scan.py` | planned (5.7) |

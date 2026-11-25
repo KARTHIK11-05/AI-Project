@@ -633,10 +633,11 @@ Quarterly or on drift: rebuild the event table, refit the champion's model type 
 - **Depends on:** 5.3. **Files:** `agents/learning.py`, `tests/test_retrain.py`. **Size:** M
 Done (D76): challenger refitted through `run_bakeoff` on the newest test fold; promoted only on a higher expectancy with the interval's low end not below; every run in `retrain_log`. The default steps run only in a real retrain (hours); tests use stand-ins for them.
 
-### - [ ] Task 5.5: `garbage_collector.py` and the maintenance schedule
+### - [x] Task 5.5: `garbage_collector.py` and the maintenance schedule
 - **Tests first:** `test_gc_drops_duplicate_and_expired_news`; `test_gc_prunes_scan_cache_older_than_90_days`; `test_gc_never_deletes_closed_trades_alerts_or_retrain_rows`; `test_maintenance_schedule_weekly_monthly_quarterly`; `test_maintenance_sets_and_restores_status`.
 - **Verify:** `pytest tests/test_maintenance.py`.
 - **Depends on:** 5.4. **Files:** `agents/garbage_collector.py`, `agents/maintenance.py`, `tests/test_maintenance.py`. **Size:** M
+Done (D77): expired (Unconfirmed, never alerted, 30 days) and duplicate news, scans after 90 days; jobs outside market hours with the status restored.
 
 ### Checkpoint 5A
 - [ ] `pytest -m "not network"` is green.

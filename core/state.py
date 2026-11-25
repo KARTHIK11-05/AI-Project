@@ -416,6 +416,30 @@ class StateStore:
         with self._write() as conn:
             self._insert(conn, "news_events", event, upsert_key=["id"])
 
+    def prune_news_events(self, ids: Iterable[str]) -> None:
+        """Garbage collection (D77): deletes news events by id. An alert is kept permanently,
+        so a list that names one is refused whole."""
+        ids = list(ids)
+        if not ids:
+            return
+        marks = ", ".join("?" for _ in ids)
+        with self._write() as conn:
+            alerted = [r[0] for r in conn.execute(
+                f"SELECT id FROM news_events WHERE alerted_at IS NOT NULL AND id IN ({marks})", ids)]
+            if alerted:
+                raise ValueError(f"alerts are kept permanently; refusing to delete {alerted}")
+            conn.execute(f"DELETE FROM news_events WHERE id IN ({marks})", ids)
+
+    def prune_scans(self, scan_ids: Iterable[str]) -> None:
+        """Garbage collection (D77): deletes cached scans and their candidates."""
+        scan_ids = list(scan_ids)
+        if not scan_ids:
+            return
+        marks = ", ".join("?" for _ in scan_ids)
+        with self._write() as conn:
+            conn.execute(f"DELETE FROM candidates WHERE scan_id IN ({marks})", scan_ids)
+            conn.execute(f"DELETE FROM scans WHERE scan_id IN ({marks})", scan_ids)
+
     def write_sentiment(self, *, ticker: str, timestamp: str, source: str, score: float,
                         model_version: str) -> None:
         with self._write() as conn:

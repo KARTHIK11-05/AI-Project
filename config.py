@@ -267,6 +267,10 @@ SENTIMENT_NEUTRAL_BAND = 0.15   # |score| at or below this is neutral; the score
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
 DRIFT_INTERVAL_LEVEL = 0.95     # central Binomial interval of wins for the closed trades (D75)
+# Maintenance and garbage collection (TRD 12.2, 12.4, D77)
+MAINTENANCE_LAKE_REFRESH_DAYS = 7    # the weekly lake refresh
+GC_SCAN_CACHE_DAYS = 90         # cached scans older than this are pruned, with their candidates
+GC_NEWS_EXPIRE_DAYS = 30        # Unconfirmed stories that never alerted are dropped after this
 
 # --- Chart (TRD 13) -------------------------------------------------------------------
 CHART_BARS = 250                # bars drawn, ending at the last bar given
@@ -549,6 +553,9 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
                            "a non-empty tuple of distinct .NS tickers"),
     "NEWS_TRIAL_DAYS": (_int(1), "an int >= 1"),
     "DRIFT_INTERVAL_LEVEL": (lambda v: _num(0, 1)(v) and 0 < v < 1, "a number in (0, 1)"),
+    "MAINTENANCE_LAKE_REFRESH_DAYS": (_int(1), "an int >= 1"),
+    "GC_SCAN_CACHE_DAYS": (_int(1), "an int >= 1"),
+    "GC_NEWS_EXPIRE_DAYS": (_int(1), "an int >= 1"),
     "FINBERT_MODEL": (_str, "a non-empty Hugging Face model id"),
     "FINBERT_REVISION": (lambda v: isinstance(v, str) and len(v) == 40
                          and set(v) <= set("0123456789abcdef"), "a 40-character commit hash"),

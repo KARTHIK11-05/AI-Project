@@ -118,8 +118,8 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `agents/position_monitor.py` | Records a candidate you take as a paper trade, and checks every open paper trade with the one trade rule, closing it on target, stop or timeout. | Built (5.1) |
 | `agents/watchlist_monitor.py` | Watches the watchlist: promotes a stock when its price comes back near the trigger level or a newer scan ranks it Immediate, and drops it when price closes at its stop. Never opens a trade. | Built (5.2) |
 | `agents/learning.py` | Logs every closed trade, checks whether recent results have fallen below what the model promised (drift) and queues a retrain when they have; retrains the model on schedule. | Built (5.3, 5.4) |
-| `agents/garbage_collector.py` | Clears out old news and old scan caches. | Planned (5.5) |
-| `agents/maintenance.py` | Schedules the weekly, monthly and quarterly upkeep jobs. | Planned (5.5) |
+| `agents/garbage_collector.py` | Clears out old unconfirmed news, repeated copies of a story and scan caches older than 90 days; never deletes trades, alerts or retrain records. | Built (5.5) |
+| `agents/maintenance.py` | Runs the weekly price refresh, the monthly clean-up and the quarterly retrain after market hours, pausing the monitors while each runs. | Built (5.5) |
 | `agents/reasoning.py` | Asks the local LLM to explain a candidate and rejects any text containing an invented number. | Planned (5.6) |
 
 ## Dashboard and operations
