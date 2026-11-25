@@ -21,7 +21,7 @@ the `positions` table and never writes it (TRD 11.3).
     python -m agents.news_agent cycle [--trial | --db PATH] [--tickers T,...] [--log PATH]
 
 runs one cycle and appends a line to the cycle log (Task 4.10, D71); `--trial` is the
-one-week live run: `NEWS_TRIAL_TICKERS` in its own store under `NEWS_TRIAL_DIR`.
+live run: `NEWS_TRIAL_TICKERS` in its own store under `NEWS_TRIAL_DIR`.
 """
 from __future__ import annotations
 
@@ -641,7 +641,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("command", choices=["cycle"])
     where = parser.add_mutually_exclusive_group()
     where.add_argument("--trial", action="store_true",
-                       help="the one-week live run: NEWS_TRIAL_TICKERS in NEWS_TRIAL_DIR/state.sqlite")
+                       help="the live run: NEWS_TRIAL_TICKERS in NEWS_TRIAL_DIR/state.sqlite")
     where.add_argument("--db", type=Path, help="state file (default: the system's state.sqlite)")
     parser.add_argument("--tickers", help="comma-separated tickers (default: held and watched)")
     parser.add_argument("--log", type=Path, help="append one JSON line per cycle to this file")

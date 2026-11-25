@@ -1,4 +1,4 @@
-"""Alert volume over the one-week live run (Task 4.10, TRD 11.1, D65, D71).
+"""Alert volume over the live run (Task 4.10, TRD 11.1, D65, D71).
 
 `alert_volume_summary` reads `news_events` and counts the alerts sent in a window, per day
 (IST) and per ticker, and the most sent in any NEWS_ALERT_WINDOW_HOURS, overall and per

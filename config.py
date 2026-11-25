@@ -252,10 +252,10 @@ NEWS_ALERT_MIN_SEVERITY = "medium"   # low is routine by the D57 rules: stored, 
 NEWS_ALERT_WINDOW_HOURS = 24
 NEWS_ALERT_MAX_PER_TICKER = 3
 NEWS_ALERT_MAX_TOTAL = 10
-# One-week live run (Task 4.10, D71): the news cycle on these tickers, in its own state file
+# Live run (Task 4.10, D71, D72): the news cycle on these tickers, in its own state file
 NEWS_TRIAL_TICKERS = ("ADANIENT.NS", "BHARTIARTL.NS", "HDFCBANK.NS", "ICICIBANK.NS", "INFY.NS",
                       "ITC.NS", "LT.NS", "RELIANCE.NS", "SBIN.NS", "TCS.NS")
-NEWS_TRIAL_DAYS = 7
+NEWS_TRIAL_DAYS = 3                # D72: three market days (was 7, D71)
 # Sentiment (TRD 11.4, D9, D68): display-only, never scored. FinBERT from the local Hugging
 # Face cache at a pinned revision; a card shows the mean score of the distinct headlines
 # logged on the ticker in the last SENTIMENT_WINDOW_HOURS, labelled neutral within the band

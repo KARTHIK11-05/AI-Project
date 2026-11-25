@@ -46,7 +46,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `data/db.py` | The only way to read prices. Blocks any read of data from after the date being simulated. | Exists |
 | `data/quality_checker.py` | Runs five checks on each stock's data. Skips the part before a stock's last bad day, and sets aside stocks with too little clean data left (`python -m data.quality_checker`). | Exists |
 | `data/fundamentals.py` | Fetches company figures such as debt and P/E from Yahoo once a day and stores them with the date fetched. Also notes whether the company is a bank, NBFC or insurer. Used in live scans only. | Exists |
-| `data/news_trial/` | The one-week news run's own database and its log of every cycle (D71). Not kept in git. | Exists |
+| `data/news_trial/` | The live news run's own database and its log of every cycle (D71). Not kept in git. | Exists |
 | `data/lake/` | The stored price files, one per stock plus NIFTY 50 (4,340 files, about 420 MB on 2026-11-13). Not kept in git. | Exists |
 
 ## `features/` — turning prices into signals
@@ -114,7 +114,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `agents/impact_assessor.py` | Estimates the likely effect of a news event from how stocks moved after similar past news: a direction, a size band and a confidence, with the past events listed. | Built (4.5) |
 | `agents/news_eval.py` | Loads the frozen labelled news set and scores the news modules against it (`python -m agents.news_eval`). | Built (4.1) |
 | `agents/sentiment.py` | Scores recent headlines with FinBERT and logs each score with its time and model version. Shown on cards only, never part of the score. | Exists |
-| `agents/alert_volume.py` | Counts the alerts the news agent sent over the one-week live run, per day and per stock, against the limits, and writes the review (`python -m agents.alert_volume --trial`). | Exists |
+| `agents/alert_volume.py` | Counts the alerts the news agent sent over the live run, per day and per stock, against the limits, and writes the review (`python -m agents.alert_volume --trial`). | Exists |
 | `agents/position_monitor.py` | Watches open paper trades and closes them on target, stop or timeout. | Planned (5.1) |
 | `agents/watchlist_monitor.py` | Watches the watchlist and promotes or drops names. | Planned (5.2) |
 | `agents/learning.py` | Logs every closed trade, checks for drift and retrains the model on schedule. | Planned (5.3-5.4) |
@@ -163,7 +163,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/calibration.png` | The same check as a picture: the adjustment, and predicted against real hit rates. | Exists |
 | `reports/scan_timing.md` | How long one scan of every stock takes, stage by stage, and what it found. | Exists |
 | `reports/smc_delta.md` | Whether SMC confirm or conflict readings changed past hit rates, and so whether SMC moves the score. | Exists |
-| `reports/alert_volume_review.md` | The one-week news run: alerts per day and per stock against the limits, every alert with its review, and the stories that did not alert. | Planned (4.10, after the week) |
+| `reports/alert_volume_review.md` | The live news run: alerts per day and per stock against the limits, every alert with its review, and the stories that did not alert. | Planned (4.10, after the week) |
 | `reports/news_eval.md` | How well the news modules do on the labelled set: source checking, story type and severity, against the 93% target, with the misses spelled out. | Exists |
 | `reports/holdout_run_log.md` | The readable holdout run log: when it ran, on what, with which settings. | Exists |
 | `reports/test_results.md` | The latest full test run in tables: totals, per phase, gate tests, per file, and anything that did not pass. | Exists |

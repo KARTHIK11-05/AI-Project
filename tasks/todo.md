@@ -584,18 +584,18 @@ Done (D68): FinBERT scorer in `models/sentiment_model.py` (rule 4 now covers `tr
 Done (D69): `python -m agents.news_eval --report` wrote `reports/news_eval.md`; two runs byte-identical. Verification 52 of 52; category 45 (rules) and 47 (rules + Qwen3.5 9B, 90.4%); severity 36 and 38. Two stories short of the 93% target (49 of 52): the five misses are written up. Owner accepted 47 of 52 as the floor (D70). Every scan carries `OVERLAY_NOTE` (no backtest claim for sentiment and fundamentals).
 
 ### - [ ] Task 4.10: One-week live run
-Operational task: run the news agent for seven days on a small watched list.
+Operational task: run the news agent for three days (D72; seven in the first plan) on a small watched list.
 - **Tests first:** `test_alert_volume_summary_from_news_events` (the summary query used for the review).
 - **Acceptance:** `reports/alert_volume_review.md` shows alerts per day and per ticker against the configured limit, with any missed or false alert noted.
 - **Verify:** read the review note.
-- **Depends on:** 4.6. **Files:** `reports/alert_volume_review.md`, `tests/test_alert_volume.py`. **Size:** S (one week elapsed)
-Started 2026-11-25 (D71): `python -m agents.news_agent cycle --trial` on the ten `NEWS_TRIAL_TICKERS`, every 30 minutes from the Windows task "TradingV2 news week" until 2026-12-02; the first cycle (07:51 IST) stored 9 stories and sent 1 alert. After the week: review the alerts, then `python -m agents.alert_volume --trial` writes the report.
+- **Depends on:** 4.6. **Files:** `reports/alert_volume_review.md`, `tests/test_alert_volume.py`. **Size:** S (three days elapsed, D72)
+Started 2026-11-25 (D71): `python -m agents.news_agent cycle --trial` on the ten `NEWS_TRIAL_TICKERS`, every 30 minutes from the Windows task "TradingV2 news week" until 2026-11-28 (cut from 2026-12-02 by D72); the first cycle (07:51 IST) stored 9 stories and sent 1 alert. After the week: review the alerts, then `python -m agents.alert_volume --trial` writes the report.
 
 ### GATE 4 — Event risk and live overlays
 - [ ] **`test_news_no_position_write`** passes.
 - [ ] `pytest` (everything) is green; all earlier gate tests still pass.
 - [ ] `reports/news_eval.md` saved with verification and classification accuracy on the labelled set.
-- [ ] `reports/alert_volume_review.md` saved; the week stayed under the limit.
+- [ ] `reports/alert_volume_review.md` saved; the run stayed under the limit.
 - [ ] Reports and scan output state that sentiment and fundamentals carry no backtest claim.
 - [ ] PRD, TRD and flow diagram match the code as built.
 - [ ] Tracker shows Phase 4 Complete with evidence linked.

@@ -7,6 +7,7 @@ Read this first in every coding session. It names every module and public functi
 1. Read this file, `tracker/phase_status.json` (`python -m tracker status`) and the open phase's gate in `tasks/todo.md`.
 2. Work the next unticked task in `tasks/todo.md`, test first.
 3. **Stop and report after every sub-phase** (checkpoint or gate). Do not start the next sub-phase until the owner says so.
+   Owner exception for the three-day sprint (D72, 25 Nov 2026): Phase 5 code starts before Gate 4 closes; Checkpoints 5A and 5C are reported briefly without stopping; Checkpoint 5B and every gate still stop.
 4. End by updating the tracker through `python -m tracker`, never by hand.
 
 ## Rules that must not be reversed
