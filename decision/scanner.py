@@ -167,6 +167,12 @@ def load_kit(registry_root: Path | None = None) -> ScoringKit:
                       threshold=champion.threshold, medians=dict(champion.quadrant_medians))
 
 
+def last_trading_day(reader=None) -> date:
+    """The latest trading day in the lake: the benchmark's last bar (the dashboard's scan date)."""
+    today = datetime.now(IST).date()
+    return (reader or get_ohlcv)(config.BENCHMARK_TICKER, None, today, today).index[-1].date()
+
+
 def planned_levels(ohlcv: pd.DataFrame, signal_date) -> dict | None:
     """The trade rule's levels as if entered at the signal close: `simulate_trade` on the
     data plus one flat bar at that close. None when the rule takes no trade."""

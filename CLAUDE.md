@@ -378,6 +378,10 @@ def chart_payload(ohlcv: pd.DataFrame, ticker: str, *, signal_date=None) -> dict
 def render_html(payload: dict) -> str: ...
 def screenshot(html_path: Path, png_path: Path, *, browser: str | None = None, run=subprocess.run) -> Path: ...
 def save_chart(ticker: str, signal_date, out_dir: Path | None = None, *, reader=None) -> Path: ...   # python -m charts.component
+def card_html(ticker, signal_date, *, reader=None) -> str: ...   # the candidate card's chart (D79)
+
+# app.py, ui/  (TRD 13, Tasks 5.7-5.9, D79) — streamlit run app.py; StateStore and registry only
+# ui/pages_scan.py: status_page(store), scan_page(store), card(store, result, record), run_scan(store); FIELDS
 
 # decision/scanner.py  (TRD 10, D53) — funnel, live_event, stage 5, champion via load_kit, SMC, gate, analogs, rank and cap
 def scan(asof: date) -> ScanResult: ...   # also *, tickers, reader, store, fetch, now, kit, funnel, detect, status_fn, vol_forecast (stand-ins for tests)
@@ -388,6 +392,7 @@ def cached_scan(store, scan_id) -> ScanResult | None: ...   # D54: same date and
 def refresh_news(result, *, store, now) -> ScanResult: ...   # D67: a served scan drops stocks vetoed since (vetoed_since_scan) and refreshes active_alerts
 def render_scan_timing(result, *, n_tickers, total_seconds, universe_date, fundamentals_live) -> str: ...   # reports/scan_timing.md (D55)
 # OVERLAY_NOTE: every ScanResult.note and the reports say sentiment and fundamentals carry no backtest claim (D9, D69)
+def last_trading_day(reader=None) -> date: ...   # the benchmark's last bar: the dashboard's scan date (D79)
 # python -m decision.scanner timing [--asof DATE]   # full-universe scan, fresh store, live fundamentals
 # ScanResult: scan_id, asof, immediate, watchlist, wait, stage_counts, model_name, model_version, cached, seconds (SCAN_STAGES); Candidate: CANDIDATE_FIELDS, to_record()
 
@@ -483,8 +488,8 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Agents | `agents/garbage_collector.py` | built (5.5) |
 | Agents | `agents/maintenance.py` | built (5.5) |
 | Agents | `agents/reasoning.py` | built (5.6) |
-| Dashboard | `app.py` | planned (5.7) |
-| Dashboard | `ui/pages_scan.py` | planned (5.7) |
+| Dashboard | `app.py` | built (5.7) |
+| Dashboard | `ui/pages_scan.py` | built (5.7) |
 | Dashboard | `ui/pages_monitor.py` | planned (5.8) |
 | Dashboard | `ui/chat.py` | planned (5.9) |
 | Dashboard | `charts/component.py` | built (1.21) |

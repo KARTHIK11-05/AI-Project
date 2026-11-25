@@ -654,10 +654,11 @@ Candidate JSON to Qwen3.5 9B (D62) through Ollama, with the number check and the
 - **Depends on:** Gate 4. **Files:** `agents/reasoning.py`, `tests/test_reasoning.py`. **Size:** S
 Done (D78): number check with rounding to the decimals shown; template fallback; the network test's real Qwen3.5 9B explanation passed the check.
 
-### - [ ] Task 5.7: Dashboard — Status, Scan and candidate card
+### - [x] Task 5.7: Dashboard — Status, Scan and candidate card
 - **Tests first** (Streamlit `AppTest`): `test_status_page_shows_champion_and_heartbeats`; `test_scan_button_shows_at_most_five_cards`; `test_wait_message_shows_rejection_counts`; `test_card_shows_every_candidate_field_and_no_position_size`; `test_take_paper_trade_button_writes_position`; `test_card_states_overlays_have_no_backtest_claim`; `test_app_reads_only_sqlite_and_registry` (source scan).
 - **Verify:** `pytest tests/test_app_scan.py`; open the app and run one scan by hand.
 - **Depends on:** 5.6, 5.1, 1.21. **Files:** `app.py`, `ui/pages_scan.py`, `tests/test_app_scan.py`. **Size:** M
+Done (D79): AppTest covers each page element; the owner's hand-run scan is Checkpoint 5B.
 
 ### - [ ] Task 5.8: Dashboard — Watchlist, Positions, Alerts and Learning
 - **Tests first:** `test_watchlist_page_shows_promotions_since_last_visit`; `test_positions_page_shows_open_and_closed_with_r`; `test_alert_requires_acknowledgement`; `test_learning_page_shows_drift_status_and_retrain_history_with_before_after_metrics`.

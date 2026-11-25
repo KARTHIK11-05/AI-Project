@@ -192,6 +192,15 @@ def save_chart(ticker: str, signal_date, out_dir: Path | None = None, *, reader=
         html.unlink()
 
 
+def card_html(ticker: str, signal_date, *, reader=None) -> str:
+    """The candidate card's chart (Task 5.7): the last CHART_BARS bars to today, with the
+    signal and the trade rule's levels."""
+    read = reader or get_ohlcv
+    today = date.today()
+    ohlcv = read(ticker, None, today, today)
+    return render_html(chart_payload(ohlcv, ticker, signal_date=pd.Timestamp(signal_date)))
+
+
 def sample_events(events: pd.DataFrame, n: int) -> pd.DataFrame:
     """A seeded sample of n events spread over the outcomes (target, stop, timeout), as
     evenly as each outcome's count allows; rows in event-table order."""
