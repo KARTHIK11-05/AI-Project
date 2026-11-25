@@ -22,6 +22,7 @@ from typing import Callable, Mapping
 import pandas as pd
 
 import config
+from agents import learning
 from core.calendar import IST, NSECalendar
 from core.state import SystemStatus
 from core.trade_rule import OPEN, TradeResult, replay_trade
@@ -115,6 +116,7 @@ def check_positions(*, store, now: datetime, reader: Reader | None = None) -> Mo
             store.write_position(record)
             checked.append(tid)
             if record["status"] == "closed":
+                learning.record_closure(store, record)
                 closed.append(tid)
         except Exception as exc:                  # one bad position must not stop the others
             log.exception("position %s (%s) could not be checked", tid, row["ticker"])
@@ -154,6 +156,11 @@ def run_once(*, store, now: datetime | None = None, reader: Reader | None = None
         calendar = calendar or market_calendar(reader=reader, today=now.astimezone(IST).date())
         if due(now, last_run=last_run, calendar=calendar):
             result = check_positions(store=store, now=now, reader=reader)
+            if result.closed:
+                try:                              # TRD 12.3: a drift check after each closure
+                    learning.check_drift(store=store, now=now)
+                except Exception:
+                    log.exception("drift check failed")
     error = "; ".join(reason for _, reason in result.errors) if result and result.errors else None
     store.write_heartbeat(HEARTBEAT, last_error=error, at=now.isoformat())
     return result

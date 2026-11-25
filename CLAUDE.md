@@ -275,6 +275,13 @@ def check_watchlist(*, store, now, reader=None) -> WatchResult: ...   # drop at 
 def run_once(*, store, now=None, reader=None, calendar=None) -> WatchResult | None: ...   # NSE hours; pauses; heartbeat
 # WatchResult: checked, promoted, dropped, errors; statuses WATCHING, PROMOTED, DROPPED
 
+# agents/learning.py  (TRD 12.3, Tasks 5.3-5.4, D75) — imports no model library
+def record_closure(store, position) -> bool: ...   # one learning_log row per closed trade id
+def check_drift(*, store, now=None, champion_version=None, oos_win_rate=None, registry_root=None) -> DriftCheck | None: ...   # None below DRIFT_MIN_TRADES; drift_checks row; queues a retrain
+def win_interval(n, p0, level=None) -> tuple[int, int]: ...   # central Binomial interval of wins
+def oos_win_rate(pool, *, threshold) -> float: ...   # analog pool hit rate at or above the threshold
+def pending_retrain(store) -> dict | None: ...; def mark_retrain_done(store, check, *, run_id) -> None: ...
+
 # agents/sentiment.py  (TRD 11.4, Task 4.8, D9, D68) — display only; the scanner never reads sentiment_log
 def log_sentiment(tickers, *, store, now=None, feeds=None, fetch=None, names=None, scorer=None, model_version=None) -> dict[str, int]: ...   # one row per headline
 def card_sentiment(ticker, *, store, now) -> Sentiment: ...   # mean of distinct headlines in SENTIMENT_WINDOW_HOURS; label positive|negative|neutral|unavailable
@@ -453,7 +460,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Agents | `agents/alert_volume.py` | built (4.10): the live run's alert-volume review |
 | Agents | `agents/position_monitor.py` | built (5.1) |
 | Agents | `agents/watchlist_monitor.py` | built (5.2) |
-| Agents | `agents/learning.py` | planned (5.3-5.4) |
+| Agents | `agents/learning.py` | built: log and drift (5.3); retrain planned (5.4) |
 | Agents | `agents/garbage_collector.py` | planned (5.5) |
 | Agents | `agents/maintenance.py` | planned (5.5) |
 | Agents | `agents/reasoning.py` | planned (5.6) |

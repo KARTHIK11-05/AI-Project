@@ -266,6 +266,7 @@ SENTIMENT_NEUTRAL_BAND = 0.15   # |score| at or below this is neutral; the score
 
 # --- Learning loop (TRD 12.3) ---------------------------------------------------------
 DRIFT_MIN_TRADES = 30
+DRIFT_INTERVAL_LEVEL = 0.95     # central Binomial interval of wins for the closed trades (D75)
 
 # --- Chart (TRD 13) -------------------------------------------------------------------
 CHART_BARS = 250                # bars drawn, ending at the last bar given
@@ -547,6 +548,7 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
                            and all(isinstance(t, str) and t.endswith(".NS") and len(t) > 3 for t in v),
                            "a non-empty tuple of distinct .NS tickers"),
     "NEWS_TRIAL_DAYS": (_int(1), "an int >= 1"),
+    "DRIFT_INTERVAL_LEVEL": (lambda v: _num(0, 1)(v) and 0 < v < 1, "a number in (0, 1)"),
     "FINBERT_MODEL": (_str, "a non-empty Hugging Face model id"),
     "FINBERT_REVISION": (lambda v: isinstance(v, str) and len(v) == 40
                          and set(v) <= set("0123456789abcdef"), "a 40-character commit hash"),

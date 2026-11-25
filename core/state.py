@@ -111,6 +111,19 @@ SCHEMA: dict[str, str] = {
         challenger_metric  REAL,
         promoted           INTEGER NOT NULL CHECK (promoted IN (0, 1)),
         timestamp          TEXT NOT NULL""",
+    # D75: each drift check on the closures under a champion; a drifted one queues a retrain
+    "drift_checks": """
+        checked_at     TEXT NOT NULL,
+        model_version  TEXT NOT NULL,
+        n              INTEGER NOT NULL,
+        wins           INTEGER NOT NULL,
+        expected       REAL NOT NULL,
+        low            INTEGER NOT NULL,
+        high           INTEGER NOT NULL,
+        drifted        INTEGER NOT NULL CHECK (drifted IN (0, 1)),
+        retrain_queued INTEGER NOT NULL CHECK (retrain_queued IN (0, 1)),
+        retrain_run_id TEXT,
+        PRIMARY KEY (model_version, checked_at)""",
     "news_events": """
         id           TEXT PRIMARY KEY,
         timestamp    TEXT NOT NULL,
@@ -149,7 +162,8 @@ _JSON_COLUMNS = {
     ("news_events", "sources"), ("news_events", "impact"),
     ("positions", "candidate_record"),
 }
-_BOOL_COLUMNS = {("scans", "wait"), ("retrain_log", "promoted"), ("news_events", "acknowledged")}
+_BOOL_COLUMNS = {("scans", "wait"), ("retrain_log", "promoted"), ("news_events", "acknowledged"),
+                 ("drift_checks", "drifted"), ("drift_checks", "retrain_queued")}
 _READ_ONLY_SQL = re.compile(r"^\s*(SELECT|WITH)\b", re.IGNORECASE)
 _COLUMN_LINE = re.compile(r'^\s*"?(\w+)"?\s+(TEXT|REAL|INTEGER)\b', re.MULTILINE)
 
@@ -189,6 +203,7 @@ class StateStore:
         "positions": "write_position",
         "learning_log": "write_learning",
         "retrain_log": "write_retrain",
+        "drift_checks": "write_drift_check",
         "news_events": "write_news_event",
         "sentiment_log": "write_sentiment",
         "fundamentals_snapshots": "write_fundamentals",
@@ -389,6 +404,12 @@ class StateStore:
     def write_retrain(self, entry: Mapping[str, Any]) -> None:
         with self._write() as conn:
             self._insert(conn, "retrain_log", {"timestamp": _now(), **entry})
+
+    def write_drift_check(self, check: Mapping[str, Any]) -> None:
+        """Adds a drift check, or updates it (the retrain it queued has run), keyed by
+        model version and time."""
+        with self._write() as conn:
+            self._insert(conn, "drift_checks", check, upsert_key=["model_version", "checked_at"])
 
     def write_news_event(self, event: Mapping[str, Any]) -> None:
         """Adds a news event, or updates it (state change, acknowledgement), keyed by id."""

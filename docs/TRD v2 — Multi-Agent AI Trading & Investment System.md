@@ -696,6 +696,8 @@ All four read `system_status` before each cycle and pause during DOWNLOADING and
 3. **Retrain.** Quarterly, or when drift is flagged. The job rebuilds the event table to the latest date, refits the champion's model type as a challenger, and can include any other contender.
 4. **Promotion.** The challenger replaces the champion only if its expectancy on the newest test fold is higher and its interval does not sit below the champion's. Either way a `retrain_log` row records both versions and their metrics, and the dashboard shows the comparison.
 
+*Log and drift, exactly (D75).* The position monitor calls `agents.learning.record_closure(store, position)` for each position it closes, which appends one `learning_log` row per trade id (a later cycle never logs it twice): the candidate as scored, the outcome, R, days held and the position's champion version. After a cycle that closed anything, the monitor calls `check_drift(*, store, now)`. It counts the `learning_log` rows under the current champion (`<model>/<version>` from `champion.json`); below `DRIFT_MIN_TRADES` it does nothing. Otherwise the wins (outcome target, the label's 1) are compared with the central `DRIFT_INTERVAL_LEVEL` interval of Binomial(n, p0), where p0 is the champion's out-of-sample win rate, the hit rate of its analog pool's events (folds 1-4) at or above the threshold. The interval narrows as n grows. Every check is written to `drift_checks`; wins below the interval set `drifted`, and set `retrain_queued` unless a queued retrain has not run yet. `pending_retrain(store)` gives the oldest queued check and `mark_retrain_done(store, check, run_id=...)` links it to the `retrain_log` run.
+
 How the retrain works with federated final training (section 9.6) is settled when that design is handed over (D50).
 
 ### 12.4 Garbage collection
@@ -745,6 +747,7 @@ Prices and research outputs are Parquet files; everything that changes at runtim
 | SQLite | `positions` | trade\_id, ticker, entry\_date, entry, stop, target, status (open or closed), exit\_date, exit\_price, outcome, r\_multiple, model\_version, signal\_date, scan\_id, candidate\_record, risk\_pct, return\_pct, days\_held, checked\_at (D73) |
 | SQLite | `learning_log` | trade\_id, candidate\_record (as JSON), outcome, r\_multiple, days\_held, model\_version |
 | SQLite | `retrain_log` | run\_id, trigger, champion\_version, challenger\_version, champion\_metric, challenger\_metric, promoted, timestamp |
+| SQLite | `drift_checks` | checked\_at, model\_version, n, wins, expected, low, high, drifted, retrain\_queued, retrain\_run\_id (D75) |
 | SQLite | `news_events` | id, timestamp, ticker, category, state, confidence, sources, summary, impact, acknowledged, alerted_at (D65) |
 | SQLite | `sentiment_log` | ticker, timestamp, source, score, model\_version |
 | SQLite | `fundamentals_snapshots` | ticker, as\_of, metric, value |

@@ -620,10 +620,11 @@ Done (D73): positions gain signal date, scan id, the candidate as scored, risk, 
 - **Depends on:** 5.1. **Files:** `agents/watchlist_monitor.py`, `tests/test_watchlist_monitor.py`. **Size:** S
 Done (D74): drop on a close at the stop; promote near the trigger or on a newer Immediate scan; `watchlist` gains `changed_at` and `reason`.
 
-### - [ ] Task 5.3: Learning log and drift check
+### - [x] Task 5.3: Learning log and drift check
 - **Tests first:** `test_every_closure_writes_learning_log_row` (close N positions, expect N rows with the candidate as scored); `test_no_drift_check_below_30_trades`; `test_drift_flagged_when_win_rate_below_interval`; `test_no_drift_when_inside_interval`; `test_drift_counts_only_trades_under_current_champion`; `test_drift_queues_retrain`.
 - **Verify:** `pytest tests/test_learning.py`.
 - **Depends on:** 5.1. **Files:** `agents/learning.py`, `tests/test_learning.py`. **Size:** S
+Done (D75): closures logged once from the monitor; drift against the Binomial interval around the analog pool's hit rate; `drift_checks` holds every check and the queued retrain.
 
 ### - [ ] Task 5.4: Retrain job and promotion
 Quarterly or on drift: rebuild the event table, refit the champion's model type as a challenger through `bakeoff.py`, promote only if it beats the champion.

@@ -30,6 +30,8 @@ TRD_TABLES = {
                      "model_version"],
     "retrain_log": ["run_id", "trigger", "champion_version", "challenger_version",
                     "champion_metric", "challenger_metric", "promoted", "timestamp"],
+    "drift_checks": ["checked_at", "model_version", "n", "wins", "expected", "low", "high",
+                     "drifted", "retrain_queued", "retrain_run_id"],                # D75
     "news_events": ["id", "timestamp", "ticker", "category", "state", "confidence", "sources",
                     "summary", "impact", "acknowledged", "alerted_at"],   # alerted_at: D65
     "sentiment_log": ["ticker", "timestamp", "source", "score", "model_version"],
