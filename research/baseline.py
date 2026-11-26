@@ -57,9 +57,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rebuild", action="store_true",
                         help="build the event table even if a saved one exists")
     args = parser.parse_args(argv)
+    from data.db import use_research_lake
+    use_research_lake()                 # research reads the frozen price snapshot (D81)
     path = config.EVENTS_PATH
     if args.rebuild or not path.exists():
-        events, digest = build_events(path)
+        from data.snapshot import read_manifest
+        events, digest = build_events(path, asof=read_manifest()["asof"])   # D81
     else:
         events, digest = load_event_table(path)
     write_event_counts(events, digest)

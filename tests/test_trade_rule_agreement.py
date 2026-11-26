@@ -11,7 +11,7 @@ import pytest
 
 import config
 from core.trade_rule import replay_trade
-from data.db import get_ohlcv
+from data.db import get_ohlcv, research_lake
 from features.events import load_event_table
 from research.harness import make_folds, run_backtest
 
@@ -40,6 +40,12 @@ class TakeAll:
 
 @pytest.fixture(scope="module")
 def sampled():
+    """Module-wide, reads go to the frozen research snapshot the table was built on (D81)."""
+    with research_lake():
+        yield _sample()
+
+
+def _sample():
     assert config.EVENTS_PATH.exists(), "build the event table first: python -m research.baseline"
     events, _ = load_event_table()
     report = run_backtest(TakeAll(), events, make_folds())

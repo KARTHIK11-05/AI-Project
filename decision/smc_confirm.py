@@ -198,6 +198,8 @@ def main(argv: list[str] | None = None) -> int:
     from features.events import load_event_table
     from models import registry
     from research.bakeoff import load_results
+    from data.db import use_research_lake
+    use_research_lake()                 # research reads the frozen price snapshot (D81)
     from research.harness import make_folds
 
     champion = registry.read_champion()

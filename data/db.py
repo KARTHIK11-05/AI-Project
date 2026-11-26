@@ -13,6 +13,11 @@ The backtest harness wraps each simulated date in `simulated_asof(day)`: inside 
 with an as-of after that day raises `LookaheadError` too, so a model that passes its own
 later as-of is still stopped (TRD 8.2).
 
+Research reads a frozen copy (D81). After `use_research_lake()` (or inside
+`research_lake()`), a read that names no lake or store uses `config.RESEARCH_LAKE_DIR` and
+its own quality results in `config.RESEARCH_QUALITY_PATH`, so the weekly refresh of the live
+lake cannot change a research result. The switch is process-wide; live code never sets it.
+
 Each lake file is read once and kept in memory, keyed by its modification time, so a
 rewritten file is picked up and repeated reads in the harness are cheap. Callers always get
 a copy.
@@ -49,6 +54,7 @@ class QuarantinedTickerError(LookupError):
 _cache: dict[Path, tuple[int, pd.DataFrame]] = {}
 _simulated: ContextVar[pd.Timestamp | None] = ContextVar("simulated_asof", default=None)
 _cache_lock = threading.Lock()
+_research = False            # process-wide: reads default to the research snapshot (D81)
 
 
 def _as_timestamp(d: date | datetime | pd.Timestamp) -> pd.Timestamp:
@@ -75,6 +81,43 @@ def _lake_file(ticker: str, lake_dir: Path | None) -> Path:
 @lru_cache(maxsize=1)
 def _default_store() -> StateStore:
     return StateStore()
+
+
+@lru_cache(maxsize=4)
+def _snapshot_store(path: Path) -> StateStore:
+    return StateStore(path)
+
+
+def use_research_lake(on: bool = True) -> None:
+    """From now on in this process, reads that name no lake or store use the frozen research
+    snapshot and its quality results (D81). Research entry points call it first."""
+    global _research
+    if on and not Path(config.RESEARCH_LAKE_DIR).is_dir():
+        raise UnknownTickerError(f"no research snapshot at {config.RESEARCH_LAKE_DIR}; "
+                                 f"freeze one first: python -m data.snapshot freeze")
+    _research = on
+
+
+def research_lake_active() -> bool:
+    return _research
+
+
+@contextmanager
+def research_lake():
+    """`use_research_lake()` for the block only; the previous setting comes back after."""
+    before = _research
+    use_research_lake(True)
+    try:
+        yield
+    finally:
+        use_research_lake(before)
+
+
+def _source(lake_dir: Path | None, store: StateStore | None):
+    if not _research:
+        return lake_dir, store
+    return (lake_dir if lake_dir is not None else Path(config.RESEARCH_LAKE_DIR),
+            store if store is not None else _snapshot_store(Path(config.RESEARCH_QUALITY_PATH)))
 
 
 def _load(path: Path) -> pd.DataFrame:
@@ -123,6 +166,7 @@ def get_ohlcv(ticker: str, start: date | None, end: date, asof: date, *,
     if ceiling is not None and asof_ts.normalize() > ceiling:
         raise LookaheadError(f"{ticker}: as-of {asof_ts.date()} is after the simulated date "
                              f"{ceiling.date()}")
+    lake_dir, store = _source(lake_dir, store)
     path = _lake_file(ticker, lake_dir)
     if not path.exists():
         raise UnknownTickerError(f"{ticker} is not in the lake ({path.parent})")
@@ -139,6 +183,7 @@ def get_ohlcv(ticker: str, start: date | None, end: date, asof: date, *,
 
 
 def lake_tickers(lake_dir: Path | None = None) -> list[str]:
-    """Every ticker with a file in the lake, sorted."""
+    """Every ticker with a file in the lake (the research snapshot when it is active), sorted."""
+    lake_dir, _ = _source(lake_dir, None)
     folder = Path(lake_dir if lake_dir is not None else config.LAKE_DIR)
     return sorted(p.name[: -len(".parquet")] for p in folder.glob("*.parquet"))

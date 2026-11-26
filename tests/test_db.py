@@ -134,12 +134,18 @@ def test_lake_tickers(lake):
 
 
 def test_only_db_reads_lake():
-    """Only data/db.py reads lake files; only the downloader writes them."""
+    """Only data/db.py reads lake files; only the downloader writes them. The research
+    snapshot copies them (D81) and never writes the live lake: it does not use the
+    downloader's writer."""
     offenders = []
     for rel, path in repo_python_files(exclude=("tests/",)):
         text = path.read_text(encoding="utf-8")
         touches_lake = "LAKE_DIR" in text or "lake_path(" in text
         if rel in ("config.py", "data/db.py"):
+            continue
+        if rel == "data/snapshot.py":
+            if "write_atomic" in text or "lake_path(" in text or "data.downloader" in text:
+                offenders.append(rel)
             continue
         if rel == "data/downloader.py":
             if "read_parquet" in text:

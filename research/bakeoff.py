@@ -240,6 +240,8 @@ def main(argv: list[str] | None = None) -> int:
     timing.add_argument("--sample", type=int, default=500)
     timing.add_argument("--fold", default="fold1")
     args = parser.parse_args(argv)
+    from data.db import use_research_lake
+    use_research_lake()                 # research reads the frozen price snapshot (D81)
     events, _ = load_event_table()
     folds = make_folds()
     chosen = [f for f in folds if f.name == args.fold]

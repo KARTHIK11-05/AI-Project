@@ -6,6 +6,9 @@ __pycache__/
 
 # Generated data: never committed (plan, working rule 2)
 data/lake/
+data/lake_research/
+data/lake_research_*/
+data/archive/
 events.parquet
 *.sqlite
 *.sqlite-wal

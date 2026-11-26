@@ -240,6 +240,7 @@ def test_scanner_does_not_import_model_libraries():
 
 
 @pytest.mark.integration
+@pytest.mark.usefixtures("research_lake")
 def test_live_event_matches_event_table():
     """A live scan sees an event exactly as the event table recorded it: same date, same
     features (GARCH included)."""

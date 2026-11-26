@@ -9,6 +9,7 @@ Read this first in every coding session. It names every module and public functi
 3. **Stop and report after every sub-phase** (checkpoint or gate). Do not start the next sub-phase until the owner says so.
    Owner exception for the three-day sprint (D72, 25 Nov 2026): Phase 5 code starts before Gate 4 closes; Checkpoints 5A and 5C are reported briefly without stopping; Checkpoint 5B and every gate still stop.
    Owner decision D80 (25 Nov 2026): the paper is submitted in January 2027, so Gate 5 closes on the built system; the three-month paper-trading period and the go/no-go (Tasks 5.15-5.16) move to sub-phase 5E after the submission. Never describe backtest or holdout results as a live track record.
+   D81 (26 Nov 2026): research reads the frozen snapshot `data/lake_research/` (prices to 2026-11-25), never the live lake the weekly refresh rewrites; a new snapshot needs a new decision.
 4. End by updating the tracker through `python -m tracker`, never by hand.
 
 ## Rules that must not be reversed
@@ -127,6 +128,11 @@ def get_ohlcv(ticker: str, start: date | None, end: date, asof: date) -> pd.Data
 def simulated_asof(day) -> ContextManager: ...   # harness: inside it, any read with a later asof raises
 def sync_universe_data(tickers: list[str] | None = None, full: bool = False) -> SyncReport: ...
 def run_quality_gate() -> QualityReport: ...
+def use_research_lake(on: bool = True) -> None: ...   # D81: reads that name no lake use the frozen snapshot; research mains call it first
+def research_lake() -> ContextManager: ...   # the same, for one block (tests: the research_lake fixture)
+# data/snapshot.py  (D81) — python -m data.snapshot freeze --decision D<n> | verify; data/lake_research/, reports/research_snapshot.md
+def freeze(*, source=None, target=None, decision_id: str, report_path=None) -> dict: ...   # copy, quality gate on the copy, MANIFEST.json
+def verify(target=None) -> dict: ...   # SnapshotError if any file changed
 
 # research/harness.py  (TRD 8, D27) — expanding purged folds; windows are [start, end)
 def make_folds(trading_days=None, *, include_holdout: bool = False, reader=None) -> list[Fold]: ...
@@ -150,6 +156,7 @@ def versions(name: str, *, root=None) -> list[str]: ...
 def write_champion(champion: Champion, *, root=None) -> Path: ...   # validated, sorted JSON
 def write_frozen_params(params: dict, *, event_table_hash, config_hash, harness_hash, root=None) -> Path: ...   # once (D42)
 def read_frozen_params(*, root=None) -> dict: ...   # RegistryError if tuning is not frozen
+def rebind_frozen_params(*, decision_id, event_table_hash, config_hash, harness_hash, root=None) -> Path: ...   # D81: same params, new hashes, old under rebound
 def read_champion(*, root=None) -> Champion: ...   # RegistryError if missing or malformed
 def load_champion(*, root=None) -> SetupModel: ...
 # Champion: model_name, version, model_path, calibration_path, threshold, quadrant_medians, trained_through, event_table_hash
@@ -352,6 +359,7 @@ def paired_advantage(a: pd.DataFrame, b: pd.DataFrame) -> tuple[float, np.ndarra
 # research/fold_runs.py  (TRD 9.3, D42) — python -m research.fold_runs; tune all folds + holdout fold, freeze, score folds 1-4
 def run_folds(events: pd.DataFrame, *, reader=None, folds=None, names=None, registry_root=None, sample_cap=None, scoring_asof=None) -> BakeoffResult: ...
 def tune_all(events: pd.DataFrame, folds: list[Fold], names: list[str], *, reader=None, path=None) -> dict: ...   # checkpointed in reports/tuning_results.json
+def rebind(events, *, decision_id, registry_root=None, path=None) -> dict: ...   # D81: python -m research.fold_runs rebind --decision D<n>; nothing retuned
 # outputs: reports/bakeoff_results.parquet, native_forecasts.parquet, ablation_results.parquet, tuning_results.json, tuning_log.md; models/registry/frozen_params.json
 def record_champion(events: pd.DataFrame, selection: Selection, *, reader=None, fold=None, registry_root=None) -> Champion: ...   # refit on 2011-2024, champion.json (D44)
 def calibrate_champion(results, meta, *, fold_names=None, reader=None, registry_root=None) -> tuple[Champion, Calibration]: ...   # folds 1-4 only, D47
@@ -444,6 +452,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Data | `data/downloader.py` | built (0.8) |
 | Data | `data/db.py` | built (0.9) |
 | Data | `data/quality_checker.py` | built (0.10) |
+| Data | `data/snapshot.py` | built (D81): the frozen research copy of the lake |
 | Data | `data/fundamentals.py` | built (3.5) |
 | Features | `features/__init__.py` | built (1.11): `FEATURE_FUNCTIONS` registry for the lookahead suite |
 | Features | `features/price_action.py` | built (1.5-1.7, trigger 1.14) |

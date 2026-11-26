@@ -125,6 +125,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m research.holdout")
     parser.add_argument("--decision", default=None, help="decision-log id for a repeat run")
     args = parser.parse_args(argv)
+    from data.db import use_research_lake
+    use_research_lake()                 # research reads the frozen price snapshot (D81)
     events, _ = load_event_table()
     run_holdout(events, decision_id=args.decision)
     print("holdout scored: reports/holdout_results.parquet, reports/holdout_run_log.md")

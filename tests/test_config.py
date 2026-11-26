@@ -166,7 +166,8 @@ def test_config_hash_ignores_machine_paths():
 
 def test_paths_live_under_repo_root():
     for name in ("LAKE_DIR", "UNIVERSE_PATH", "STATE_DB_PATH", "REPORTS_DIR",
-                 "REGISTRY_DIR", "TRACKER_PATH", "EVENTS_PATH"):
+                 "REGISTRY_DIR", "TRACKER_PATH", "EVENTS_PATH", "RESEARCH_LAKE_DIR",
+                 "RESEARCH_QUALITY_PATH"):
         path = getattr(config, name)
         assert isinstance(path, Path)
         assert path.is_relative_to(config.ROOT), name

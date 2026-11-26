@@ -148,10 +148,10 @@ def test_counts_report_flags_a_thin_fold():
     assert "Too few" not in ok
 
 
-def test_main_writes_the_counts_report(tmp_path, monkeypatch):
+def test_main_writes_the_counts_report(tmp_path, monkeypatch, stub_snapshot):
     calls = []
     monkeypatch.setattr(config, "EVENTS_PATH", tmp_path / "events.parquet")
-    monkeypatch.setattr(baseline, "build_events", lambda path: (pd.DataFrame(), "h"))
+    monkeypatch.setattr(baseline, "build_events", lambda path, asof=None: (pd.DataFrame(), "h"))
     monkeypatch.setattr(baseline, "write_event_counts",
                         lambda events, digest: calls.append(("counts", digest)))
 

@@ -140,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
     from models.calibration import Calibration
     from research.bakeoff import load_results
     from research.harness import make_folds
+    from data.db import use_research_lake
+    use_research_lake()                 # research reads the frozen price snapshot (D81)
 
     champion = registry.read_champion()
     if champion.calibration_path is None:

@@ -247,6 +247,7 @@ def test_runner_works_with_rule_baseline_end_to_end(frames, events, folds):  # n
 
 
 @pytest.mark.slow
+@pytest.mark.usefixtures("research_lake")
 def test_bakeoff_reproduces_baseline_report():
     """Checkpoint 2A: the rule baseline through `run_bakeoff` on the saved table gives
     `reports/baseline.md` line for line, except the config hash, which moves whenever a
@@ -290,7 +291,8 @@ def test_timing_report_lists_every_model_and_projects_the_full_run(result, ranke
     assert tuning(once, "beta") == tuning(text, "beta")
 
 
-def test_main_timing_runs_every_registered_contender_on_fold1(monkeypatch, tmp_path, ranked, folds):
+def test_main_timing_runs_every_registered_contender_on_fold1(monkeypatch, tmp_path, ranked, folds,
+                                                             stub_snapshot):
     calls = {}
     monkeypatch.setattr(config, "REPORTS_DIR", tmp_path)
     monkeypatch.setattr(bakeoff, "load_event_table", lambda: (ranked, "h"))

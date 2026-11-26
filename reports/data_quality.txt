@@ -2,674 +2,669 @@ Data quality report
 ===================
 
 Universe as of 2026-11-13; delisted companies excluded; results are optimistic by an unknown amount.
-Checked on data up to 2026-11-13.
-Config hash 48782bbe2da3d9ed644b649ff1d608c432bd03ac8879a0465d48446dc607a89b.
+Checked on data up to 2026-11-25.
+Config hash f87b3b2850d3eae7081f23e71dd71962d5f3482abf60754f8fe0dfe31f89aadd.
 
 Tickers in the lake:          4340
-Usable:                       3690
-  clean, whole history:       2813
-  used from a later date:     877
-Quarantined:                  650
+Usable:                       3695
+  clean, whole history:       2816
+  used from a later date:     879
+Quarantined:                  645
 In universe, no data:         1
 
 Tickers with bad days, per check (a ticker can have several kinds):
   nulls    0
   gaps     58
-  ohlc     711
+  ohlc     716
   moves    501
 
 Quarantined tickers
 -------------------
-3BBLACKBIO.NS        history  59 rows, need 250
-A1L.BO               history  after moves, data is used from 2026-01-08: 207 rows, need 250
-AADIIND.BO           history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-AANCHALISP.BO        history  after moves, data is used from 2025-12-18: 222 rows, need 250
-AAREYDRUGS.NS        history  after ohlc, data is used from 2025-11-24: 239 rows, need 250
-AARNAV.NS            history  176 rows, need 250
-AASTHA.NS            history  90 rows, need 250
-ABANSENT.NS          history  59 rows, need 250
-ABMINTLLTD.NS        history  after ohlc, data is used from 2026-10-30: 10 rows, need 250
-ABMKNO.NS            history  58 rows, need 250
-ACCEDERE.BO          history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-ACEVECTOR.NS         history  28 rows, need 250
-ACGL.NS              history  59 rows, need 250
-ACSTECH.NS           history  59 rows, need 250
-ADDIND.NS            history  59 rows, need 250
-ADROITIND.NS         history  30 rows, need 250
-ADTYFRG.BO           history  after moves, data is used from 2026-10-05: 26 rows, need 250
-ADVAIT.NS            history  200 rows, need 250
-ADVENTHTL.NS         history  247 rows, need 250
-ADVIKCA.NS           history  59 rows, need 250
-ADVMULT.BO           history  42 rows, need 250
-AEPL.NS              history  165 rows, need 250
-AEQUS.NS             history  229 rows, need 250
-AEROPLANE.NS         history  152 rows, need 250
-AGL.NS               history  92 rows, need 250
-AGOL.NS              history  22 rows, need 250
+3BBLACKBIO.NS        history  67 rows, need 250
+A1L.BO               history  after moves, data is used from 2026-01-08: 215 rows, need 250
+AADIIND.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+AANCHALISP.BO        history  after moves, data is used from 2025-12-18: 230 rows, need 250
+AAREYDRUGS.NS        history  after ohlc, data is used from 2025-11-24: 247 rows, need 250
+AARNAV.NS            history  183 rows, need 250
+AASTHA.NS            history  98 rows, need 250
+ABANSENT.NS          history  67 rows, need 250
+ABMINTLLTD.NS        history  after ohlc, data is used from 2026-10-30: 17 rows, need 250
+ABMKNO.NS            history  67 rows, need 250
+ACCEDERE.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+ACEVECTOR.NS         history  35 rows, need 250
+ACGL.NS              history  67 rows, need 250
+ACSTECH.NS           history  67 rows, need 250
+ADDIND.NS            history  67 rows, need 250
+ADROITIND.NS         history  37 rows, need 250
+ADTYFRG.BO           history  after moves, data is used from 2026-10-05: 35 rows, need 250
+ADVAIT.NS            history  208 rows, need 250
+ADVIKCA.NS           history  67 rows, need 250
+ADVMULT.BO           history  50 rows, need 250
+AEPL.NS              history  173 rows, need 250
+AEQUS.NS             history  236 rows, need 250
+AEROPLANE.NS         history  160 rows, need 250
+AGL.NS               history  99 rows, need 250
+AGOL.NS              history  30 rows, need 250
 AGVENTURES.BO        history  1 rows, need 250
-AIMCOPEST.BO         history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-AKCAPIT.NS           history  59 rows, need 250
-ALANSCOTT.BO         history  after ohlc, moves, data is used from 2026-11-03: 7 rows, need 250
-ALFAICA.BO           history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-ALFL.BO              history  after ohlc, data is used from 2026-11-03: 6 rows, need 250
-ALFREDHE.NS          history  58 rows, need 250
-ALGOQUANT.NS         history  209 rows, need 250
-ALLCARGO.NS          history  after moves, data is used from 2025-11-13: 247 rows, need 250
-ALPINETEX.NS         history  79 rows, need 250
-ALUFLUOR.NS          history  59 rows, need 250
-AMAGI.NS             history  199 rows, need 250
-AMAL.NS              history  60 rows, need 250
-AMARJOTHI.NS         history  after moves, data is used from 2026-08-18: 59 rows, need 250
-AMBALALSA.NS         history  140 rows, need 250
-AMBIT.BO             history  after ohlc, moves, data is used from 2026-11-03: 6 rows, need 250
-AMERISE.BO           history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-ANDREWYU.NS          history  after gaps, data is used from 2026-08-11: 64 rows, need 250
-ANNU.NS              history  48 rows, need 250
-ANSALBU.NS           history  59 rows, need 250
-AONESTEELS.NS        history  29 rows, need 250
-APOORVA.NS           history  57 rows, need 250
-APTPACK.BO           history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-AQYLON.NS            history  after moves, data is used from 2026-01-02: 213 rows, need 250
-ARCEEIN.BO           history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-ARCIL.NS             history  38 rows, need 250
-ARCL.NS              history  59 rows, need 250
-ARDEE.NS             history  64 rows, need 250
-ARIHANT.NS           history  after gaps, moves, data is used from 2026-04-21: 141 rows, need 250
-ARMEE.NS             history  29 rows, need 250
-ARYACAPM.BO          history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-ARYAMAN.NS           history  59 rows, need 250
-ASHIKAG.NS           history  59 rows, need 250
-ASIANTNE.NS          history  59 rows, need 250
-ASSAMENT.NS          history  59 rows, need 250
-ASTAR.NS             history  59 rows, need 250
-AUDROC.BO            history  after moves, data is used from 2026-01-30: 192 rows, need 250
-AUGMONT.NS           history  50 rows, need 250
-AURIQUE.BO           history  after moves, data is used from 2026-01-08: 208 rows, need 250
-AUSTENG.NS           history  59 rows, need 250
-AUTOPINS.BO          history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-AVANCE.NS            history  60 rows, need 250
-AVENIQUE.BO          history  no rows after the last bad day 2026-11-06
-AXTEL.NS             history  60 rows, need 250
-AYE.NS               history  183 rows, need 250
-AZADIND.NS           history  59 rows, need 250
-BAJAJST.NS           history  59 rows, need 250
-BALTE.BO             history  after ohlc, data is used from 2026-04-13: 146 rows, need 250
-BANSALWIRE.NS        history  after moves, data is used from 2026-10-07: 25 rows, need 250
-BARONINF.BO          history  after moves, data is used from 2026-10-06: 25 rows, need 250
-BATLIBOI.NS          history  after moves, data is used from 2026-04-21: 141 rows, need 250
-BCPL.NS              history  155 rows, need 250
-BCSSL.NS             history  5 rows, need 250
-BEEKAY.NS            history  59 rows, need 250
-BELDING.NS           history  22 rows, need 250
-BENARAS.NS           history  59 rows, need 250
-BENGALASM.NS         history  59 rows, need 250
-BENGALT.BO           history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-BETALA.BO            history  after moves, data is used from 2026-09-03: 46 rows, need 250
-BHAGGAS.BO           history  after gaps, moves, data is used from 2026-02-27: 173 rows, need 250
-BHAGYANGR.NS         history  after moves, data is used from 2026-10-09: 23 rows, need 250
-BHARATCOAL.NS        history  201 rows, need 250
-BI.NS                history  59 rows, need 250
-BIMETAL.NS           history  144 rows, need 250
-BIRLAPREC.NS         history  59 rows, need 250
-BLACKROSE.NS         history  59 rows, need 250
-BLEL.NS              history  58 rows, need 250
-BLIL.NS              history  59 rows, need 250
-BLSPOLY.NS           history  8 rows, need 250
-BLUECLOUDS.NS        history  60 rows, need 250
-BMBMUMG.BO           history  after moves, data is used from 2026-05-22: 118 rows, need 250
-BNAGROCHEM.NS        history  59 rows, need 250
-BNALTD.NS            history  58 rows, need 250
-BOHRAIND.NS          history  after ohlc, data is used from 2026-04-27: 136 rows, need 250
-BOMBWIR.BO           history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-BONDADA.NS           history  11 rows, need 250
-BONFIG.NS            history  15 rows, need 250
-BONLON.NS            history  177 rows, need 250
-BPLPHARMA.NS         history  59 rows, need 250
-BRAHMINFRA.NS        history  59 rows, need 250
-BRIGHTBR.NS          history  59 rows, need 250
-BRIGHTOUTD.NS        history  4 rows, need 250
-BRIJLEAS.BO          history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-BTTL.NS              history  140 rows, need 250
-BUILDPRO.NS          history  207 rows, need 250
-CAPILLARY.NS         history  242 rows, need 250
-CAPTRUST.NS          history  after ohlc, data is used from 2026-10-21: 16 rows, need 250
-CEINSYS.NS           history  179 rows, need 250
-CEMAINFRA.BO         history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-CFEL.NS              history  57 rows, need 250
-CGVAK.NS             history  59 rows, need 250
-CHALLANI.BO          history  after ohlc, data is used from 2026-04-13: 146 rows, need 250
-CHANDNIMACH.BO       history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-CHDCHEM.BO           history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-CHEMCRUX.NS          history  59 rows, need 250
-CITIPOR.BO           history  after ohlc, data is used from 2026-04-01: 152 rows, need 250
-CITURGIA.BO          history  after ohlc, moves, data is used from 2026-02-11: 184 rows, need 250
-CITYONLINE.BO        history  after ohlc, data is used from 2026-04-01: 152 rows, need 250
-CLEANMAX.NS          history  172 rows, need 250
-CMLL.NS              history  76 rows, need 250
-CMPDI.NS             history  154 rows, need 250
-CMRGREEN.NS          history  107 rows, need 250
-COCKERILL.NS         history  140 rows, need 250
-COMFINTE.NS          history  59 rows, need 250
-COMPEAU.NS           history  58 rows, need 250
-CORDELIA.NS          history  93 rows, need 250
-CORONA.NS            history  225 rows, need 250
-CPL.NS               history  78 rows, need 250
-CRANEX.BO            history  after ohlc, data is used from 2026-04-13: 146 rows, need 250
-CRAVATEX.NS          history  58 rows, need 250
-CREATIVE.BO          history  after ohlc, moves, data is used from 2026-04-13: 146 rows, need 250
-CRSL.NS              history  58 rows, need 250
-CSM.NS               history  92 rows, need 250
-CURAA.NS             history  after ohlc, data is used from 2026-04-02: 151 rows, need 250
-DAICHI.NS            history  59 rows, need 250
-DCMSIL.NS            history  181 rows, need 250
-DCMSRIND.NS          history  after moves, data is used from 2025-12-29: 216 rows, need 250
-DECIPHER.BO          history  after ohlc, moves, data is used from 2026-04-15: 144 rows, need 250
-DECNGOLD.NS          history  59 rows, need 250
-DEEP.NS              history  59 rows, need 250
-DEEPA.NS             history  45 rows, need 250
-DHABRIYA.NS          history  59 rows, need 250
-DHANFAB.BO           history  after ohlc, data is used from 2026-07-20: 79 rows, need 250
-DHARTI.BO            history  after ohlc, moves, data is used from 2026-10-13: 21 rows, need 250
-DHATRE.NS            history  59 rows, need 250
-DHOOTTRANS.NS        history  61 rows, need 250
-DISAQ.NS             history  142 rows, need 250
-DRAGARWQ.NS          history  59 rows, need 250
-DSFCL.NS             history  181 rows, need 250
-DSINVEST.BO          history  after ohlc, moves, data is used from 2026-04-15: 144 rows, need 250
-EASTWEST.NS          history  59 rows, need 250
-EBIX.NS              history  59 rows, need 250
-ECOFINITY.BO         history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-ECORECO.NS           history  59 rows, need 250
-EDELALTS.NS          history  8 rows, need 250
-EIFFL.NS             history  after ohlc, data is used from 2026-10-06: 26 rows, need 250
-EKAMLEA.BO           history  after ohlc, data is used from 2026-04-01: 152 rows, need 250
-EKI.NS               history  59 rows, need 250
-ELANTAS.NS           history  140 rows, need 250
-ELCIDIN.NS           history  131 rows, need 250; last row 2026-10-29 is 15 days before 2026-11-13
-ELEVATE.NS           history  29 rows, need 250
-ELITECON.NS          history  60 rows, need 250
-ELPROINTL.NS         history  140 rows, need 250
-EMMVEE.NS            history  245 rows, need 250
-EMPIND.NS            history  59 rows, need 250
-EMPOWER.NS           history  58 rows, need 250
-ENKEIWHEL.NS         history  58 rows, need 250
-ENNATURE.NS          history  6 rows, need 250
-ENTRINT.BO           history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-ESDS.NS              history  46 rows, need 250
-EUROTEXIND.NS        history  after ohlc, data is used from 2026-08-25: 53 rows, need 250
-EVONILE.NS           history  after gaps, data is used from 2026-04-16: 144 rows, need 250
-EXCELSOFT.NS         history  239 rows, need 250
-EY.BO                history  after ohlc, moves, data is used from 2026-04-01: 153 rows, need 250
-FEDDERSHOL.NS        history  59 rows, need 250
-FERMENTA.NS          history  59 rows, need 250
-FILME.BO             history  after ohlc, moves, data is used from 2026-04-15: 145 rows, need 250
-FINANCE.BO           history  42 rows, need 250
-FORINTL.BO           history  after ohlc, moves, data is used from 2026-04-15: 144 rows, need 250
-FRACTAL.NS           history  183 rows, need 250
-FRASER.BO            history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-FREDUN.NS            history  60 rows, need 250
-FRONTFN.BO           history  161 rows, need 250
-FRONTSP.NS           history  60 rows, need 250
-FUSIONCX.NS          history  16 rows, need 250
-GAJA.NS              history  53 rows, need 250
-GALADA.BO            history  after moves, data is used from 2025-12-03: 231 rows, need 250
-GALLOPENT.BO         history  after ohlc, moves, data is used from 2026-04-13: 145 rows, need 250
-GANONPRO.BO          history  after gaps, ohlc, moves, data is used from 2026-04-15: 145 rows, need 250
-GARBIFIN.BO          history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-GAUDIUMIVF.NS        history  174 rows, need 250
-GAYATRIBI.BO         history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-GBLINFRA.BO          history  after moves, data is used from 2026-03-19: 159 rows, need 250
-GCSL.NS              history  after ohlc, data is used from 2026-03-13: 164 rows, need 250
-GERMAN.NS            history  28 rows, need 250
-GKB.NS               history  65 rows, need 250
-GKSL.NS              history  215 rows, need 250
-GLASSWALL.NS         history  40 rows, need 250
-GNRL.NS              history  60 rows, need 250
-GOKAKTEX.BO          history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-GOLCA.BO             history  after ohlc, data is used from 2026-04-30: 134 rows, need 250
-GOODYEAR.NS          history  after gaps, moves, data is used from 2026-04-16: 144 rows, need 250
-GRADIENTE.NS         history  129 rows, need 250
-GRANDOAK.NS          history  59 rows, need 250
-GRAUWEIL.NS          history  after gaps, data is used from 2026-04-15: 145 rows, need 250
-GRAVISSHO.NS         history  59 rows, need 250
-GROWW.NS             history  249 rows, need 250
-GSPCROP.NS           history  157 rows, need 250
-GSPLTRANS.NS         history  29 rows, need 250
-GUJINJEC.BO          history  after ohlc, moves, data is used from 2026-04-15: 145 rows, need 250
-GVBL.BO              history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-GYANDEV.BO           history  after ohlc, data is used from 2026-04-01: 153 rows, need 250
-GYFTR.NS             history  86 rows, need 250
-HALDER.NS            history  201 rows, need 250
-HALDYNGL.NS          history  59 rows, need 250
-HAMPTON.NS           history  59 rows, need 250
-HARIAEXPO.BO         history  after ohlc, moves, data is used from 2026-04-01: 152 rows, need 250
-HATHWAYB.BO          history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-HAWKINCOOK.NS        history  139 rows, need 250
-HAZOOR.NS            history  59 rows, need 250
-HBESD.NS             history  59 rows, need 250
-HBPOR.NS             history  59 rows, need 250
-HDFIRE.NS            history  17 rows, need 250
-HEGAM.NS             history  after moves, data is used from 2026-09-08: 45 rows, need 250
-HEROMOTORS.NS        history  35 rows, need 250
-HEXAGON.NS           history  106 rows, need 250
-HINDADH.NS           history  59 rows, need 250
-HINDALUMI.NS         history  59 rows, need 250
-HINDAPL.BO           history  after gaps, ohlc, moves, data is used from 2026-04-13: 145 rows, need 250
-HINDMOTORS.BO        history  1 rows, need 250
-HITTCO.BO            history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-HORIZONIND.NS        history  55 rows, need 250
-HRYNSHP.NS           history  59 rows, need 250
-HTEL.NS              history  49 rows, need 250
-ICICIAMC.NS          history  221 rows, need 250
-IGLSPIRITS.NS        history  6 rows, need 250
-IIRM.NS              history  15 rows, need 250
-IMPERA.BO            history  after gaps, ohlc, moves, data is used from 2026-04-01: 152 rows, need 250
-IMPEXFERRO.BO        history  1 rows, need 250
-INA.NS               history  168 rows, need 250
-INDAGIV.BO           history  after ohlc, moves, data is used from 2026-04-15: 144 rows, need 250
-INDIAGLYCO.NS        history  after moves, data is used from 2026-09-03: 48 rows, need 250
-INDOKEM.NS           history  59 rows, need 250
-INDOMIM.NS           history  73 rows, need 250
-INDPRUD.NS           history  58 rows, need 250
-INDTONER.NS          history  9 rows, need 250
-INNOVISION.NS        history  158 rows, need 250
-INVPRECQ.NS          history  59 rows, need 250
-IPRINGLTD.NS         history  65 rows, need 250
-ISTLTD.NS            history  59 rows, need 250
-ITL.NS               history  59 rows, need 250
-IWP.NS               history  59 rows, need 250
-JAGSONSER.BO         history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-JAIHIND.BO           history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-JAMESWARREN.BO       history  after ohlc, data is used from 2026-04-13: 146 rows, need 250
-JAYKAY.NS            history  234 rows, need 250
-JENBURPH.NS          history  59 rows, need 250
-JGTL.BO              history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-JIYAECO.BO           history  after ohlc, moves, data is used from 2026-09-09: 42 rows, need 250
-JNPR.NS              history  67 rows, need 250
-JPL.NS               history  12 rows, need 250
-JSIPL.NS             history  35 rows, need 250
-JSTL.BO              history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-JTLDEFENCE.BO        history  after moves, data is used from 2026-04-28: 136 rows, need 250
-JUJHARLOGI.BO        history  after ohlc, data is used from 2026-07-20: 80 rows, need 250
-JYOTIRES.NS          history  59 rows, need 250
-KAMAHOLD.NS          history  59 rows, need 250
-KAMANWALA.NS         history  59 rows, need 250
-KANCHI.NS            history  59 rows, need 250
-KANCOTEA.NS          history  59 rows, need 250
-KANELIND.BO          history  after moves, data is used from 2026-02-13: 184 rows, need 250
-KANOHAR.NS           history  40 rows, need 250
-KARAMTARA.NS         history  38 rows, need 250
-KARANWO.BO           history  after ohlc, data is used from 2026-04-30: 133 rows, need 250
-KDGREEN.NS           history  59 rows, need 250
-KEMISTAR.BO          history  after ohlc, moves, data is used from 2026-04-01: 153 rows, need 250
-KEMP.BO              history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-KENFIN.BO            history  after ohlc, data is used from 2026-04-01: 152 rows, need 250
-KENNAMET.NS          history  after gaps, data is used from 2026-04-16: 144 rows, need 250
-KHAZANCHI.NS         history  12 rows, need 250
-KHYATI.BO            history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-KINETRU.BO           history  after ohlc, moves, data is used from 2026-04-13: 146 rows, need 250
-KIRANVYPAR.NS        history  59 rows, need 250
-KIRLFER.NS           history  after gaps, data is used from 2026-04-15: 146 rows, need 250
-KISSHT.NS            history  130 rows, need 250
-KJMCFIN.NS           history  59 rows, need 250
-KLBRENG-B.NS         history  59 rows, need 250
-KMCSHIL.NS           history  59 rows, need 250
-KNACK.NS             history  88 rows, need 250
-KOBO.BO              history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-KOTIC.NS             history  59 rows, need 250
-KOVAI.NS             history  after gaps, moves, data is used from 2026-04-21: 142 rows, need 250
-KPL.NS               history  59 rows, need 250
-KRANTI.BO            history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-KSE.NS               history  after moves, data is used from 2026-08-18: 59 rows, need 250
-KSHINTL.NS           history  220 rows, need 250
-KSR.NS               history  236 rows, need 250
-KUMPFIN.BO           history  after ohlc, data is used from 2026-04-01: 153 rows, need 250
-KUSUMGAR.NS          history  83 rows, need 250
-KWIL.NS              history  183 rows, need 250
-LADDERUP.NS          history  59 rows, need 250
-LAHOTIOV.NS          history  59 rows, need 250
-LAKSHMIMIL.NS        history  after moves, data is used from 2026-08-19: 58 rows, need 250
-LALITHAA.NS          history  56 rows, need 250
-LANCER.NS            history  after gaps, moves, data is used from 2026-08-18: 59 rows, need 250
-LASERPOWER.NS        history  83 rows, need 250
-LCCPROJECT.NS        history  39 rows, need 250
-LCL.NS               history  72 rows, need 250
-LEAPIND.NS           history  61 rows, need 250
-LEENEE.NS            history  59 rows, need 250
-LEXORAA.BO           history  after ohlc, moves, data is used from 2026-04-15: 144 rows, need 250
-LIBORDFIN.BO         history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-LKPSEC.NS            history  59 rows, need 250
-LONGSPUR.BO          history  after ohlc, moves, data is used from 2026-04-15: 145 rows, need 250
-LORDSMARK.BO         history  after moves, data is used from 2026-07-13: 85 rows, need 250
-LOTUSCHO.NS          history  59 rows, need 250
-LOYALTEX.NS          history  after ohlc, data is used from 2026-05-15: 123 rows, need 250
-LUMINO.NS            history  48 rows, need 250
-MADHAVIPL.NS         history  59 rows, need 250
-MADHUDIN.BO          history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-MAFATIND.NS          history  140 rows, need 250
-MAGANTR.BO           history  after moves, data is used from 2025-12-26: 217 rows, need 250
-MAGNUS.BO            history  after moves, data is used from 2026-10-21: 16 rows, need 250
-MAHALXSE.BO          history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-MAHESH.BO            history  after moves, data is used from 2026-07-23: 76 rows, need 250
-MAJESAUT.NS          history  139 rows, need 250
-MAKERSL.NS           history  60 rows, need 250
-MANIKA.NS            history  36 rows, need 250
-MANIPALHOS.NS        history  68 rows, need 250
-MANTRA.BO            history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-MARIS.BO             history  after ohlc, data is used from 2026-04-13: 146 rows, need 250
-MARSONS.NS           history  165 rows, need 250
-MBECL.NS             history  after moves, data is used from 2026-09-02: 48 rows, need 250
-MCCHRLS-B.NS         history  59 rows, need 250
-MCLTD.BO             history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-MEDICAPQ.NS          history  59 rows, need 250
-MEEIND.BO            history  74 rows, need 250
-MEERA.BO             history  after moves, data is used from 2026-03-04: 171 rows, need 250
-MEESHO.NS            history  229 rows, need 250
-MEGRISOFT.BO         history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-MELSTAR.NS           history  after ohlc, moves, data is used from 2026-11-05: 5 rows, need 250
-MENNPIS.NS           history  59 rows, need 250
-MERCANTILE.NS        history  58 rows, need 250
-MERCURYEV.NS         history  113 rows, need 250
-METALCO.BO           history  after ohlc, data is used from 2026-04-13: 146 rows, need 250
-METROGLOBL.NS        history  140 rows, need 250
-MIIL.NS              history  59 rows, need 250
-MILKYMIST.NS         history  60 rows, need 250
-MINALIND.NS          history  59 rows, need 250
-MKEXIM.NS            history  59 rows, need 250
-MKJEWELS.NS          history  7 rows, need 250
-MKPMOB.BO            history  after ohlc, data is used from 2026-07-20: 79 rows, need 250
-MLKFOOD.NS           history  59 rows, need 250
-MMWL.NS              history  140 rows, need 250
-MODINATUR.NS         history  226 rows, need 250
-MODIS.NS             history  245 rows, need 250
-MODRNSH.BO           history  after ohlc, data is used from 2026-04-01: 152 rows, need 250
-MOHITE.NS            history  59 rows, need 250
-MOLBIO.NS            history  60 rows, need 250
-MOMSBELIEF.NS        history  44 rows, need 250
-MONEYVIEW.NS         history  29 rows, need 250
-MONGIPA.BO           history  after ohlc, data is used from 2026-07-20: 79 rows, need 250
-MPDL.NS              history  58 rows, need 250
-MPFSL.BO             history  after moves, data is used from 2026-07-28: 73 rows, need 250
-MPIMANIPAL.NS        history  38 rows, need 250
-MSL.NS               history  59 rows, need 250
-MTPL.BO              history  after ohlc, moves, data is used from 2026-06-11: 106 rows, need 250
-MUKESHB.NS           history  58 rows, need 250
-MUZALI.BO            history  after moves, data is used from 2026-10-15: 19 rows, need 250
-MVELECTRO.NS         history  67 rows, need 250
-MYSORPETRO.NS        history  59 rows, need 250
-NAM.BO               history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-NATIONSTD.NS         history  59 rows, need 250
-NDASEC.BO            history  after ohlc, data is used from 2026-04-13: 146 rows, need 250
-NEAGI.NS             history  59 rows, need 250
-NEIL.BO              history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-NEOINFRA.BO          history  after ohlc, moves, data is used from 2026-04-15: 145 rows, need 250
-NEPHROPLUS.NS        history  223 rows, need 250
-NETLINK.BO           history  after ohlc, data is used from 2026-07-20: 79 rows, need 250
-NICCOPAR.NS          history  59 rows, need 250
-NIHARINF.BO          history  after ohlc, moves, data is used from 2026-04-13: 145 rows, need 250
-NILE.NS              history  60 rows, need 250
-NIMBSPROJ.NS         history  151 rows, need 250
-NIRLON.NS            history  139 rows, need 250
-NITTAGELA.NS         history  139 rows, need 250
-NITYAS.NS            history  25 rows, need 250
-NORRIS.BO            history  after gaps, ohlc, moves, data is used from 2026-04-01: 152 rows, need 250
-NSE.BO               history  33 rows, need 250
-NTCIND.NS            history  59 rows, need 250
-ODYCORP.NS           history  59 rows, need 250
-OLYMTFI.BO           history  after gaps, moves, data is used from 2026-01-01: 212 rows, need 250
-OMNI.NS              history  170 rows, need 250
-OMNIAX.BO            history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-OMPOWER.NS           history  144 rows, need 250
-ONEGLOBAL.NS         history  59 rows, need 250
-ONIXSOLAR.NS         history  59 rows, need 250
-OPTIFIN.NS           history  59 rows, need 250
-ORIENTCABL.NS        history  28 rows, need 250
-ORIRAIL.NS           history  59 rows, need 250
-PACIFICI.NS          history  58 rows, need 250
-PANCHMAHQ.NS         history  59 rows, need 250
-PANORAMA.NS          history  60 rows, need 250
-PARAGONF.BO          history  after ohlc, data is used from 2026-04-01: 153 rows, need 250
-PARASHLTH.NS         history  10 rows, need 250
-PARKHOSPS.NS         history  224 rows, need 250
-PARMCOS-B.BO         history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-PARNAXLAB.NS         history  59 rows, need 250
-PAUSHAKLTD.NS        history  234 rows, need 250
-PBMPOLY.NS           history  59 rows, need 250
-PERMAGN.NS           history  60 rows, need 250
-PERNIASPOP.NS        history  45 rows, need 250
-PHOENXINTL.NS        history  59 rows, need 250
-PINELABS.NS          history  247 rows, need 250
-PIONRINV.NS          history  59 rows, need 250
-PML.NS               history  58 rows, need 250
-PNGSREVA.NS          history  171 rows, need 250
-POEL.NS              history  60 rows, need 250
-POLYSPIN.NS          history  59 rows, need 250
-POPULARES.BO         history  after ohlc, moves, data is used from 2026-04-01: 153 rows, need 250
-POWERICA.NS          history  152 rows, need 250
-PRADPME.NS           history  59 rows, need 250
-PRANAV.NS            history  40 rows, need 250
-PRASOLCHEM.NS        history  40 rows, need 250
-PRAVEG.NS            history  59 rows, need 250
-PREMCO.NS            history  59 rows, need 250
-PRIMAGR.BO           history  after ohlc, moves, data is used from 2026-04-15: 144 rows, need 250
-PRIMAIN.BO           history  after ohlc, data is used from 2026-04-01: 152 rows, need 250
-PRIMAINNO.BO         history  66 rows, need 250
-PRIMEPRO.BO          history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-PRIORITY.NS          history  46 rows, need 250
-PRISMX.NS            history  59 rows, need 250
-PROFINC.BO           history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-PURSHOTTAM.BO        history  after ohlc, data is used from 2026-04-01: 153 rows, need 250
-PWL.NS               history  244 rows, need 250
-QUINT.NS             history  59 rows, need 250
-RADIXIND.BO          history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-RAGHUTOB.BO          history  after ohlc, data is used from 2026-07-20: 80 rows, need 250
-RAJABAH.BO           history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-RAJKOTINV.BO         history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-RAJKSYN.BO           history  after ohlc, data is used from 2026-04-29: 135 rows, need 250
-RAJPALAYAM.NS        history  after moves, data is used from 2026-04-21: 141 rows, need 250
-RAMBHAJO.NS          history  93 rows, need 250
-RANDER.BO            history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-RANJITSE.BO          history  after gaps, data is used from 2025-12-03: 232 rows, need 250
-RCCL.BO              history  after ohlc, data is used from 2026-04-29: 134 rows, need 250
-REGAL.BO             history  after moves, data is used from 2025-11-13: 245 rows, need 250
-RELIABVEN.BO         history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-RENTOMOJO.NS         history  38 rows, need 250
-RICHUNV.BO           history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-RIR.NS               history  82 rows, need 250
-RISHDIGA.BO          history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-RMC.NS               history  152 rows, need 250
-ROSELABS.BO          history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-RRECL.NS             history  58 rows, need 250
-RRIL.NS              history  59 rows, need 250
-RRMETAL.BO           history  after ohlc, data is used from 2026-04-01: 152 rows, need 250
-RSDFIN.NS            history  59 rows, need 250
-RSL.NS               history  160 rows, need 250
-RTSPOWR.NS           history  59 rows, need 250
-RUDRA.NS             history  221 rows, need 250
-RUNWALENTR.NS        history  27 rows, need 250
-SAB.NS               history  57 rows, need 250
-SADHNANIQ.NS         history  after moves, data is used from 2026-02-10: 186 rows, need 250
-SAHAJDIGI.BO         history  1 rows, need 250
-SAHARAHOUS.BO        history  after ohlc, data is used from 2026-04-13: 146 rows, need 250
-SAHLIBHFI.NS         history  147 rows, need 250
-SAICAPI.NS           history  59 rows, need 250
-SAIPARENT.NS         history  153 rows, need 250
-SAMBANDAM.NS         history  64 rows, need 250
-SAMINDUS.BO          history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-SAMRATFORG.BO        history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-SAMRATPH.BO          history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-SAMTELIN.BO          history  after gaps, moves, data is used from 2025-12-26: 217 rows, need 250
-SAPPL.NS             history  59 rows, need 250
-SAYAJIHOTL.NS        history  after moves, data is used from 2026-04-23: 138 rows, need 250
-SAYAJIIND.NS         history  58 rows, need 250
-SBIFUNDS.NS          history  80 rows, need 250
-SBL.BO               history  after ohlc, moves, data is used from 2026-04-13: 145 rows, need 250
-SCANPRO.BO           history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-SCANSTL.NS           history  60 rows, need 250
-SCBL.BO              history  after ohlc, moves, data is used from 2026-04-15: 145 rows, need 250
-SCOOBEEDAY.BO        history  after ohlc, moves, data is used from 2026-04-13: 146 rows, need 250
-SEDEMAC.NS           history  167 rows, need 250
-SEIL.NS              history  59 rows, need 250
-SEKURITIND.NS        history  59 rows, need 250
-SELECTRIC.BO         history  79 rows, need 250
-SFCTECH.NS           history  8 rows, need 250
-SGLRES.NS            history  59 rows, need 250
-SGNTE.BO             history  after ohlc, data is used from 2026-11-03: 6 rows, need 250
-SGRL.NS              history  59 rows, need 250
-SHADOWFAX.NS         history  196 rows, need 250
-SHAHINVEST.NS        history  26 rows, need 250
-SHANKESH.NS          history  54 rows, need 250
-SHAQUAK.BO           history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-SHARDUL.NS           history  140 rows, need 250
-SHBAJRG.NS           history  59 rows, need 250
-SHERVANI.NS          history  57 rows, need 250
-SHILCTECH.NS         history  240 rows, need 250
-SHILGRAVQ.NS         history  59 rows, need 250
-SHINDL.NS            history  60 rows, need 250
-SHIPROCKET.NS        history  58 rows, need 250
-SHIVAAGRO.NS         history  59 rows, need 250
-SHIVACEM.NS          history  59 rows, need 250
-SHRADDHA.NS          history  59 rows, need 250
-SHRIKRISH.NS         history  57 rows, need 250
-SHRJAGP.NS           history  59 rows, need 250
-SHUKJEW.BO           history  after ohlc, data is used from 2026-04-01: 152 rows, need 250
-SHUKRAPHAR.NS        history  61 rows, need 250
-SHYAMTEL.NS          history  after ohlc, data is used from 2026-07-28: 73 rows, need 250
-SICAGEN.NS           history  after gaps, moves, data is used from 2026-04-21: 141 rows, need 250
-SIEL.NS              history  59 rows, need 250
-SIIL.BO              history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-SIKA.NS              history  59 rows, need 250
-SILVERTUC.NS         history  after moves, data is used from 2026-01-02: 212 rows, need 250
-SILVOAK.BO           history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-SIMANDHAR.BO         history  after ohlc, data is used from 2026-04-30: 134 rows, need 250
-SIMPLXREA.NS         history  57 rows, need 250
-SINGERIND.NS         history  161 rows, need 250
-SIPL.BO              history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-SKFINDUS.NS          history  229 rows, need 250
-SKYWAYS.NS           history  49 rows, need 250
-SMT.NS               history  14 rows, need 250
-SNIM.BO              history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-SONA.NS              history  33 rows, need 250
-SONAL.NS             history  58 rows, need 250
-SONALAD.BO           history  after ohlc, data is used from 2026-07-20: 79 rows, need 250
-SPAR.BO              history  after ohlc, data is used from 2026-11-03: 6 rows, need 250
-SPARKLEGR.BO         history  after ohlc, data is used from 2026-04-13: 146 rows, need 250
-SPELS.NS             history  60 rows, need 250
-SRIKPRIND.NS         history  59 rows, need 250
-SRIT.NS              history  27 rows, need 250
-SRTL.NS              history  172 rows, need 250
-SSPDL.BO             history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-SSRETAIL.NS          history  34 rows, need 250
-STARCOM.BO           history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-STEAMHOUSE.NS        history  39 rows, need 250
-STERPOW.BO           history  after ohlc, moves, data is used from 2026-04-15: 145 rows, need 250
-STLSTRINF.NS         history  59 rows, need 250
-STRATMONT.BO         history  after ohlc, moves, data is used from 2026-04-01: 152 rows, need 250
-SUDARSHAN.NS         history  11 rows, need 250
-SUDEEPPHRM.NS        history  236 rows, need 250
-SUGALESL.BO          history  1 rows, need 250
-SUMEDHA.NS           history  59 rows, need 250
-SUNCITYSY.BO         history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-SUNGOLD.BO           history  after ohlc, data is used from 2026-04-01: 152 rows, need 250
-SUNLOC.NS            history  58 rows, need 250
-SUNRAKSHAK.NS        history  59 rows, need 250
-SUNSHIEL.NS          history  59 rows, need 250
-SUNSHINE.NS          history  54 rows, need 250
-SUPTANERY.NS         history  59 rows, need 250
-SURYALA.NS           history  59 rows, need 250
-SVGLOBAL.NS          history  59 rows, need 250
-SWARNSAR.NS          history  59 rows, need 250
-SWASTIKAIN.NS        history  30 rows, need 250
-SWISSMLTRY.NS        history  59 rows, need 250
-SWITCHTE.BO          history  after ohlc, data is used from 2026-04-01: 152 rows, need 250
-SWORDEDGE.BO         history  after moves, data is used from 2026-09-04: 46 rows, need 250
-SYBLY.BO             history  after ohlc, moves, data is used from 2026-04-15: 144 rows, need 250
-SYMBIOTEC.NS         history  50 rows, need 250
-TAALTECH.NS          history  59 rows, need 250
-TAMBOLIIN.NS         history  59 rows, need 250
-TANAA.NS             history  59 rows, need 250
-TAPARIA.BO           history  no rows after the last bad day 2026-11-13
-TCC.NS               history  176 rows, need 250
-TECHNOCRAF.NS        history  61 rows, need 250
-TECHNVISN.NS         history  59 rows, need 250
-TEMPSENS.NS          history  52 rows, need 250
-TENNIND.NS           history  244 rows, need 250
-TERAI.NS             history  58 rows, need 250
-TGVSL.NS             history  60 rows, need 250
-THACKER.NS           history  59 rows, need 250
-THAKDEV.NS           history  59 rows, need 250
-THAKRAL.BO           history  after ohlc, data is used from 2026-07-20: 79 rows, need 250
-TIMEX.NS             history  140 rows, need 250
-TIRSARJ.BO           history  after ohlc, data is used from 2026-04-13: 146 rows, need 250
-TIRTPLS.BO           history  after gaps, ohlc, moves, data is used from 2026-04-13: 146 rows, need 250
-TMCV.NS              history  249 rows, need 250
-TOKYOFIN.BO          history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-TONBO.NS             history  15 rows, need 250
-TOYAMSL.NS           history  59 rows, need 250
-TRADWIN.BO           history  after ohlc, data is used from 2026-07-20: 79 rows, need 250
-TRANSCHEM.BO         history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-TRANSCOR.NS          history  59 rows, need 250
-TRANSFD.BO           history  after ohlc, moves, data is used from 2026-04-15: 144 rows, need 250
-TRANSPEK.NS          history  140 rows, need 250
-TRITONV.NS           history  59 rows, need 250
-TRIVENIPT.NS         history  23 rows, need 250
-TRUSTWAVE.BO         history  after moves, data is used from 2026-09-02: 47 rows, need 250
-TURTLEMINT.NS        history  95 rows, need 250
-TUTIALKA.NS          history  59 rows, need 250
-UDAYJEW.NS           history  59 rows, need 250
-ULTRAMAR.NS          history  140 rows, need 250
-UNJHAFOR.BO          history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-UPHOT.NS             history  58 rows, need 250
-UTLSOLAR.NS          history  243 rows, need 250
-VADILENT.NS          history  58 rows, need 250
-VAML.NS              history  105 rows, need 250
-VAMSHIRU.BO          history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-VARMORA.NS           history  30 rows, need 250
-VASUPRADA.NS         history  58 rows, need 250
-VEDAVAAG.NS          history  60 rows, need 250
-VEDL.NS              history  after moves, data is used from 2026-05-04: 134 rows, need 250
-VEDPOWER.NS          history  105 rows, need 250
-VEEFIN.NS            history  2 rows, need 250
-VEEGALAND.NS         history  37 rows, need 250
-VELJAN.NS            history  59 rows, need 250
-VELOX.BO             history  212 rows, need 250
-VENLONENT.BO         history  after ohlc, data is used from 2026-07-20: 79 rows, need 250
-VERANDA.NS           history  after moves, data is used from 2026-10-07: 25 rows, need 250
-VGCL.NS              history  59 rows, need 250
-VIDYAWIRES.NS        history  228 rows, need 250
-VIJSOLX.NS           history  58 rows, need 250
-VIKALPS.BO           history  after ohlc, data is used from 2026-04-01: 152 rows, need 250
-VINRKLB.BO           history  after ohlc, moves, data is used from 2026-01-14: 204 rows, need 250
-VIRAT.NS             history  59 rows, need 250
-VIRTUALG.NS          history  58 rows, need 250
-VISHAL.NS            history  after gaps, data is used from 2026-08-11: 64 rows, need 250
-VISIONCO.BO          history  after ohlc, moves, data is used from 2026-04-15: 144 rows, need 250
-VISL.NS              history  105 rows, need 250
-VIVANZA.BO           history  after ohlc, moves, data is used from 2026-11-03: 7 rows, need 250
-VIVIDIND.BO          history  after ohlc, data is used from 2026-04-15: 144 rows, need 250
-VIVIMEDLAB.NS        history  after moves, data is used from 2025-12-19: 221 rows, need 250
-VIVOBIOT.NS          history  59 rows, need 250
-VNL.NS               history  24 rows, need 250
-VOEPL.NS             history  93 rows, need 250
-VOGL.NS              history  105 rows, need 250
-VOITHPAPR.NS         history  58 rows, need 250
-VOLLF.BO             history  after ohlc, data is used from 2026-04-01: 153 rows, need 250
-VTMLTD.NS            history  after moves, data is used from 2026-08-18: 59 rows, need 250
-WAGEND.BO            history  after ohlc, data is used from 2026-11-03: 7 rows, need 250
-WAKEFIT.NS           history  224 rows, need 250
-WARDINMOBI.NS        history  60 rows, need 250
-WATERBASE.NS         history  after gaps, data is used from 2026-08-11: 64 rows, need 250
-WELSPLSOL.NS         history  59 rows, need 250
-WESTLEIRES.BO        history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-WHBRADY.NS           history  58 rows, need 250
-WPIL.NS              history  60 rows, need 250
-WWALUM.BO            history  after ohlc, data is used from 2026-04-13: 145 rows, need 250
-XTRANET.NS           history  73 rows, need 250
-YOGI.NS              history  59 rows, need 250
-YUNIKM.BO            history  after ohlc, data is used from 2026-04-15: 145 rows, need 250
-ZETWERK.NS           history  15 rows, need 250
-ZFSTEERING.NS        history  141 rows, need 250
-ZSARACOM.NS          history  59 rows, need 250
+AIMCOPEST.BO         history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+AKCAPIT.NS           history  67 rows, need 250
+ALANSCOTT.BO         history  after ohlc, moves, data is used from 2026-11-03: 15 rows, need 250
+ALFAICA.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+ALFL.BO              history  after ohlc, data is used from 2026-11-03: 15 rows, need 250
+ALFREDHE.NS          history  67 rows, need 250
+ALGOQUANT.NS         history  217 rows, need 250
+ALPINETEX.NS         history  87 rows, need 250
+ALUFLUOR.NS          history  67 rows, need 250
+AMAGI.NS             history  207 rows, need 250
+AMAL.NS              history  67 rows, need 250
+AMARJOTHI.NS         history  after moves, data is used from 2026-08-18: 67 rows, need 250
+AMBALALSA.NS         history  148 rows, need 250
+AMBIT.BO             history  after ohlc, moves, data is used from 2026-11-03: 15 rows, need 250
+AMERISE.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+ANDREWYU.NS          history  after gaps, data is used from 2026-08-11: 72 rows, need 250
+ANNU.NS              history  56 rows, need 250
+ANSALBU.NS           history  67 rows, need 250
+AONESTEELS.NS        history  36 rows, need 250
+APOORVA.NS           history  64 rows, need 250
+APTPACK.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+AQYLON.NS            history  after moves, data is used from 2026-01-02: 220 rows, need 250
+ARCEEIN.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+ARCIL.NS             history  46 rows, need 250
+ARCL.NS              history  67 rows, need 250
+ARDEE.NS             history  71 rows, need 250
+ARIHANT.NS           history  after gaps, moves, data is used from 2026-04-21: 149 rows, need 250
+ARMEE.NS             history  37 rows, need 250
+ARYACAPM.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+ARYAMAN.NS           history  67 rows, need 250
+ASHIKAG.NS           history  67 rows, need 250
+ASIANTNE.NS          history  67 rows, need 250
+ASSAMENT.NS          history  67 rows, need 250
+ASTAR.NS             history  67 rows, need 250
+AUDROC.BO            history  after moves, data is used from 2026-01-30: 201 rows, need 250
+AUGMONT.NS           history  58 rows, need 250
+AURIQUE.BO           history  after moves, data is used from 2026-01-08: 216 rows, need 250
+AUSTENG.NS           history  67 rows, need 250
+AUTOPINS.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+AVANCE.NS            history  67 rows, need 250
+AVENIQUE.BO          history  11 rows, need 250
+AXTEL.NS             history  67 rows, need 250
+AYE.NS               history  190 rows, need 250
+AZADIND.NS           history  67 rows, need 250
+BAJAJST.NS           history  67 rows, need 250
+BALTE.BO             history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+BANSALWIRE.NS        history  after moves, data is used from 2026-10-07: 33 rows, need 250
+BARONINF.BO          history  after moves, data is used from 2026-10-06: 33 rows, need 250
+BATLIBOI.NS          history  after moves, data is used from 2026-04-21: 149 rows, need 250
+BCPL.NS              history  163 rows, need 250
+BCSSL.NS             history  13 rows, need 250
+BEEKAY.NS            history  67 rows, need 250
+BELDING.NS           history  30 rows, need 250
+BENARAS.NS           history  67 rows, need 250
+BENGALASM.NS         history  67 rows, need 250
+BENGALT.BO           history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+BETALA.BO            history  after moves, data is used from 2026-09-03: 55 rows, need 250
+BHAGGAS.BO           history  after gaps, moves, data is used from 2026-02-27: 181 rows, need 250
+BHAGYANGR.NS         history  after moves, data is used from 2026-10-09: 31 rows, need 250
+BHARATCOAL.NS        history  209 rows, need 250
+BI.NS                history  67 rows, need 250
+BIMETAL.NS           history  153 rows, need 250
+BIRLAPREC.NS         history  67 rows, need 250
+BLACKROSE.NS         history  67 rows, need 250
+BLEL.NS              history  66 rows, need 250
+BLIL.NS              history  67 rows, need 250
+BLSPOLY.NS           history  15 rows, need 250
+BLUECLOUDS.NS        history  67 rows, need 250
+BMBMUMG.BO           history  after moves, data is used from 2026-05-22: 127 rows, need 250
+BNAGROCHEM.NS        history  67 rows, need 250
+BNALTD.NS            history  66 rows, need 250
+BOHRAIND.NS          history  after ohlc, data is used from 2026-04-27: 145 rows, need 250
+BOMBWIR.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+BONDADA.NS           history  18 rows, need 250
+BONFIG.NS            history  22 rows, need 250
+BONLON.NS            history  185 rows, need 250
+BPLPHARMA.NS         history  67 rows, need 250
+BRAHMINFRA.NS        history  67 rows, need 250
+BRIGHTBR.NS          history  67 rows, need 250
+BRIGHTOUTD.NS        history  12 rows, need 250
+BRIJLEAS.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+BTTL.NS              history  148 rows, need 250
+BUILDPRO.NS          history  215 rows, need 250
+CAPILLARY.NS         history  249 rows, need 250
+CAPTRUST.NS          history  after ohlc, data is used from 2026-10-21: 24 rows, need 250
+CEINSYS.NS           history  187 rows, need 250
+CEMAINFRA.BO         history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+CFEL.NS              history  66 rows, need 250
+CGVAK.NS             history  67 rows, need 250
+CHALLANI.BO          history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+CHANDNIMACH.BO       history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+CHDCHEM.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+CHEMCRUX.NS          history  67 rows, need 250
+CITIPOR.BO           history  after ohlc, data is used from 2026-04-01: 160 rows, need 250
+CITURGIA.BO          history  after ohlc, moves, data is used from 2026-02-11: 192 rows, need 250
+CITYONLINE.BO        history  after ohlc, data is used from 2026-04-01: 161 rows, need 250
+CLEANMAX.NS          history  180 rows, need 250
+CMLL.NS              history  84 rows, need 250
+CMPDI.NS             history  162 rows, need 250
+CMRGREEN.NS          history  115 rows, need 250
+COCKERILL.NS         history  148 rows, need 250
+COMFINTE.NS          history  67 rows, need 250
+COMPEAU.NS           history  67 rows, need 250
+CORDELIA.NS          history  101 rows, need 250
+CORONA.NS            history  233 rows, need 250
+CPL.NS               history  85 rows, need 250
+CRANEX.BO            history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+CRAVATEX.NS          history  67 rows, need 250
+CREATIVE.BO          history  after ohlc, moves, data is used from 2026-04-13: 154 rows, need 250
+CRSL.NS              history  66 rows, need 250
+CSM.NS               history  100 rows, need 250
+CURAA.NS             history  after ohlc, data is used from 2026-04-02: 160 rows, need 250
+DAICHI.NS            history  67 rows, need 250
+DCMSIL.NS            history  189 rows, need 250
+DCMSRIND.NS          history  after moves, data is used from 2025-12-29: 224 rows, need 250
+DECIPHER.BO          history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+DECNGOLD.NS          history  67 rows, need 250
+DEEP.NS              history  67 rows, need 250
+DEEPA.NS             history  52 rows, need 250
+DHABRIYA.NS          history  67 rows, need 250
+DHANFAB.BO           history  after ohlc, data is used from 2026-07-20: 88 rows, need 250
+DHARTI.BO            history  after ohlc, moves, data is used from 2026-11-16: 7 rows, need 250
+DHATRE.NS            history  67 rows, need 250
+DHOOTTRANS.NS        history  68 rows, need 250
+DISAQ.NS             history  149 rows, need 250
+DRAGARWQ.NS          history  63 rows, need 250
+DSFCL.NS             history  189 rows, need 250
+DSINVEST.BO          history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+EASTWEST.NS          history  67 rows, need 250
+EBIX.NS              history  67 rows, need 250
+ECOFINITY.BO         history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+ECORECO.NS           history  67 rows, need 250
+EDELALTS.NS          history  16 rows, need 250
+EIFFL.NS             history  after ohlc, data is used from 2026-10-06: 34 rows, need 250
+EKAMLEA.BO           history  after ohlc, data is used from 2026-04-01: 161 rows, need 250
+EKI.NS               history  67 rows, need 250
+ELANTAS.NS           history  148 rows, need 250
+ELCIDIN.NS           history  131 rows, need 250; last row 2026-10-29 is 27 days before 2026-11-25
+ELEVATE.NS           history  37 rows, need 250
+ELITECON.NS          history  67 rows, need 250
+ELPROINTL.NS         history  147 rows, need 250
+EMPIND.NS            history  67 rows, need 250
+EMPOWER.NS           history  66 rows, need 250
+ENKEIWHEL.NS         history  67 rows, need 250
+ENNATURE.NS          history  14 rows, need 250
+ENTRINT.BO           history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+ESDS.NS              history  54 rows, need 250
+EUROTEXIND.NS        history  after ohlc, data is used from 2026-08-25: 62 rows, need 250
+EVONILE.NS           history  after gaps, data is used from 2026-04-16: 152 rows, need 250
+EXCELSOFT.NS         history  246 rows, need 250
+EY.BO                history  after ohlc, moves, data is used from 2026-04-01: 160 rows, need 250
+FEDDERSHOL.NS        history  67 rows, need 250
+FERMENTA.NS          history  67 rows, need 250
+FILME.BO             history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+FINANCE.BO           history  50 rows, need 250
+FORINTL.BO           history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+FRACTAL.NS           history  190 rows, need 250
+FRASER.BO            history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+FREDUN.NS            history  67 rows, need 250
+FRONTFN.BO           history  169 rows, need 250
+FRONTSP.NS           history  67 rows, need 250
+FUSIONCX.NS          history  23 rows, need 250
+GAJA.NS              history  61 rows, need 250
+GALADA.BO            history  after moves, data is used from 2025-12-03: 239 rows, need 250
+GALLOPENT.BO         history  after ohlc, moves, data is used from 2026-04-13: 154 rows, need 250
+GANONPRO.BO          history  after gaps, ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+GARBIFIN.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+GAUDIUMIVF.NS        history  181 rows, need 250
+GAYATRIBI.BO         history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+GBLINFRA.BO          history  after moves, data is used from 2026-03-19: 167 rows, need 250
+GCSL.NS              history  after ohlc, data is used from 2026-03-13: 172 rows, need 250
+GERMAN.NS            history  35 rows, need 250
+GKB.NS               history  73 rows, need 250
+GKSL.NS              history  223 rows, need 250
+GLASSWALL.NS         history  47 rows, need 250
+GNRL.NS              history  67 rows, need 250
+GOKAKTEX.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+GOLCA.BO             history  after ohlc, data is used from 2026-04-30: 141 rows, need 250
+GOODYEAR.NS          history  after gaps, moves, data is used from 2026-04-16: 152 rows, need 250
+GRADIENTE.NS         history  137 rows, need 250
+GRANDOAK.NS          history  67 rows, need 250
+GRAUWEIL.NS          history  after gaps, data is used from 2026-04-15: 153 rows, need 250
+GRAVISSHO.NS         history  67 rows, need 250
+GSPCROP.NS           history  165 rows, need 250
+GSPLTRANS.NS         history  37 rows, need 250
+GUJINJEC.BO          history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+GVBL.BO              history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+GYANDEV.BO           history  after ohlc, data is used from 2026-04-01: 161 rows, need 250
+GYFTR.NS             history  94 rows, need 250
+HALDER.NS            history  209 rows, need 250
+HALDYNGL.NS          history  67 rows, need 250
+HAMPTON.NS           history  67 rows, need 250
+HARIAEXPO.BO         history  after ohlc, moves, data is used from 2026-04-01: 160 rows, need 250
+HATHWAYB.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+HAWKINCOOK.NS        history  147 rows, need 250
+HAZOOR.NS            history  67 rows, need 250
+HBESD.NS             history  67 rows, need 250
+HBPOR.NS             history  67 rows, need 250
+HDFIRE.NS            history  24 rows, need 250
+HEGAM.NS             history  after moves, data is used from 2026-09-08: 52 rows, need 250
+HEROMOTORS.NS        history  42 rows, need 250
+HEXAGON.NS           history  113 rows, need 250
+HINDADH.NS           history  67 rows, need 250
+HINDALUMI.NS         history  67 rows, need 250
+HINDAPL.BO           history  after gaps, ohlc, moves, data is used from 2026-04-13: 154 rows, need 250
+HINDMOTORS.BO        history  8 rows, need 250
+HITTCO.BO            history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+HORIZONIND.NS        history  63 rows, need 250
+HRYNSHP.NS           history  67 rows, need 250
+HTEL.NS              history  57 rows, need 250
+ICICIAMC.NS          history  229 rows, need 250
+IGLSPIRITS.NS        history  14 rows, need 250
+IIRM.NS              history  23 rows, need 250
+IMPERA.BO            history  after gaps, ohlc, moves, data is used from 2026-04-01: 161 rows, need 250
+IMPEXFERRO.BO        history  7 rows, need 250
+INA.NS               history  176 rows, need 250
+INDAGIV.BO           history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+INDIAGLYCO.NS        history  after moves, data is used from 2026-09-03: 55 rows, need 250
+INDOKEM.NS           history  67 rows, need 250
+INDOMIM.NS           history  80 rows, need 250
+INDPRUD.NS           history  67 rows, need 250
+INDTONER.NS          history  17 rows, need 250
+INNOVISION.NS        history  166 rows, need 250
+INVPRECQ.NS          history  67 rows, need 250
+IPRINGLTD.NS         history  73 rows, need 250
+ISTLTD.NS            history  67 rows, need 250
+ITL.NS               history  67 rows, need 250
+IWP.NS               history  67 rows, need 250
+JAGSONSER.BO         history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+JAIHIND.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+JAMESWARREN.BO       history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+JAYKAY.NS            history  241 rows, need 250
+JENBURPH.NS          history  67 rows, need 250
+JGTL.BO              history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+JIYAECO.BO           history  after ohlc, moves, data is used from 2026-09-09: 50 rows, need 250
+JNPR.NS              history  75 rows, need 250
+JPL.NS               history  19 rows, need 250
+JSIPL.NS             history  42 rows, need 250
+JSTL.BO              history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+JTLDEFENCE.BO        history  after moves, data is used from 2026-04-28: 144 rows, need 250
+JUJHARLOGI.BO        history  after ohlc, data is used from 2026-07-20: 88 rows, need 250
+JYOTIRES.NS          history  67 rows, need 250
+KAMAHOLD.NS          history  67 rows, need 250
+KAMANWALA.NS         history  67 rows, need 250
+KANCHI.NS            history  67 rows, need 250
+KANCOTEA.NS          history  67 rows, need 250
+KANELIND.BO          history  after moves, data is used from 2026-02-13: 191 rows, need 250
+KANOHAR.NS           history  47 rows, need 250
+KARAMTARA.NS         history  46 rows, need 250
+KARANWO.BO           history  after ohlc, data is used from 2026-04-30: 142 rows, need 250
+KDGREEN.NS           history  67 rows, need 250
+KEMISTAR.BO          history  after ohlc, moves, data is used from 2026-04-01: 161 rows, need 250
+KEMP.BO              history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+KENFIN.BO            history  after ohlc, data is used from 2026-04-01: 160 rows, need 250
+KENNAMET.NS          history  after gaps, data is used from 2026-04-16: 152 rows, need 250
+KHAZANCHI.NS         history  20 rows, need 250
+KHYATI.BO            history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+KINETRU.BO           history  after ohlc, moves, data is used from 2026-04-13: 154 rows, need 250
+KIRANVYPAR.NS        history  67 rows, need 250
+KIRLFER.NS           history  after gaps, data is used from 2026-04-15: 153 rows, need 250
+KISSHT.NS            history  137 rows, need 250
+KJMCFIN.NS           history  67 rows, need 250
+KLBRENG-B.NS         history  67 rows, need 250
+KMCSHIL.NS           history  67 rows, need 250
+KNACK.NS             history  96 rows, need 250
+KOBO.BO              history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+KOTIC.NS             history  67 rows, need 250
+KOVAI.NS             history  after gaps, moves, data is used from 2026-04-21: 149 rows, need 250
+KPL.NS               history  67 rows, need 250
+KRANTI.BO            history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+KSE.NS               history  after moves, data is used from 2026-08-18: 67 rows, need 250
+KSHINTL.NS           history  227 rows, need 250
+KSR.NS               history  244 rows, need 250
+KUMPFIN.BO           history  after ohlc, data is used from 2026-04-01: 161 rows, need 250
+KUSUMGAR.NS          history  91 rows, need 250
+KWIL.NS              history  190 rows, need 250
+LADDERUP.NS          history  67 rows, need 250
+LAHOTIOV.NS          history  67 rows, need 250
+LAKSHMIMIL.NS        history  after moves, data is used from 2026-08-19: 66 rows, need 250
+LALITHAA.NS          history  63 rows, need 250
+LANCER.NS            history  after gaps, moves, data is used from 2026-08-18: 67 rows, need 250
+LASERPOWER.NS        history  90 rows, need 250
+LCCPROJECT.NS        history  46 rows, need 250
+LCL.NS               history  80 rows, need 250
+LEAPIND.NS           history  69 rows, need 250
+LEENEE.NS            history  67 rows, need 250
+LEXORAA.BO           history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+LIBORDFIN.BO         history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+LKPSEC.NS            history  67 rows, need 250
+LONGSPUR.BO          history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+LORDSMARK.BO         history  after moves, data is used from 2026-07-13: 93 rows, need 250
+LOTUSCHO.NS          history  67 rows, need 250
+LOYALTEX.NS          history  after ohlc, data is used from 2026-05-15: 132 rows, need 250
+LUMINO.NS            history  55 rows, need 250
+MADHAVIPL.NS         history  67 rows, need 250
+MADHUDIN.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+MAFATIND.NS          history  147 rows, need 250
+MAGANTR.BO           history  after moves, data is used from 2025-12-26: 225 rows, need 250
+MAGNUS.BO            history  after moves, data is used from 2026-10-21: 24 rows, need 250
+MAHALXSE.BO          history  after ohlc, data is used from 2026-04-15: 152 rows, need 250
+MAHESH.BO            history  after moves, data is used from 2026-07-23: 84 rows, need 250
+MAJESAUT.NS          history  147 rows, need 250
+MAKERSL.NS           history  67 rows, need 250
+MANIKA.NS            history  44 rows, need 250
+MANIPALHOS.NS        history  76 rows, need 250
+MANTRA.BO            history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+MARIS.BO             history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+MARSONS.NS           history  172 rows, need 250
+MBECL.NS             history  after moves, data is used from 2026-09-02: 56 rows, need 250
+MCCHRLS-B.NS         history  67 rows, need 250
+MCLTD.BO             history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+MEDICAPQ.NS          history  67 rows, need 250
+MEEIND.BO            history  82 rows, need 250
+MEERA.BO             history  after moves, data is used from 2026-03-04: 179 rows, need 250
+MEESHO.NS            history  236 rows, need 250
+MEGRISOFT.BO         history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+MELSTAR.NS           history  after ohlc, moves, data is used from 2026-11-05: 13 rows, need 250
+MENNPIS.NS           history  67 rows, need 250
+MERCANTILE.NS        history  66 rows, need 250
+MERCURYEV.NS         history  121 rows, need 250
+METALCO.BO           history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+METROGLOBL.NS        history  148 rows, need 250
+MIIL.NS              history  67 rows, need 250
+MILKYMIST.NS         history  67 rows, need 250
+MINALIND.NS          history  67 rows, need 250
+MKEXIM.NS            history  67 rows, need 250
+MKJEWELS.NS          history  14 rows, need 250
+MKPMOB.BO            history  after ohlc, data is used from 2026-07-20: 88 rows, need 250
+MLKFOOD.NS           history  67 rows, need 250
+MMWL.NS              history  148 rows, need 250
+MODINATUR.NS         history  234 rows, need 250
+MODRNSH.BO           history  after ohlc, data is used from 2026-04-01: 161 rows, need 250
+MOHITE.NS            history  67 rows, need 250
+MOLBIO.NS            history  68 rows, need 250
+MOMSBELIEF.NS        history  52 rows, need 250
+MONEYVIEW.NS         history  36 rows, need 250
+MONGIPA.BO           history  after ohlc, data is used from 2026-07-20: 88 rows, need 250
+MPDL.NS              history  66 rows, need 250
+MPFSL.BO             history  after moves, data is used from 2026-07-28: 82 rows, need 250
+MPIMANIPAL.NS        history  46 rows, need 250
+MSL.NS               history  67 rows, need 250
+MTPL.BO              history  after ohlc, moves, data is used from 2026-06-11: 114 rows, need 250
+MUKESHB.NS           history  67 rows, need 250
+MUZALI.BO            history  after moves, data is used from 2026-10-15: 27 rows, need 250
+MVELECTRO.NS         history  75 rows, need 250
+MYSORPETRO.NS        history  67 rows, need 250
+NAM.BO               history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+NATIONSTD.NS         history  67 rows, need 250
+NDASEC.BO            history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+NEAGI.NS             history  66 rows, need 250
+NEIL.BO              history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+NEOINFRA.BO          history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+NEPHROPLUS.NS        history  231 rows, need 250
+NETLINK.BO           history  after ohlc, data is used from 2026-07-20: 88 rows, need 250
+NICCOPAR.NS          history  67 rows, need 250
+NIHARINF.BO          history  after ohlc, moves, data is used from 2026-04-13: 154 rows, need 250
+NILE.NS              history  67 rows, need 250
+NIMBSPROJ.NS         history  159 rows, need 250
+NIRLON.NS            history  147 rows, need 250
+NITTAGELA.NS         history  147 rows, need 250
+NITYAS.NS            history  32 rows, need 250
+NORRIS.BO            history  after gaps, ohlc, moves, data is used from 2026-04-01: 161 rows, need 250
+NSE.BO               history  41 rows, need 250
+NTCIND.NS            history  67 rows, need 250
+ODYCORP.NS           history  67 rows, need 250
+OLYMTFI.BO           history  after gaps, moves, data is used from 2026-01-01: 220 rows, need 250
+OMNI.NS              history  178 rows, need 250
+OMNIAX.BO            history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+OMPOWER.NS           history  151 rows, need 250
+ONEGLOBAL.NS         history  67 rows, need 250
+ONIXSOLAR.NS         history  67 rows, need 250
+OPTIFIN.NS           history  67 rows, need 250
+ORIENTCABL.NS        history  35 rows, need 250
+ORIRAIL.NS           history  67 rows, need 250
+PACIFICI.NS          history  67 rows, need 250
+PANCHMAHQ.NS         history  67 rows, need 250
+PANORAMA.NS          history  67 rows, need 250
+PARAGONF.BO          history  after ohlc, data is used from 2026-04-01: 161 rows, need 250
+PARASHLTH.NS         history  18 rows, need 250
+PARKHOSPS.NS         history  231 rows, need 250
+PARMCOS-B.BO         history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+PARNAXLAB.NS         history  67 rows, need 250
+PAUSHAKLTD.NS        history  242 rows, need 250
+PBMPOLY.NS           history  67 rows, need 250
+PERMAGN.NS           history  67 rows, need 250
+PERNIASPOP.NS        history  53 rows, need 250
+PHOENXINTL.NS        history  67 rows, need 250
+PIONRINV.NS          history  67 rows, need 250
+PML.NS               history  66 rows, need 250
+PNGSREVA.NS          history  179 rows, need 250
+POEL.NS              history  67 rows, need 250
+POLYSPIN.NS          history  67 rows, need 250
+POPULARES.BO         history  after ohlc, moves, data is used from 2026-04-01: 161 rows, need 250
+POWERICA.NS          history  160 rows, need 250
+PRADPME.NS           history  67 rows, need 250
+PRANAV.NS            history  48 rows, need 250
+PRASOLCHEM.NS        history  47 rows, need 250
+PRAVEG.NS            history  67 rows, need 250
+PREMCO.NS            history  67 rows, need 250
+PRIMAGR.BO           history  after ohlc, moves, data is used from 2026-04-15: 144 rows, need 250; last row 2026-11-11 is 14 days before 2026-11-25
+PRIMAIN.BO           history  after ohlc, data is used from 2026-04-01: 160 rows, need 250
+PRIMAINNO.BO         history  74 rows, need 250
+PRIMEPRO.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+PRIORITY.NS          history  54 rows, need 250
+PRISMX.NS            history  67 rows, need 250
+PROFINC.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+PURSHOTTAM.BO        history  after ohlc, data is used from 2026-04-01: 160 rows, need 250
+QUADRANT.BO          history  last row 2026-11-13 is 12 days before 2026-11-25
+QUINT.NS             history  67 rows, need 250
+RADIXIND.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+RAGHUTOB.BO          history  after ohlc, data is used from 2026-07-20: 88 rows, need 250
+RAJABAH.BO           history  after ohlc, data is used from 2026-04-15: 152 rows, need 250
+RAJKOTINV.BO         history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+RAJKSYN.BO           history  after ohlc, data is used from 2026-04-29: 143 rows, need 250
+RAJPALAYAM.NS        history  after moves, data is used from 2026-04-21: 149 rows, need 250
+RAJSEC.BO            history  after moves, data is used from 2011-12-19: last row 2026-11-13 is 12 days before 2026-11-25
+RAMAVISION.BO        history  last row 2026-11-13 is 12 days before 2026-11-25
+RAMBHAJO.NS          history  101 rows, need 250
+RANDER.BO            history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+RANJITSE.BO          history  after gaps, data is used from 2025-12-03: 241 rows, need 250
+RCCL.BO              history  after ohlc, data is used from 2026-04-29: 143 rows, need 250
+REALECO.BO           history  after moves, data is used from 2024-10-03: last row 2026-11-13 is 12 days before 2026-11-25
+RELIABVEN.BO         history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+RENTOMOJO.NS         history  46 rows, need 250
+RICHUNV.BO           history  after ohlc, data is used from 2026-04-15: 152 rows, need 250
+RISHDIGA.BO          history  after ohlc, data is used from 2026-04-13: 153 rows, need 250
+RLF.BO               history  last row 2026-11-11 is 14 days before 2026-11-25
+RMC.NS               history  160 rows, need 250
+ROLLT.NS             history  after ohlc, data is used from 2026-11-23: 2 rows, need 250
+ROSELABS.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+RRIL.NS              history  67 rows, need 250
+RRMETAL.BO           history  after ohlc, data is used from 2026-04-01: 161 rows, need 250
+RRPDEFENSE.BO        history  after moves, data is used from 2016-05-03: last row 2026-11-11 is 14 days before 2026-11-25
+RSDFIN.NS            history  67 rows, need 250
+RSL.NS               history  168 rows, need 250
+RTSPOWR.NS           history  67 rows, need 250
+RUDRA.NS             history  229 rows, need 250
+RUNWALENTR.NS        history  35 rows, need 250
+SAB.NS               history  65 rows, need 250
+SADHNANIQ.NS         history  after moves, data is used from 2026-02-10: 194 rows, need 250
+SAHARAHOUS.BO        history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+SAHLIBHFI.NS         history  155 rows, need 250
+SAICAPI.NS           history  67 rows, need 250
+SAIPARENT.NS         history  160 rows, need 250
+SAMBANDAM.NS         history  73 rows, need 250
+SAMINDUS.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+SAMRATFORG.BO        history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+SAMRATPH.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+SAMTELIN.BO          history  after gaps, moves, data is used from 2025-12-26: 225 rows, need 250
+SAPPL.NS             history  67 rows, need 250
+SATANIBRG.BO         history  last row 2026-11-11 is 14 days before 2026-11-25
+SAYAJIHOTL.NS        history  after moves, data is used from 2026-04-23: 147 rows, need 250
+SAYAJIIND.NS         history  67 rows, need 250
+SBIFUNDS.NS          history  87 rows, need 250
+SBL.BO               history  after ohlc, moves, data is used from 2026-04-13: 154 rows, need 250
+SCANPRO.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+SCANSTL.NS           history  67 rows, need 250
+SCBL.BO              history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+SCOOBEEDAY.BO        history  after ohlc, moves, data is used from 2026-04-13: 154 rows, need 250
+SEDEMAC.NS           history  174 rows, need 250
+SEIL.NS              history  67 rows, need 250
+SEKURITIND.NS        history  67 rows, need 250
+SELECTRIC.BO         history  87 rows, need 250
+SFCTECH.NS           history  15 rows, need 250
+SGLRES.NS            history  67 rows, need 250
+SGNTE.BO             history  after ohlc, data is used from 2026-11-03: 15 rows, need 250
+SGRL.NS              history  67 rows, need 250
+SHADOWFAX.NS         history  203 rows, need 250
+SHAHINVEST.NS        history  34 rows, need 250
+SHANKESH.NS          history  62 rows, need 250
+SHAQUAK.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+SHARDUL.NS           history  148 rows, need 250
+SHBAJRG.NS           history  67 rows, need 250
+SHERVANI.NS          history  66 rows, need 250
+SHILCTECH.NS         history  248 rows, need 250
+SHILGRAVQ.NS         history  67 rows, need 250
+SHINDL.NS            history  67 rows, need 250
+SHIPROCKET.NS        history  66 rows, need 250
+SHIVAAGRO.NS         history  67 rows, need 250
+SHIVACEM.NS          history  67 rows, need 250
+SHRADDHA.NS          history  67 rows, need 250
+SHRIKRISH.NS         history  65 rows, need 250
+SHRJAGP.NS           history  67 rows, need 250
+SHUKJEW.BO           history  after ohlc, data is used from 2026-04-01: 160 rows, need 250
+SHUKRAPHAR.NS        history  68 rows, need 250
+SHYAMTEL.NS          history  after ohlc, data is used from 2026-07-28: 82 rows, need 250
+SICAGEN.NS           history  after gaps, moves, data is used from 2026-04-21: 149 rows, need 250
+SIEL.NS              history  67 rows, need 250
+SIIL.BO              history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+SIKA.NS              history  67 rows, need 250
+SILVERTUC.NS         history  after moves, data is used from 2026-01-02: 220 rows, need 250
+SILVOAK.BO           history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+SIMANDHAR.BO         history  after ohlc, data is used from 2026-04-30: 141 rows, need 250
+SIMPLXREA.NS         history  66 rows, need 250
+SINGERIND.NS         history  168 rows, need 250
+SIPL.BO              history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+SKFINDUS.NS          history  237 rows, need 250
+SKYWAYS.NS           history  57 rows, need 250
+SMT.NS               history  22 rows, need 250
+SNIM.BO              history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+SONA.NS              history  41 rows, need 250
+SONAL.NS             history  67 rows, need 250
+SONALAD.BO           history  after ohlc, data is used from 2026-07-20: 88 rows, need 250
+SPAR.BO              history  after ohlc, data is used from 2026-11-03: 15 rows, need 250
+SPARKLEGR.BO         history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+SPELS.NS             history  67 rows, need 250
+SRIKPRIND.NS         history  67 rows, need 250
+SRIT.NS              history  34 rows, need 250
+SRTL.NS              history  180 rows, need 250
+SSPDL.BO             history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+SSRETAIL.NS          history  42 rows, need 250
+STARCOM.BO           history  after ohlc, data is used from 2026-04-13: 153 rows, need 250
+STEAMHOUSE.NS        history  46 rows, need 250
+STERPOW.BO           history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+STLSTRINF.NS         history  67 rows, need 250
+STRATMONT.BO         history  after ohlc, moves, data is used from 2026-04-01: 161 rows, need 250
+SUDARSHAN.NS         history  18 rows, need 250
+SUDEEPPHRM.NS        history  244 rows, need 250
+SUMEDHA.NS           history  67 rows, need 250
+SUNCITYSY.BO         history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+SUNGOLD.BO           history  after ohlc, data is used from 2026-04-01: 161 rows, need 250
+SUNLOC.NS            history  67 rows, need 250
+SUNRAKSHAK.NS        history  67 rows, need 250
+SUNSHIEL.NS          history  67 rows, need 250
+SUNSHINE.NS          history  62 rows, need 250
+SUPTANERY.NS         history  67 rows, need 250
+SURYALA.NS           history  67 rows, need 250
+SVGLOBAL.NS          history  67 rows, need 250
+SWARNSAR.NS          history  67 rows, need 250
+SWASTIKAIN.NS        history  37 rows, need 250
+SWISSMLTRY.NS        history  67 rows, need 250
+SWITCHTE.BO          history  after ohlc, data is used from 2026-04-01: 161 rows, need 250
+SWORDEDGE.BO         history  after moves, data is used from 2026-09-04: 54 rows, need 250
+SYBLY.BO             history  after ohlc, moves, data is used from 2026-04-15: 152 rows, need 250
+SYMBIOTEC.NS         history  57 rows, need 250
+TAALTECH.NS          history  67 rows, need 250
+TAMBOLIIN.NS         history  67 rows, need 250
+TANAA.NS             history  67 rows, need 250
+TAPARIA.BO           history  after ohlc, moves, data is used from 2026-11-13: 8 rows, need 250
+TCC.NS               history  183 rows, need 250
+TECHNOCRAF.NS        history  69 rows, need 250
+TECHNVISN.NS         history  67 rows, need 250
+TEMPSENS.NS          history  59 rows, need 250
+TERAI.NS             history  67 rows, need 250
+TGVSL.NS             history  67 rows, need 250
+THACKER.NS           history  67 rows, need 250
+THAKDEV.NS           history  67 rows, need 250
+THAKRAL.BO           history  after ohlc, data is used from 2026-07-20: 88 rows, need 250
+TIMEX.NS             history  147 rows, need 250
+TIRSARJ.BO           history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+TIRTPLS.BO           history  after gaps, ohlc, moves, data is used from 2026-04-13: 154 rows, need 250
+TOKYOFIN.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+TONBO.NS             history  22 rows, need 250
+TOYAMSL.NS           history  67 rows, need 250
+TRADWIN.BO           history  after ohlc, data is used from 2026-07-20: 87 rows, need 250
+TRANSCHEM.BO         history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+TRANSCOR.NS          history  67 rows, need 250
+TRANSFD.BO           history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+TRANSPEK.NS          history  148 rows, need 250
+TRITONV.NS           history  67 rows, need 250
+TRIVENIPT.NS         history  30 rows, need 250
+TRUSTWAVE.BO         history  after moves, data is used from 2026-09-02: 56 rows, need 250
+TURTLEMINT.NS        history  103 rows, need 250
+TUTIALKA.NS          history  67 rows, need 250
+UDAYJEW.NS           history  67 rows, need 250
+ULTRAMAR.NS          history  148 rows, need 250
+UNIVPHOTO.NS         history  after ohlc, data is used from 2026-11-23: 2 rows, need 250
+UNJHAFOR.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+UPHOT.NS             history  66 rows, need 250
+VADILENT.NS          history  66 rows, need 250
+VAML.NS              history  112 rows, need 250
+VAMSHIRU.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+VARMORA.NS           history  38 rows, need 250
+VASUPRADA.NS         history  66 rows, need 250
+VEDAVAAG.NS          history  67 rows, need 250
+VEDL.NS              history  after moves, data is used from 2026-05-04: 141 rows, need 250
+VEDPOWER.NS          history  112 rows, need 250
+VEEFIN.NS            history  10 rows, need 250
+VEEGALAND.NS         history  45 rows, need 250
+VELJAN.NS            history  67 rows, need 250
+VELOX.BO             history  220 rows, need 250
+VENLONENT.BO         history  after ohlc, data is used from 2026-07-20: 88 rows, need 250
+VERANDA.NS           history  after moves, data is used from 2026-10-07: 33 rows, need 250
+VGCL.NS              history  67 rows, need 250
+VIDYAWIRES.NS        history  236 rows, need 250
+VIJIFIN.NS           history  after ohlc, data is used from 2026-11-23: 2 rows, need 250
+VIJSOLX.NS           history  67 rows, need 250
+VIKALPS.BO           history  after ohlc, data is used from 2026-04-01: 160 rows, need 250
+VINRKLB.BO           history  after ohlc, moves, data is used from 2026-01-14: 212 rows, need 250
+VIRAT.NS             history  66 rows, need 250
+VIRTUALG.NS          history  66 rows, need 250
+VISHAL.NS            history  after gaps, data is used from 2026-08-11: 72 rows, need 250
+VISIONCO.BO          history  after ohlc, moves, data is used from 2026-04-15: 153 rows, need 250
+VISL.NS              history  112 rows, need 250
+VIVANZA.BO           history  after ohlc, moves, data is used from 2026-11-03: 15 rows, need 250
+VIVIDIND.BO          history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+VIVIMEDLAB.NS        history  after moves, data is used from 2025-12-19: 229 rows, need 250
+VIVOBIOT.NS          history  67 rows, need 250
+VNL.NS               history  32 rows, need 250
+VOEPL.NS             history  101 rows, need 250
+VOGL.NS              history  112 rows, need 250
+VOITHPAPR.NS         history  67 rows, need 250
+VOLLF.BO             history  after ohlc, data is used from 2026-04-01: 160 rows, need 250
+VTMLTD.NS            history  after moves, data is used from 2026-08-18: 67 rows, need 250
+WAGEND.BO            history  after ohlc, data is used from 2026-11-03: 15 rows, need 250
+WAKEFIT.NS           history  232 rows, need 250
+WARDINMOBI.NS        history  66 rows, need 250
+WATERBASE.NS         history  after gaps, data is used from 2026-08-11: 72 rows, need 250
+WELSPLSOL.NS         history  67 rows, need 250
+WESTLEIRES.BO        history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+WHBRADY.NS           history  67 rows, need 250
+WPIL.NS              history  67 rows, need 250
+WWALUM.BO            history  after ohlc, data is used from 2026-04-13: 154 rows, need 250
+XTRANET.NS           history  80 rows, need 250
+YOGI.NS              history  67 rows, need 250
+YUNIKM.BO            history  after ohlc, data is used from 2026-04-15: 153 rows, need 250
+ZETWERK.NS           history  22 rows, need 250
+ZFSTEERING.NS        history  149 rows, need 250
+ZSARACOM.NS          history  67 rows, need 250
 
 Used from a later date (bad days before it are skipped, D24)
 ------------------------------------------------------------
@@ -707,6 +702,7 @@ AJCON.BO             from 2025-09-30  ohlc: 3 inconsistent bars, first 2015-02-1
 ALCHCORP.BO          from 2015-02-25  ohlc: 1 inconsistent bars, first 2015-02-24, last 2015-02-24
 ALEMBICLTD.NS        from 2011-04-13  moves: 1 close-to-close moves over 50%, largest 65% on 2011-04-11, last 2011-04-11
 ALEXANDER.BO         from 2013-09-02  moves: 1 close-to-close moves over 50%, largest 741% on 2013-08-30, last 2013-08-30
+ALLCARGO.NS          from 2025-11-13  moves: 1 close-to-close moves over 50%, largest 65% on 2025-11-12, last 2025-11-12
 ALOKINDS.NS          from 2020-02-20  moves: 1 close-to-close moves over 50%, largest 411% on 2020-02-19, last 2020-02-19
 ALPA.NS              from 2013-06-03  ohlc: 3 inconsistent bars, first 2013-04-16, last 2013-05-31
 ALPINEHOU.BO         from 2025-09-24  ohlc: 1 inconsistent bars, first 2025-09-23, last 2025-09-23
@@ -1044,7 +1040,7 @@ JOSTS.BO             from 2025-09-30  ohlc: 1 inconsistent bars, first 2025-09-2
 JSL.NS               from 2015-11-20  moves: 1 close-to-close moves over 50%, largest 61% on 2015-11-19, last 2015-11-19
 JSLINDL.BO           from 2011-06-01  gaps: 1 gaps over 7 days, longest 32 days ending 2011-05-31, last ending 2011-05-31
 JSLL.NS              from 2025-06-04  moves: 1 close-to-close moves over 50%, largest 78% on 2025-06-03, last 2025-06-03
-JULIEN.BO            from 2025-10-03  moves: 2 close-to-close moves over 50%, largest 58% on 2023-08-23, last 2025-10-01
+JULIEN.BO            from 2025-10-03  moves: 2 close-to-close moves over 50%, largest 57% on 2023-08-23, last 2025-10-01
 JUNE.BO              from 2022-08-23  moves: 1 close-to-close moves over 50%, largest 57% on 2022-08-22, last 2022-08-22
 KABRADG.BO           from 2012-02-09  moves: 1 close-to-close moves over 50%, largest 56% on 2012-02-08, last 2012-02-08
 KABSON.BO            from 2016-06-01  moves: 1 close-to-close moves over 50%, largest 75% on 2016-05-31, last 2016-05-31
@@ -1259,7 +1255,6 @@ RADAAN.NS            from 2021-03-09  ohlc: 9 inconsistent bars, first 2017-09-1
 RAINBOWF.BO          from 2014-12-24  ohlc: 1 inconsistent bars, first 2014-12-23, last 2014-12-23
 RAJNISH.BO           from 2025-09-30  ohlc: 2 inconsistent bars, first 2023-11-15, last 2025-09-29
 RAJRILTD.NS          from 2022-03-17  ohlc: 2 inconsistent bars, first 2017-10-16, last 2017-10-30; moves: 29 close-to-close moves over 50%, largest 100% on 2019-02-12, last 2022-03-16
-RAJSEC.BO            from 2011-12-19  moves: 1 close-to-close moves over 50%, largest 1639% on 2011-12-16, last 2011-12-16
 RAJTUBE.BO           from 2025-09-30  ohlc: 2 inconsistent bars, first 2015-03-31, last 2025-09-29
 RAJVI.BO             from 2016-09-12  gaps: 1 gaps over 7 days, longest 84 days ending 2016-09-09, last ending 2016-09-09; moves: 1 close-to-close moves over 50%, largest 71% on 2012-11-07, last 2012-11-07
 RALEGRA.BO           from 2025-09-30  ohlc: 1 inconsistent bars, first 2025-09-29, last 2025-09-29; moves: 2 close-to-close moves over 50%, largest 1216% on 2016-09-28, last 2016-09-28
@@ -1273,8 +1268,8 @@ RAVALSUGAR.BO        from 2025-09-24  ohlc: 1 inconsistent bars, first 2025-09-2
 RAWEDGE.BO           from 2025-09-30  ohlc: 1 inconsistent bars, first 2025-09-29, last 2025-09-29
 RAYMOND.NS           from 2025-05-15  moves: 1 close-to-close moves over 50%, largest 65% on 2025-05-14, last 2025-05-14
 RCOM.NS              from 2018-05-18  moves: 1 close-to-close moves over 50%, largest 56% on 2018-05-17, last 2018-05-17
-REALECO.BO           from 2024-10-03  moves: 3 close-to-close moves over 50%, largest 684% on 2013-07-02, last 2024-10-01
 REDTAPE.NS           from 2025-01-02  moves: 1 close-to-close moves over 50%, largest 75% on 2025-01-01, last 2025-01-01
+REGAL.BO             from 2025-11-13  moves: 1 close-to-close moves over 50%, largest 57% on 2025-11-12, last 2025-11-12
 REGENCERAM.NS        from 2024-06-05  ohlc: 2 inconsistent bars, first 2023-12-22, last 2024-06-04
 REGIS.BO             from 2025-09-30  ohlc: 1 inconsistent bars, first 2025-09-29, last 2025-09-29
 RELICAB.BO           from 2025-09-30  ohlc: 1 inconsistent bars, first 2025-09-29, last 2025-09-29
@@ -1301,12 +1296,12 @@ ROSEMER.BO           from 2022-05-05  moves: 1 close-to-close moves over 50%, la
 ROSSELLIND.NS        from 2024-09-23  ohlc: 2 inconsistent bars, first 2013-05-29, last 2013-10-09; moves: 1 close-to-close moves over 50%, largest 73% on 2024-09-20, last 2024-09-20
 RRETAIL.BO           from 2025-09-30  ohlc: 1 inconsistent bars, first 2025-09-29, last 2025-09-29; moves: 1 close-to-close moves over 50%, largest 80% on 2024-10-03, last 2024-10-03
 RRFIN.BO             from 2022-11-22  moves: 1 close-to-close moves over 50%, largest 64% on 2022-11-21, last 2022-11-21
-RRPDEFENSE.BO        from 2016-05-03  moves: 1 close-to-close moves over 50%, largest 73% on 2016-05-02, last 2016-05-02
 RSCINT.BO            from 2015-05-15  moves: 1 close-to-close moves over 50%, largest 77% on 2015-05-14, last 2015-05-14
 S&SPOWER.NS          from 2021-01-08  ohlc: 2 inconsistent bars, first 2020-11-25, last 2021-01-07
 SACHEMT.BO           from 2024-10-10  moves: 1 close-to-close moves over 50%, largest 79% on 2024-10-09, last 2024-10-09
 SAENTER.BO           from 2025-09-24  ohlc: 2 inconsistent bars, first 2014-12-04, last 2025-09-23
 SAFFRON.BO           from 2019-12-02  ohlc: 1 inconsistent bars, first 2015-02-19, last 2015-02-19; moves: 1 close-to-close moves over 50%, largest 108% on 2019-11-29, last 2019-11-29
+SAHAJDIGI.BO         from 2025-02-04  gaps: 1 gaps over 7 days, longest 2429 days ending 2025-02-03, last ending 2025-02-03; moves: 2 close-to-close moves over 50%, largest 233% on 2012-02-14, last 2025-02-03
 SAICOM.BO            from 2022-06-15  moves: 1 close-to-close moves over 50%, largest 57% on 2022-06-14, last 2022-06-14
 SAKSOFT.NS           from 2013-12-20  ohlc: 1 inconsistent bars, first 2013-12-19, last 2013-12-19
 SAKTHIFIN.BO         from 2025-09-24  ohlc: 2 inconsistent bars, first 2023-11-15, last 2025-09-23
@@ -1332,6 +1327,7 @@ SENINFO.BO           from 2013-04-04  moves: 1 close-to-close moves over 50%, la
 SETCO.NS             from 2025-05-05  ohlc: 1 inconsistent bars, first 2025-05-02, last 2025-05-02
 SEYAIND.NS           from 2023-07-27  ohlc: 1 inconsistent bars, first 2023-07-26, last 2023-07-26
 SFPIL.BO             from 2013-09-03  ohlc: 1 inconsistent bars, first 2013-09-02, last 2013-09-02
+SGFIN.NS             from 2025-09-30  ohlc: 1 inconsistent bars, first 2025-09-29, last 2025-09-29
 SHAH.NS              from 2014-01-06  ohlc: 1 inconsistent bars, first 2014-01-03, last 2014-01-03
 SHAHLON.BO           from 2025-09-30  ohlc: 1 inconsistent bars, first 2025-09-29, last 2025-09-29
 SHAKTIPR.BO          from 2024-01-19  moves: 1 close-to-close moves over 50%, largest 57% on 2024-01-18, last 2024-01-18
@@ -1410,6 +1406,7 @@ STEP2COR.BO          from 2025-09-24  ohlc: 1 inconsistent bars, first 2025-09-2
 STRGRENWO.BO         from 2025-09-30  ohlc: 5 inconsistent bars, first 2014-11-18, last 2025-09-29
 SUBSM.BO             from 2012-12-04  moves: 1 close-to-close moves over 50%, largest 129% on 2012-12-03, last 2012-12-03
 SUCROSA.BO           from 2017-12-08  moves: 2 close-to-close moves over 50%, largest 383% on 2017-12-06, last 2017-12-07
+SUGALESL.BO          from 2019-10-14  ohlc: 1 inconsistent bars, first 2019-10-11, last 2019-10-11
 SUJALA.BO            from 2025-09-30  ohlc: 1 inconsistent bars, first 2025-09-29, last 2025-09-29
 SUMEETINDS.NS        from 2025-02-04  moves: 2 close-to-close moves over 50%, largest 419% on 2025-02-01, last 2025-02-03
 SUMMITSEC.NS         from 2011-01-31  moves: 1 close-to-close moves over 50%, largest 313% on 2011-01-28, last 2011-01-28

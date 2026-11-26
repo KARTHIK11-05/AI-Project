@@ -47,6 +47,9 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `data/quality_checker.py` | Runs five checks on each stock's data. Skips the part before a stock's last bad day, and sets aside stocks with too little clean data left (`python -m data.quality_checker`). | Exists |
 | `data/fundamentals.py` | Fetches company figures such as debt and P/E from Yahoo once a day and stores them with the date fetched. Also notes whether the company is a bank, NBFC or insurer. Used in live scans only. | Exists |
 | `data/news_trial/` | The live news run's own database and its log of every cycle (D71). Not kept in git. | Exists |
+| `data/snapshot.py` | Freezes a copy of the price files for research and checks it has not changed (`python -m data.snapshot freeze --decision D81`, `verify`). Research and the tests that re-run its results read the copy, so the weekly refresh cannot change them (D81). | Exists |
+| `data/lake_research/` | The frozen research copy: prices up to 2026-11-25, `universe.csv`, its own quality results (`quality.sqlite`, `data_quality.txt`) and `MANIFEST.json` with the digest (D81). Not kept in git. | Exists |
+| `data/archive/` | Files kept from before the D81 rebuild: the 13 November event table and the tuning files before the rebind. Not kept in git. | Exists |
 | `data/lake/` | The stored price files, one per stock plus NIFTY 50 (4,340 files, about 420 MB on 2026-11-13). Not kept in git. | Exists |
 
 ## `features/` — turning prices into signals
@@ -148,6 +151,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tracker/__main__.py` | The command that updates the phase tracker (`python -m tracker status`). | Exists |
 | `tracker/suite_report.py` | Runs the tests and writes their results as tables (`python -m tracker.suite_report`). | Exists |
 | `reports/` | Saved evidence produced by code: data quality, backtests, the bake-off, calibration and more. Never edited by hand. | Exists |
+| `reports/research_snapshot.md` | The research snapshot's date, file count, digest and quality counts (D81). | Exists |
 | `reports/data_quality.txt` | The quality gate's result: counts, and one line per quarantined, trimmed or missing stock. | Exists |
 | `reports/charts/` | Pictures of sample past setups, drawn by `charts/component.py` for the check by eye. | Exists |
 | `reports/harness_review.md` | The separate review of the backtest code for lookahead and off-by-one errors: what was checked, what was found and the test added for each finding. | Exists |

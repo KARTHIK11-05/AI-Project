@@ -66,6 +66,35 @@ def repo_python_files(exclude: tuple[str, ...] = ()) -> Iterator[tuple[str, Path
                     yield rel, path
 
 
+@pytest.fixture(autouse=True)
+def _restore_research_switch():
+    """A test that runs a research command leaves the process reading the live lake again."""
+    from data import db
+    before = db.research_lake_active()
+    yield
+    db._research = before
+
+
+@pytest.fixture
+def stub_snapshot(monkeypatch):
+    """For command tests: the research switch and the snapshot manifest as stand-ins (D81).
+    Returns the list of switch calls."""
+    from data import db, snapshot
+    calls = []
+    monkeypatch.setattr(db, "use_research_lake", lambda on=True: calls.append(on))
+    monkeypatch.setattr(snapshot, "read_manifest", lambda target=None: {"asof": "2026-11-25"})
+    return calls
+
+
+@pytest.fixture
+def research_lake():
+    """For this test, reads that name no lake go to the frozen research snapshot (D81), as
+    the research commands do; a test that rebuilds a saved result uses it."""
+    from data import db
+    with db.research_lake():
+        yield
+
+
 @pytest.fixture
 def make_ohlcv():
     """Factory fixture: `make_ohlcv(n=300, seed=7)` returns a synthetic OHLCV frame."""

@@ -42,11 +42,11 @@ def test_build_events_saves_a_verified_table(tmp_path, event_frames, monkeypatch
     assert table["garch_vol_20"].notna().any()
 
 
-def test_main_builds_only_when_asked_or_missing(tmp_path, monkeypatch):
+def test_main_builds_only_when_asked_or_missing(tmp_path, monkeypatch, stub_snapshot):
     calls = []
     monkeypatch.setattr(config, "EVENTS_PATH", tmp_path / "events.parquet")
     monkeypatch.setattr(baseline, "build_events",
-                        lambda path: calls.append(("build", path)) or (pd.DataFrame(), "h"))
+                        lambda path, asof=None: calls.append(("build", path, asof)) or (pd.DataFrame(), "h"))
     monkeypatch.setattr(baseline, "load_event_table",
                         lambda path: calls.append(("load", path)) or (pd.DataFrame(), "h"))
 
@@ -63,3 +63,5 @@ def test_main_builds_only_when_asked_or_missing(tmp_path, monkeypatch):
     assert baseline.main(["--rebuild"]) == 0
     assert [c[0] for c in calls] == ["build", "counts", "run", "load", "counts", "run",
                                      "build", "counts", "run"]
+    assert all(c[2] == "2026-11-25" for c in calls if c[0] == "build")   # the snapshot's date
+    assert stub_snapshot == [True] * 3                            # research reads the snapshot

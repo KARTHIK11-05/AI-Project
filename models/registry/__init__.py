@@ -219,6 +219,31 @@ def write_frozen_params(params: dict, *, event_table_hash: str, config_hash: str
     return path
 
 
+_DECISION = re.compile(r"D[1-9][0-9]*")
+
+
+def rebind_frozen_params(*, decision_id: str, event_table_hash: str, config_hash: str,
+                         harness_hash: str, root: Path | None = None) -> Path:
+    """Moves the frozen parameters, unchanged, to a rebuilt event table (D81). The old hashes
+    and the decision id are appended to `rebound`; the parameters are never retuned here."""
+    if not (isinstance(decision_id, str) and _DECISION.fullmatch(decision_id)):
+        raise RegistryError(f"rebinding frozen params needs a decision-log id, got {decision_id!r}")
+    frozen = read_frozen_params(root=root)
+    hashes = {"event_table_hash": event_table_hash, "config_hash": config_hash,
+              "harness_hash": harness_hash}
+    for key, value in hashes.items():
+        if not isinstance(value, str) or not _HASH.fullmatch(value):
+            raise RegistryError(f"frozen params: {key} must be a full 64-character SHA-256")
+    history = list(frozen.get("rebound", []))
+    if any(r["decision_id"] == decision_id for r in history):
+        raise RegistryError(f"frozen params were already rebound under {decision_id}")
+    history.append({"decision_id": decision_id, **{k: frozen[k] for k in hashes}})
+    path = _root(root) / FROZEN_FILE
+    path.write_bytes((json.dumps({**frozen, **hashes, "rebound": history}, indent=2,
+                                 sort_keys=True) + "\n").encode("utf-8"))
+    return path
+
+
 def read_frozen_params(*, root: Path | None = None) -> dict:
     path = _root(root) / FROZEN_FILE
     if not path.exists():

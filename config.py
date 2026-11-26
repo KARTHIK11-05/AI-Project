@@ -288,6 +288,8 @@ SEED = 42
 # --- Paths (machine-specific, not part of config_hash) --------------------------------
 ROOT = Path(__file__).resolve().parent
 LAKE_DIR = ROOT / "data" / "lake"
+RESEARCH_LAKE_DIR = ROOT / "data" / "lake_research"   # the frozen copy research reads (D81)
+RESEARCH_QUALITY_PATH = RESEARCH_LAKE_DIR / "quality.sqlite"   # its own quarantine and trims
 UNIVERSE_PATH = ROOT / "data" / "universe.csv"
 STATE_DB_PATH = ROOT / "state.sqlite"
 EVENTS_PATH = ROOT / "events.parquet"

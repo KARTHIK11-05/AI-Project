@@ -104,6 +104,27 @@ def _freeze(tuned: dict, hashes: dict, root: Path | None) -> dict:
     return params
 
 
+def rebind(events: pd.DataFrame, *, decision_id: str, registry_root: Path | None = None,
+           path: Path | None = None) -> dict:
+    """Moves the finished tuning and the frozen parameters, unchanged, to a rebuilt event table
+    (D81): the checkpoint and `frozen_params.json` take the new hashes and keep the old ones
+    under `rebound` with the decision id. Nothing is retuned; the holdout still needs its own
+    decision id to run again. Returns the new hashes."""
+    path = Path(path if path is not None else config.REPORTS_DIR / "tuning_results.json")
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    frozen = registry.read_frozen_params(root=registry_root)
+    best = {m: {f: r["best_params"] for f, r in fs.items()} for m, fs in saved["results"].items()}
+    if best != frozen["params"]:
+        raise ValueError("the tuning checkpoint and the frozen parameters disagree; not rebinding")
+    hashes = _hashes(events)
+    registry.rebind_frozen_params(decision_id=decision_id, root=registry_root, **hashes)
+    history = list(saved.get("rebound", []))
+    history.append({"decision_id": decision_id, **{k: saved[k] for k in hashes}})
+    path.write_text(json.dumps({**saved, **hashes, "rebound": history}, indent=2, sort_keys=True)
+                    + "\n", encoding="utf-8", newline="\n")
+    return hashes
+
+
 def run_folds(events: pd.DataFrame, *, reader=None, folds: list[Fold] | None = None,
               names: list[str] | None = None, registry_root: Path | None = None,
               sample_cap: int | None = None, scoring_asof=None) -> BakeoffResult:
@@ -243,13 +264,17 @@ def _selection_commit() -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """`python -m research.fold_runs [run | report | champion | calibrate]`: the fold runs
-    (default), the bake-off report from the saved files, recording the selected champion,
-    or calibrating it (Task 3.1)."""
+    """`python -m research.fold_runs [run | report | champion | calibrate | rebind]`: the
+    fold runs (default), the bake-off report from the saved files, recording the selected
+    champion, calibrating it (Task 3.1), or moving the frozen parameters to a rebuilt table
+    (`rebind --decision D<n>`, D81)."""
     parser = argparse.ArgumentParser(prog="python -m research.fold_runs")
     parser.add_argument("command", nargs="?", default="run", choices=["run", "report", "champion",
-                                                                   "calibrate"])
+                                                                   "calibrate", "rebind"])
+    parser.add_argument("--decision", default=None, help="decision-log id for rebind (D81)")
     args = parser.parse_args(argv)
+    from data.db import use_research_lake
+    use_research_lake()                 # research reads the frozen price snapshot (D81)
     if args.command == "report":
         path = write_bakeoff_report(selection_commit=_selection_commit())
         print(f"wrote {path}")
@@ -260,6 +285,11 @@ def main(argv: list[str] | None = None) -> int:
               f"wrote reports/calibration.md and reports/calibration.png")
         return 0
     events, _ = load_event_table()
+    if args.command == "rebind":
+        hashes = rebind(events, decision_id=args.decision)
+        print(f"rebound the frozen parameters to event table {hashes['event_table_hash'][:16]} "
+              f"under {args.decision}")
+        return 0
     if args.command == "run":
         run_folds(events)
         print("fold runs done: reports/bakeoff_results.parquet, reports/tuning_log.md")

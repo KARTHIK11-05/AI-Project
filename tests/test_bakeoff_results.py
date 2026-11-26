@@ -148,6 +148,28 @@ def test_checkpoint_from_another_table_is_refused(events, setup):  # noqa: F811
         _run(events.iloc[:-5], setup)
 
 
+def test_rebind_moves_frozen_params_to_a_rebuilt_table(events, setup):  # noqa: F811
+    """D81: a rebuilt table keeps the frozen parameters, logged, and nothing is retuned."""
+    reader, folds, root = setup
+    _run(events, setup)
+    before = registry.read_frozen_params(root=root)
+    rebuilt = events.iloc[:-5]
+    with pytest.raises(ValueError, match="checkpoint"):
+        _run(rebuilt, setup)
+    with pytest.raises(registry.RegistryError, match="decision"):
+        fold_runs.rebind(rebuilt, decision_id=None, registry_root=root)
+    hashes = fold_runs.rebind(rebuilt, decision_id="D81", registry_root=root)
+    after = registry.read_frozen_params(root=root)
+    assert after["params"] == before["params"]
+    assert {k: after[k] for k in hashes} == hashes
+    assert after["rebound"] == [{"decision_id": "D81", **{k: before[k] for k in hashes}}]
+    builds = len(FakeTuned.builds)
+    _run(rebuilt, setup)
+    assert len(FakeTuned.builds) - builds == 4 * 1      # the scored folds' models only
+    with pytest.raises(registry.RegistryError, match="already rebound"):
+        fold_runs.rebind(rebuilt, decision_id="D81", registry_root=root)
+
+
 def test_results_carry_event_config_harness_hashes(events, setup):  # noqa: F811
     from features.events import event_table_hash
     _run(events, setup)
