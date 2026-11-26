@@ -30,3 +30,7 @@ Thumbs.db
 
 # The one-week news run (D71): its own state store and cycle log
 data/news_trial/
+
+# The controller's single-instance lock and its holder file (D82)
+trading_v2.lock
+trading_v2.lock.holder.json

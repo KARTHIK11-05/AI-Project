@@ -407,6 +407,11 @@ def last_trading_day(reader=None) -> date: ...   # the benchmark's last bar: the
 # python -m decision.scanner timing [--asof DATE]   # full-universe scan, fresh store, live fundamentals
 # ScanResult: scan_id, asof, immediate, watchlist, wait, stage_counts, model_name, model_version, cached, seconds (SCAN_STAGES); Candidate: CANDIDATE_FIELDS, to_record()
 
+# ops/system_controller.py  (TRD 12.1, Task 5.10, D82) — python -m ops.system_controller [--lock PATH]
+class InstanceLock:   # InstanceLock(path=None) on config.LOCK_PATH; acquire() -> self or LockHeldError; release(); context manager; recovered (a dead holder's file)
+def read_holder(lock_path) -> dict | None: ...   # <lock>.holder.json: pid, started_at; None if missing or unreadable
+def main(argv=None, *, boot=None) -> int: ...   # lock first; EXIT_LOCK_HELD (1) naming the holder; boot(lock) runs while held
+
 # core/calendar.py
 class NSECalendar:
     def __init__(self, trading_days: Iterable[date] | pd.DatetimeIndex, holidays: Iterable[date] = ()) -> None: ...
@@ -505,7 +510,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Dashboard | `ui/pages_monitor.py` | built (5.8) |
 | Dashboard | `ui/chat.py` | built (5.9) |
 | Dashboard | `charts/component.py` | built (1.21) |
-| Ops | `ops/system_controller.py` | planned (5.10, 5.12) |
+| Ops | `ops/system_controller.py` | built: lock (5.10); threads and shutdown planned (5.12) |
 | Ops | `ops/selftest.py` | planned (5.11) |
 
 Layer rule: a module may import only from lanes above it in this table's order (config, core, data, features, models, research, decision, agents, dashboard, ops). `tracker/` imports only `config`.

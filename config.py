@@ -292,6 +292,7 @@ RESEARCH_LAKE_DIR = ROOT / "data" / "lake_research"   # the frozen copy research
 RESEARCH_QUALITY_PATH = RESEARCH_LAKE_DIR / "quality.sqlite"   # its own quarantine and trims
 UNIVERSE_PATH = ROOT / "data" / "universe.csv"
 STATE_DB_PATH = ROOT / "state.sqlite"
+LOCK_PATH = ROOT / "trading_v2.lock"   # the controller's single-instance lock (D82)
 EVENTS_PATH = ROOT / "events.parquet"
 REPORTS_DIR = ROOT / "reports"
 REGISTRY_DIR = ROOT / "models" / "registry"

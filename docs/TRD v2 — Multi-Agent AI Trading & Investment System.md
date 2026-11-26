@@ -680,6 +680,8 @@ A Confirmed event rated high or critical within the last 72 hours makes Stage 5 
 4. Start the threads. Set `system_status` to RUNNING.
 5. On SIGINT or SIGTERM: set SHUTDOWN, let each thread finish its current task, release the lock, exit.
 
+*Lock, exactly (D82).* `python -m ops.system_controller [--lock PATH]` (`ops/system_controller.main(argv=None, *, boot=None)`) first takes `InstanceLock(path=None)`: a non-blocking operating-system lock on `config.LOCK_PATH` through filelock, hard locks only, so the system releases it when the process ends, however it ends. After taking it, the controller writes `<lock>.holder.json` (pid and IST start time); `release()` removes that file and then the lock. A launch that finds the lock taken raises `LockHeldError` (its `holder` is the holder file, or None when the file is unreadable), prints "another copy is already running (pid ..., started ...); lock file ..." and exits with `EXIT_LOCK_HELD` (1) without running anything. A holder file found under a free lock was left by a dead process: it is overwritten and returned as `InstanceLock.recovered`. `boot(lock)` runs while the lock is held and the lock is released even when it raises; until Tasks 5.11-5.12 the default boot holds the lock until standard input closes or Ctrl+C.
+
 ### 12.2 Background threads
 
 | Thread | Interval | Job |

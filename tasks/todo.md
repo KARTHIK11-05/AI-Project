@@ -674,16 +674,18 @@ Quadrant filter and questions about one candidate or one alert, answered from it
 Done (D79): refusal before any model call; fallback to the template on a failed number check.
 
 ### Checkpoint 5B
-- [ ] `pytest -m "not network"` is green.
-- [ ] Owner has run a real scan in the dashboard and read one real Qwen explanation.
-- [ ] No page shows a number that is not in SQLite, the registry or the candidate record.
+- [x] `pytest -m "not network"` is green.
+- [x] Owner has run a real scan in the dashboard and read one real Qwen explanation.
+- [x] No page shows a number that is not in SQLite, the registry or the candidate record.
+Done 26 Nov 2026: 1,131 passed on the rebuilt D81 record; the owner ran the scan with the xgb v2 champion and signed off ("5B OK").
 
 ## Sub-phase 5C: Controller
 
-### - [ ] Task 5.10: Single-instance lock
+### - [x] Task 5.10: Single-instance lock
 - **Tests first:** **`test_duplicate_launch`** (a second real process exits at once with a message naming the lock holder); `test_stale_lock_from_dead_process_is_recovered`; `test_lock_released_on_exit`.
 - **Verify:** `pytest tests/test_controller_lock.py`.
 - **Depends on:** Checkpoint 5B. **Files:** `ops/system_controller.py`, `tests/test_controller_lock.py`. **Size:** S
+Done (D82): an operating-system lock, so a dead process never leaves it behind; the holder file names the pid; real child processes in the tests.
 
 ### - [ ] Task 5.11: Boot self-test
 - **Tests first:** **`test_selftest_halts`** (parametrised: breaking each one of config, lake, champion load and fixture score, calibration, SQLite write, a news source, Ollama stops the boot and names the failed check); `test_selftest_all_pass_continues`; `test_selftest_results_written_for_status_page`.

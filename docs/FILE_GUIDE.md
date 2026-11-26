@@ -135,7 +135,8 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `ui/chat.py` | The chat box: filters candidates by quadrant and answers a question about one candidate or alert from its record, with the number check; it will not compare scans. | Built (5.9) |
 | `charts/component.py` | Draws the candle chart with swings, zones and trade lines, and saves pictures of past setups for checking by eye. | Exists |
 | `charts/frontend/` | The self-hosted chart library (Lightweight Charts v4.2.0) and its licence. | Exists |
-| `ops/system_controller.py` | Starts the whole system, makes sure only one copy runs, and shuts it down cleanly. | Planned (5.10, 5.12) |
+| `ops/system_controller.py` | Starts the whole system, makes sure only one copy runs, and shuts it down cleanly. Only-one-copy lock built (5.10, D82); threads and shutdown planned (5.12). | Exists |
+| `trading_v2.lock`, `trading_v2.lock.holder.json` | The lock that keeps a second copy of the system from starting, and the note of which process holds it (D82). Created while the system runs. Not kept in git. | Created at run time |
 | `ops/selftest.py` | Checks at start-up that everything the system needs is working. | Planned (5.11) |
 
 ## Tests, evidence and tracking
