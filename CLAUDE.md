@@ -412,6 +412,11 @@ class InstanceLock:   # InstanceLock(path=None) on config.LOCK_PATH; acquire() -
 def read_holder(lock_path) -> dict | None: ...   # <lock>.holder.json: pid, started_at; None if missing or unreadable
 def main(argv=None, *, boot=None) -> int: ...   # lock first; EXIT_LOCK_HELD (1) naming the holder; boot(lock) runs while held
 
+# ops/selftest.py  (TRD 12.1 step 3, Task 5.11, D83) — python -m ops.selftest [--db PATH]
+def run_selftest(*, store, now=None, reader=None, registry_root=None, feeds=None, fetch=None, get=None) -> SelfTestResult: ...   # CHECKS in order, stops at the first failure; selftest heartbeat
+def fixture_event() -> pd.DataFrame: ...   # ops/selftest_event.json: the event the champion scores
+# CHECKS: config, lake, champion, calibration, sqlite, news, ollama; SelfTestResult: checks (Check: name, passed, detail), passed, failed, not_run(), summary()
+
 # core/calendar.py
 class NSECalendar:
     def __init__(self, trading_days: Iterable[date] | pd.DatetimeIndex, holidays: Iterable[date] = ()) -> None: ...
@@ -511,6 +516,6 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Dashboard | `ui/chat.py` | built (5.9) |
 | Dashboard | `charts/component.py` | built (1.21) |
 | Ops | `ops/system_controller.py` | built: lock (5.10); threads and shutdown planned (5.12) |
-| Ops | `ops/selftest.py` | planned (5.11) |
+| Ops | `ops/selftest.py` | built (5.11) |
 
 Layer rule: a module may import only from lanes above it in this table's order (config, core, data, features, models, research, decision, agents, dashboard, ops). `tracker/` imports only `config`.

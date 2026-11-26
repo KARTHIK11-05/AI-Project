@@ -137,7 +137,8 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `charts/frontend/` | The self-hosted chart library (Lightweight Charts v4.2.0) and its licence. | Exists |
 | `ops/system_controller.py` | Starts the whole system, makes sure only one copy runs, and shuts it down cleanly. Only-one-copy lock built (5.10, D82); threads and shutdown planned (5.12). | Exists |
 | `trading_v2.lock`, `trading_v2.lock.holder.json` | The lock that keeps a second copy of the system from starting, and the note of which process holds it (D82). Created while the system runs. Not kept in git. | Created at run time |
-| `ops/selftest.py` | Checks at start-up that everything the system needs is working. | Planned (5.11) |
+| `ops/selftest.py` | Checks at start-up that everything the system needs is working: settings, prices, the model, calibration, the state database, the news feeds and Ollama. Stops at the first problem and shows it on the Status page (`python -m ops.selftest`, D83). | Exists |
+| `ops/selftest_event.json` | One fixed past event (GSFC.NS, 2 January 2017) that the self-test asks the champion model to score, to prove the saved model really works (D83). | Exists |
 
 ## Tests, evidence and tracking
 

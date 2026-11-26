@@ -687,10 +687,11 @@ Done 26 Nov 2026: 1,131 passed on the rebuilt D81 record; the owner ran the scan
 - **Depends on:** Checkpoint 5B. **Files:** `ops/system_controller.py`, `tests/test_controller_lock.py`. **Size:** S
 Done (D82): an operating-system lock, so a dead process never leaves it behind; the holder file names the pid; real child processes in the tests.
 
-### - [ ] Task 5.11: Boot self-test
+### - [x] Task 5.11: Boot self-test
 - **Tests first:** **`test_selftest_halts`** (parametrised: breaking each one of config, lake, champion load and fixture score, calibration, SQLite write, a news source, Ollama stops the boot and names the failed check); `test_selftest_all_pass_continues`; `test_selftest_results_written_for_status_page`.
 - **Verify:** `pytest tests/test_selftest.py`.
 - **Depends on:** 5.10. **Files:** `ops/selftest.py`, `tests/test_selftest.py`. **Size:** M
+Done (D83): stops at the first failure; a fixed event (`ops/selftest_event.json`) scored by the champion; the `selftest` heartbeat for the Status page; a real run on this machine passed all seven checks in 9 seconds. The boot runs it in Task 5.12.
 
 ### - [ ] Task 5.12: Threads and graceful shutdown
 Start the dashboard and four threads; shut down through `system_status = SHUTDOWN`, with signal handlers that only set that status.
