@@ -2,8 +2,8 @@
 
 Universe as of 2026-11-13; delisted companies excluded; results are optimistic by an unknown amount.
 
-- Event table hash: `83ff59bf8be2d9bcc609fdb65931327e138f30608a8d76291b0530d15d1ff921`
-- Config hash: `648a27a703fce78659101e146a67bc025579e4b391a861ef0111cdc884bd400a`
+- Event table hash: `073949644ceefb0b8081b3e82458b1a5d580ebd9628d1d7cd815b87d4b283941`
+- Config hash: `f87b3b2850d3eae7081f23e71dd71962d5f3482abf60754f8fe0dfe31f89aadd`
 
 ## Notes
 
@@ -16,18 +16,18 @@ Universe as of 2026-11-13; delisted companies excluded; results are optimistic b
 
 | Fold | Tests | Train before | Validation from | Training events | Fit | Validation | Test events | Threshold | Trades |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| fold1 | 2017-01-01 to 2019-01-01 | 2016-10-04 | 2015-08-10 | 2501 | 1621 | 705 | 1450 | 0.00 | 1450 |
-| fold2 | 2019-01-01 to 2021-01-01 | 2018-10-03 | 2017-03-22 | 4067 | 2651 | 1222 | 1008 | 0.00 | 1008 |
-| fold3 | 2021-01-01 to 2023-01-01 | 2020-10-06 | 2018-10-24 | 4855 | 3993 | 787 | 2127 | 0.00 | 2127 |
-| fold4 | 2023-01-01 to 2025-01-01 | 2022-10-06 | 2020-06-15 | 6990 | 4629 | 2333 | 3048 | 0.00 | 3048 |
+| fold1 | 2017-01-01 to 2019-01-01 | 2016-10-04 | 2015-08-10 | 2507 | 1627 | 705 | 1457 | 0.00 | 1457 |
+| fold2 | 2019-01-01 to 2021-01-01 | 2018-10-03 | 2017-03-22 | 4079 | 2657 | 1229 | 1017 | 0.00 | 1017 |
+| fold3 | 2021-01-01 to 2023-01-01 | 2020-10-06 | 2018-10-24 | 4875 | 4001 | 795 | 2107 | 0.00 | 2107 |
+| fold4 | 2023-01-01 to 2025-01-01 | 2022-10-06 | 2020-06-15 | 6992 | 4646 | 2317 | 3039 | 0.00 | 3039 |
 
 ## Overall
 
 | Trades | Win rate | Expectancy (R) | 95% interval | Mean ROI | Median days held | Max drawdown |
 | --- | --- | --- | --- | --- | --- | --- |
-| 7633 | 37.7% | +0.208 | +0.059 to +0.351 | +0.85% | 8.0 | 64.3% |
+| 7620 | 38.0% | +0.217 | +0.066 to +0.361 | +0.89% | 8.0 | 61.7% |
 
-Outcomes: target 2749, stop 4713, timeout 171
+Outcomes: target 2759, stop 4690, timeout 171
 
 ## Per regime
 
@@ -35,22 +35,22 @@ Outcomes: target 2749, stop 4713, timeout 171
 
 | Trades | Win rate | Expectancy (R) | 95% interval | Mean ROI | Median days held | Max drawdown |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1450 | 36.3% | +0.134 | -0.182 to +0.437 | +0.52% | 9.0 | 51.3% |
+| 1457 | 36.7% | +0.147 | -0.170 to +0.453 | +0.57% | 9.0 | 50.3% |
 
 ### 2019-20
 
 | Trades | Win rate | Expectancy (R) | 95% interval | Mean ROI | Median days held | Max drawdown |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1008 | 39.7% | +0.231 | -0.161 to +0.631 | +1.03% | 8.0 | 42.9% |
+| 1017 | 39.9% | +0.240 | -0.149 to +0.645 | +1.07% | 8.0 | 43.3% |
 
 ### 2021-22
 
 | Trades | Win rate | Expectancy (R) | 95% interval | Mean ROI | Median days held | Max drawdown |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2127 | 35.1% | +0.129 | -0.143 to +0.410 | +0.56% | 7.0 | 38.4% |
+| 2107 | 35.4% | +0.141 | -0.139 to +0.432 | +0.61% | 7.0 | 36.0% |
 
 ### 2023-24
 
 | Trades | Win rate | Expectancy (R) | 95% interval | Mean ROI | Median days held | Max drawdown |
 | --- | --- | --- | --- | --- | --- | --- |
-| 3048 | 39.6% | +0.290 | +0.043 to +0.515 | +1.16% | 8.0 | 29.4% |
+| 3039 | 39.7% | +0.295 | +0.044 to +0.524 | +1.18% | 8.0 | 29.4% |

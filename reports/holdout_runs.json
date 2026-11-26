@@ -142,5 +142,149 @@
     "run": 1,
     "scored_events": 1346,
     "timestamp": "2026-11-15T06:08:03+00:00"
+  },
+  {
+    "config_hash": "f87b3b2850d3eae7081f23e71dd71962d5f3482abf60754f8fe0dfe31f89aadd",
+    "decision_id": "D81",
+    "event_table_hash": "073949644ceefb0b8081b3e82458b1a5d580ebd9628d1d7cd815b87d4b283941",
+    "frozen_params": {
+      "arima": {
+        "fold1": {
+          "max_p": 2,
+          "max_q": 5
+        },
+        "fold2": {
+          "max_p": 2,
+          "max_q": 2
+        },
+        "fold3": {
+          "max_p": 5,
+          "max_q": 1
+        },
+        "fold4": {
+          "max_p": 3,
+          "max_q": 1
+        },
+        "holdout": {
+          "max_p": 1,
+          "max_q": 1
+        }
+      },
+      "ets": {
+        "fold1": {
+          "form": "damped"
+        },
+        "fold2": {
+          "form": "damped"
+        },
+        "fold3": {
+          "form": "damped"
+        },
+        "fold4": {
+          "form": "damped"
+        },
+        "holdout": {
+          "form": "additive"
+        }
+      },
+      "garch": {
+        "fold1": {
+          "dist": "normal"
+        },
+        "fold2": {
+          "dist": "normal"
+        },
+        "fold3": {
+          "dist": "t"
+        },
+        "fold4": {
+          "dist": "t"
+        },
+        "holdout": {
+          "dist": "t"
+        }
+      },
+      "lstm": {
+        "fold1": {
+          "dropout": 0.4138936297287702,
+          "hidden": 58,
+          "layers": 1,
+          "learning_rate": 0.0005031682051571589
+        },
+        "fold2": {
+          "dropout": 0.11878230340283852,
+          "hidden": 52,
+          "layers": 2,
+          "learning_rate": 0.00012098451351426523
+        },
+        "fold3": {
+          "dropout": 0.2360387635451746,
+          "hidden": 52,
+          "layers": 2,
+          "learning_rate": 0.0001004335863159667
+        },
+        "fold4": {
+          "dropout": 0.4576726929701679,
+          "hidden": 32,
+          "layers": 1,
+          "learning_rate": 0.00010350472754223637
+        },
+        "holdout": {
+          "dropout": 0.21597250932105788,
+          "hidden": 49,
+          "layers": 1,
+          "learning_rate": 0.0003823475224675188
+        }
+      },
+      "rule_baseline": {
+        "fold1": {},
+        "fold2": {},
+        "fold3": {},
+        "fold4": {},
+        "holdout": {}
+      },
+      "xgb": {
+        "fold1": {
+          "learning_rate": 0.015610781675828918,
+          "max_depth": 2,
+          "n_estimators": 103,
+          "scale_pos_weight": 0.8349118865064407,
+          "subsample": 0.9068665716418086
+        },
+        "fold2": {
+          "learning_rate": 0.010074345221122064,
+          "max_depth": 4,
+          "n_estimators": 103,
+          "scale_pos_weight": 0.7722357864343369,
+          "subsample": 0.7865055708268943
+        },
+        "fold3": {
+          "learning_rate": 0.013449241932850416,
+          "max_depth": 4,
+          "n_estimators": 203,
+          "scale_pos_weight": 0.9774645032084168,
+          "subsample": 0.6802836894817819
+        },
+        "fold4": {
+          "learning_rate": 0.019997570961295123,
+          "max_depth": 2,
+          "n_estimators": 102,
+          "scale_pos_weight": 1.256618752787061,
+          "subsample": 0.9011709369959061
+        },
+        "holdout": {
+          "learning_rate": 0.010973020062494777,
+          "max_depth": 2,
+          "n_estimators": 308,
+          "scale_pos_weight": 1.0158484486865296,
+          "subsample": 0.6198340253603581
+        }
+      }
+    },
+    "frozen_params_hash": "0d3e73c33cd1eb9608d8808ccc49909890c9dc39ac235d856a55e4b1e33c9e33",
+    "harness_hash": "b39f69bdb21f2a32fd8128c9f5b4659399015cbcba9639c02da8aed9dc846bbd",
+    "run": 2,
+    "scored_events": 1380,
+    "timestamp": "2026-11-26T04:55:11+00:00"
   }
 ]
