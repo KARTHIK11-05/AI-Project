@@ -9,7 +9,9 @@ The maintenance thread checks hourly which jobs are due:
 | `retrain` | a new calendar quarter since the last run | MAINTENANCE |
 
 and then runs a retrain a drift check queued (TRD 12.3), also under MAINTENANCE. Jobs wait
-until the market is closed, because the monitors pause while they run. Each job's last run
+until the market is closed, because the monitors pause while they run. Before
+`config.AUTO_RETRAIN_HOLD_UNTIL` (D85) neither retrain is due: a queued drift retrain stays
+queued and runs once the hold ends. Each job's last run
 is its heartbeat (`maintenance.<job>`), with the error if it failed; a failed job waits for
 its next turn. The status before the job is restored afterwards, whatever happened.
 """
@@ -44,11 +46,19 @@ def _quarter(d: datetime) -> tuple[int, int]:
     return d.year, (d.month - 1) // 3
 
 
+def retrain_held(now: datetime) -> bool:
+    """True before `AUTO_RETRAIN_HOLD_UNTIL` (D85): no automatic retrain runs."""
+    hold = config.AUTO_RETRAIN_HOLD_UNTIL
+    return hold is not None and now.astimezone(IST).date() < hold
+
+
 def due_jobs(store, *, now: datetime) -> list[str]:
     now = now.astimezone(IST)
     out = []
     for job in JOBS:
         last = last_run(store, job)
+        if job == "retrain" and retrain_held(now):
+            continue
         if last is None:
             out.append(job)
         elif job == "lake_refresh":
@@ -116,6 +126,8 @@ def run_due(*, store, now: datetime | None = None,
     for job in due_jobs(store, now=now):
         _run(store, job, jobs[job], now)
         ran.append(job)
+    if retrain_held(now):                           # D85: a queued drift retrain waits
+        return ran
     if pending_retrain is None:
         from agents.learning import pending_retrain as queued, run_pending_retrain
         if queued(store) is None:                   # nothing queued: the status is left alone

@@ -292,6 +292,10 @@ MAINTENANCE_INTERVAL_SECONDS = 3600        # the hourly check
 CONTROLLER_POLL_SECONDS = 1.0     # how often a waiting thread looks for a shutdown
 DASHBOARD_PORT = 8501             # Streamlit's port on localhost
 DASHBOARD_STOP_SECONDS = 10       # wait for the dashboard to exit before killing it
+# D85: no automatic retrain (quarterly or drift-queued) before this date, so the champion the
+# January 2027 paper describes (xgb v2) stays in place; None lifts the hold. A manual retrain
+# still runs.
+AUTO_RETRAIN_HOLD_UNTIL = date(2027, 2, 1)
 
 # --- Reproducibility ------------------------------------------------------------------
 SEED = 42
@@ -590,6 +594,7 @@ RUNTIME_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "CONTROLLER_POLL_SECONDS": (_num(0, lo_open=True), "a number > 0"),
     "DASHBOARD_PORT": (_int(1, 65535), "an int in [1, 65535]"),
     "DASHBOARD_STOP_SECONDS": (_num(0, lo_open=True), "a number > 0"),
+    "AUTO_RETRAIN_HOLD_UNTIL": (lambda v: v is None or _date(v), "a date or None"),
 }
 
 # (parameters involved, rule, description)

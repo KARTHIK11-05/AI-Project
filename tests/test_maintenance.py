@@ -98,7 +98,13 @@ def last(store, job, days_ago):
     store.write_heartbeat(mt.job_thread(job), at=(NOW - timedelta(days=days_ago)).isoformat())
 
 
-def test_maintenance_schedule_weekly_monthly_quarterly(store):
+@pytest.fixture
+def no_hold(monkeypatch):
+    """The schedule as TRD 12.2 sets it, without the D85 hold on automatic retraining."""
+    monkeypatch.setattr(config, "AUTO_RETRAIN_HOLD_UNTIL", None)
+
+
+def test_maintenance_schedule_weekly_monthly_quarterly(store, no_hold):
     assert mt.due_jobs(store, now=NOW) == list(mt.JOBS)                  # never run: all due
     last(store, "lake_refresh", 2)
     last(store, "garbage_collection", 2)
@@ -121,7 +127,7 @@ def test_maintenance_waits_for_the_market_to_close(store):
     assert mt.run_due(store=store, now=morning, jobs={j: lambda: None for j in mt.JOBS}) == []
 
 
-def test_maintenance_sets_and_restores_status(store):
+def test_maintenance_sets_and_restores_status(store, no_hold):
     store.set_system_status(SystemStatus.RUNNING)
     seen = {}
 
@@ -143,13 +149,31 @@ def test_maintenance_sets_and_restores_status(store):
     assert ok["last_error"] is None and ok["last_beat"] == NOW.isoformat()
 
 
-def test_maintenance_runs_a_queued_drift_retrain(store):
+def test_maintenance_runs_a_queued_drift_retrain(store, no_hold):
     calls = []
     for j in mt.JOBS:
         last(store, j, 1)
     ran = mt.run_due(store=store, now=NOW, jobs={j: lambda: None for j in mt.JOBS},
                      pending_retrain=lambda: calls.append("drift") or True)
     assert ran == ["drift_retrain"] and calls == ["drift"]
+
+
+def test_retrain_held_until_after_the_paper(store):
+    """D85: before AUTO_RETRAIN_HOLD_UNTIL no retrain is due, quarterly or drift-queued;
+    the download and the clean-up still run. From that date both are back."""
+    assert config.AUTO_RETRAIN_HOLD_UNTIL is not None and NOW.date() < config.AUTO_RETRAIN_HOLD_UNTIL
+    assert mt.due_jobs(store, now=NOW) == ["lake_refresh", "garbage_collection"]   # never run
+    drift = []
+    ran = mt.run_due(store=store, now=NOW, jobs={j: lambda: None for j in mt.JOBS},
+                     pending_retrain=lambda: drift.append("drift") or True)
+    assert ran == ["lake_refresh", "garbage_collection"] and drift == []
+    assert mt.last_run(store, "retrain") is None
+    hold = datetime.combine(config.AUTO_RETRAIN_HOLD_UNTIL, datetime.min.time(), IST)
+    assert "retrain" not in mt.due_jobs(store, now=hold - timedelta(minutes=1))
+    assert "retrain" in mt.due_jobs(store, now=hold.replace(hour=20))
+    ran = mt.run_due(store=store, now=hold.replace(hour=20), jobs={j: lambda: None for j in mt.JOBS},
+                     pending_retrain=lambda: drift.append("drift") or True)
+    assert ran[-2:] == ["retrain", "drift_retrain"] and drift == ["drift"]
 
 
 def test_lake_refresh_downloads_in_full(store, monkeypatch):

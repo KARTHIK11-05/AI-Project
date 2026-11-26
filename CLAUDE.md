@@ -9,6 +9,7 @@ Read this first in every coding session. It names every module and public functi
 3. **Stop and report after every sub-phase** (checkpoint or gate). Do not start the next sub-phase until the owner says so.
    Owner exception for the three-day sprint (D72, 25 Nov 2026): Phase 5 code starts before Gate 4 closes; Checkpoints 5A and 5C are reported briefly without stopping; Checkpoint 5B and every gate still stop.
    Owner decision D80 (25 Nov 2026): the paper is submitted in January 2027, so Gate 5 closes on the built system; the three-month paper-trading period and the go/no-go (Tasks 5.15-5.16) move to sub-phase 5E after the submission. Never describe backtest or holdout results as a live track record.
+   D85 (26 Nov 2026): no automatic retrain before `AUTO_RETRAIN_HOLD_UNTIL` (2027-02-01), so xgb v2 stays the champion the paper describes.
    D81 (26 Nov 2026): research reads the frozen snapshot `data/lake_research/` (prices to 2026-11-25), never the live lake the weekly refresh rewrites; a new snapshot needs a new decision.
 4. End by updating the tracker through `python -m tracker`, never by hand.
 
@@ -301,6 +302,7 @@ def collect(*, store, now) -> GcResult: ...   # expired and duplicate news, scan
 # agents/maintenance.py  (TRD 12.2, Task 5.5, D77)
 def due_jobs(store, *, now) -> list[str]: ...   # lake_refresh weekly, garbage_collection monthly, retrain quarterly
 def run_due(*, store, now=None, jobs=None, pending_retrain=None) -> list[str]: ...   # outside market hours; DOWNLOADING or MAINTENANCE, then restored
+def retrain_held(now) -> bool: ...   # D85: no automatic retrain before config.AUTO_RETRAIN_HOLD_UNTIL (2027-02-01)
 # core/state.py: StateStore.prune_news_events(ids) (refuses alerts), StateStore.prune_scans(scan_ids)
 
 # agents/reasoning.py  (TRD 13, Task 5.6, rule 10, D78) — the number check
