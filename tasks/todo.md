@@ -704,6 +704,7 @@ Done (D84): the signal handler only sets a flag and the main thread writes SHUTD
 - **Tests first:** `test_e2e_boot_scan_trade_close_learn` (`slow`: boot with fakes at the network boundary, run a scan, take a paper trade, replay prices until it closes, find the learning-log row, shut down cleanly with the lock released).
 - **Verify:** `pytest -m "phase5 and slow" tests/test_e2e.py`; one real boot by hand.
 - **Depends on:** 5.12. **Files:** `tests/test_e2e.py`. **Size:** S
+Test written and passing (ORICONENT.NS 2025-03-24 from the frozen snapshot: Immediate, closed on target, learning-log row, clean shutdown). Still to do: the real boot by hand; first decide whether to record the 25 Nov full download as the last lake refresh, since a boot after market hours otherwise starts a full download at once.
 
 ### Checkpoint 5C
 - [ ] `pytest` (everything) is green.

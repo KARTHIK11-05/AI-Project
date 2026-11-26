@@ -146,6 +146,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | --- | --- | --- |
 | `tests/conftest.py` | Shared test helpers: fake price data, a fake Yahoo that counts its calls, a file walker for the source-scan tests, hand-built trade paths, the feature lookahead checks and a fake price reader. | Exists |
 | `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Exists (grows every task) |
+| `tests/test_e2e.py` | One run of the whole system with only the internet faked: boot, a real scan on a past date, a paper trade, the days replayed until it closes, the learning-log row, a clean shutdown (5.13). | Exists |
 | `tests/test_feature_invariance.py` | Checks that no feature uses data from after its own date, on fake data and on 20 real stocks. | Exists |
 | `tests/fixtures/` | Small fixed data files used by tests: sample NSE and BSE lists, and `news_labelled.jsonl`, the frozen set of 52 real news events with their labels (4.1, D57). | Exists |
 | `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Exists |
