@@ -693,11 +693,12 @@ Done (D82): an operating-system lock, so a dead process never leaves it behind; 
 - **Depends on:** 5.10. **Files:** `ops/selftest.py`, `tests/test_selftest.py`. **Size:** M
 Done (D83): stops at the first failure; a fixed event (`ops/selftest_event.json`) scored by the champion; the `selftest` heartbeat for the Status page; a real run on this machine passed all seven checks in 9 seconds. The boot runs it in Task 5.12.
 
-### - [ ] Task 5.12: Threads and graceful shutdown
+### - [x] Task 5.12: Threads and graceful shutdown
 Start the dashboard and four threads; shut down through `system_status = SHUTDOWN`, with signal handlers that only set that status.
 - **Tests first:** **`test_shutdown_finishes_task`** (a shutdown issued mid-task lets the task complete and its write land before exit); `test_all_four_threads_heartbeat`; `test_threads_pause_during_downloading_and_maintenance`; `test_thread_exception_is_recorded_and_thread_keeps_running`; `test_status_running_after_boot`.
 - **Verify:** `pytest tests/test_controller_threads.py`.
 - **Depends on:** 5.11, 5.5, 5.2, 4.6. **Files:** `ops/system_controller.py`, `tests/test_controller_threads.py`. **Size:** M
+Done (D84): the signal handler only sets a flag and the main thread writes SHUTDOWN; RUNNING before the threads start; SHUTDOWN set again after a job restores its status; a failed self-test keeps the dashboard up until Ctrl+C. Intervals and port are runtime settings outside `config_hash`, so the D81 record's hash is unchanged. The lock tests' child processes now hold the lock with `wait_for_stop` and never boot.
 
 ### - [ ] Task 5.13: End-to-end smoke test
 - **Tests first:** `test_e2e_boot_scan_trade_close_learn` (`slow`: boot with fakes at the network boundary, run a scan, take a paper trade, replay prices until it closes, find the learning-log row, shut down cleanly with the lock released).

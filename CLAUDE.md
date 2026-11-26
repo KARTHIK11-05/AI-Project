@@ -62,7 +62,8 @@ Signatures fixed by the TRD. Changing one is an interface change (see Working ru
 ```python
 # config.py
 def parameters() -> dict[str, object]: ...
-def config_hash(params: Mapping[str, object] | None = None) -> str: ...
+def config_hash(params: Mapping[str, object] | None = None) -> str: ...   # PARAMETER_SPEC only
+def runtime_parameters() -> dict[str, object]: ...   # RUNTIME_SPEC (D84): intervals, poll, port; validated, not hashed
 
 # core/trade_rule.py  (TRD 5.2) — imports only config, pandas, numpy
 def simulate_trade(ohlcv: pd.DataFrame, signal_date: pd.Timestamp) -> TradeResult: ...
@@ -410,7 +411,11 @@ def last_trading_day(reader=None) -> date: ...   # the benchmark's last bar: the
 # ops/system_controller.py  (TRD 12.1, Task 5.10, D82) — python -m ops.system_controller [--lock PATH]
 class InstanceLock:   # InstanceLock(path=None) on config.LOCK_PATH; acquire() -> self or LockHeldError; release(); context manager; recovered (a dead holder's file)
 def read_holder(lock_path) -> dict | None: ...   # <lock>.holder.json: pid, started_at; None if missing or unreadable
-def main(argv=None, *, boot=None) -> int: ...   # lock first; EXIT_LOCK_HELD (1) naming the holder; boot(lock) runs while held
+def main(argv=None, *, boot=None) -> int: ...   # lock first; EXIT_LOCK_HELD (1) naming the holder; boot(lock) runs while held, its code returned
+def boot(lock, *, store=None, dashboard=start_dashboard, stop_dashboard=stop_dashboard, selftest=None, workers=None, signals=True, poll=None, hold_on_failure=None) -> int: ...   # D84: dashboard, self-test (EXIT_SELFTEST_FAILED 2), RUNNING, threads, wait, stop
+class Controller:   # Controller(workers, *, store, poll=None, clock=None); start() (RUNNING, one thread per Worker); request_shutdown(reason) (a flag only); wait(); stop() (SHUTDOWN, join)
+def default_workers(store, *, reader=None, jobs=None) -> tuple[Worker, ...]: ...   # position_monitor, watchlist_monitor, news_agent, maintenance
+# Worker(name, interval, task(now)); a cycle is skipped on DOWNLOADING or MAINTENANCE, an exception goes to the heartbeat; news_cycle(store, *, now) -> cycle record
 
 # ops/selftest.py  (TRD 12.1 step 3, Task 5.11, D83) — python -m ops.selftest [--db PATH]
 def run_selftest(*, store, now=None, reader=None, registry_root=None, feeds=None, fetch=None, get=None) -> SelfTestResult: ...   # CHECKS in order, stops at the first failure; selftest heartbeat
@@ -515,7 +520,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Dashboard | `ui/pages_monitor.py` | built (5.8) |
 | Dashboard | `ui/chat.py` | built (5.9) |
 | Dashboard | `charts/component.py` | built (1.21) |
-| Ops | `ops/system_controller.py` | built: lock (5.10); threads and shutdown planned (5.12) |
+| Ops | `ops/system_controller.py` | built: lock (5.10); threads and shutdown (5.12) |
 | Ops | `ops/selftest.py` | built (5.11) |
 
 Layer rule: a module may import only from lanes above it in this table's order (config, core, data, features, models, research, decision, agents, dashboard, ops). `tracker/` imports only `config`.

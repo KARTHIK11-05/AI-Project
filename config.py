@@ -282,6 +282,17 @@ CHART_AFTER_BARS = 20           # visual check: bars drawn after a trade's exit
 MARKET_OPEN = "09:15"           # first minute the market is open
 MARKET_CLOSE = "15:30"          # last minute the market is open
 
+# --- Runtime (TRD 12.1-12.2, D84): how the running system is driven -------------------
+# Validated like every parameter but listed in RUNTIME_SPEC, outside config_hash: they change
+# no research result, so tuning them never touches the frozen record (D81).
+POSITION_MONITOR_INTERVAL_SECONDS = 300    # TRD 12.2: every 5 minutes
+WATCHLIST_MONITOR_INTERVAL_SECONDS = 300
+NEWS_CYCLE_INTERVAL_SECONDS = 300
+MAINTENANCE_INTERVAL_SECONDS = 3600        # the hourly check
+CONTROLLER_POLL_SECONDS = 1.0     # how often a waiting thread looks for a shutdown
+DASHBOARD_PORT = 8501             # Streamlit's port on localhost
+DASHBOARD_STOP_SECONDS = 10       # wait for the dashboard to exit before killing it
+
 # --- Reproducibility ------------------------------------------------------------------
 SEED = 42
 
@@ -570,6 +581,17 @@ PARAMETER_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "SEED": (_int(0), "an int >= 0"),
 }
 
+# Runtime settings (D84): validated with the parameters, never part of config_hash
+RUNTIME_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
+    "POSITION_MONITOR_INTERVAL_SECONDS": (_num(0, lo_open=True), "a number > 0"),
+    "WATCHLIST_MONITOR_INTERVAL_SECONDS": (_num(0, lo_open=True), "a number > 0"),
+    "NEWS_CYCLE_INTERVAL_SECONDS": (_num(0, lo_open=True), "a number > 0"),
+    "MAINTENANCE_INTERVAL_SECONDS": (_num(0, lo_open=True), "a number > 0"),
+    "CONTROLLER_POLL_SECONDS": (_num(0, lo_open=True), "a number > 0"),
+    "DASHBOARD_PORT": (_int(1, 65535), "an int in [1, 65535]"),
+    "DASHBOARD_STOP_SECONDS": (_num(0, lo_open=True), "a number > 0"),
+}
+
 # (parameters involved, rule, description)
 CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("NEWS_ALERT_STATES", "NEWS_STATES"),
@@ -646,11 +668,12 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
 
 def validate(namespace: Mapping[str, object]) -> None:
     """Raises ConfigError listing every missing, mistyped or out-of-range parameter."""
-    missing = [n for n in PARAMETER_SPEC if n not in namespace]
+    specs = {**PARAMETER_SPEC, **RUNTIME_SPEC}
+    missing = [n for n in specs if n not in namespace]
     if missing:
         raise ConfigError(f"missing parameter(s): {', '.join(missing)}")
     bad = [f"{n} = {namespace[n]!r} (must be {desc})"
-           for n, (rule, desc) in PARAMETER_SPEC.items() if not rule(namespace[n])]
+           for n, (rule, desc) in specs.items() if not rule(namespace[n])]
     if bad:
         raise ConfigError("invalid parameter(s): " + "; ".join(bad))
     broken = [f"{desc} (got {', '.join(f'{n}={namespace[n]!r}' for n in names)})"
@@ -662,6 +685,11 @@ def validate(namespace: Mapping[str, object]) -> None:
 def parameters() -> dict[str, object]:
     """Every validated parameter and its value (paths excluded)."""
     return {name: globals()[name] for name in PARAMETER_SPEC}
+
+
+def runtime_parameters() -> dict[str, object]:
+    """The runtime settings (D84): validated, outside config_hash."""
+    return {name: globals()[name] for name in RUNTIME_SPEC}
 
 
 def _iso(v: object) -> str:

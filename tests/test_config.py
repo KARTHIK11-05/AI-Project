@@ -147,8 +147,23 @@ def test_regimes_validated(tmp_path, value):
 def test_every_parameter_is_validated():
     """A new parameter cannot be added to config.py without a validation rule."""
     params = {n for n in dir(config) if n.isupper() and not n.endswith(("_DIR", "_PATH"))}
-    params -= {"ROOT", "PARAMETER_SPEC", "CROSS_CHECKS"}
-    assert params == set(config.PARAMETER_SPEC)
+    params -= {"ROOT", "PARAMETER_SPEC", "RUNTIME_SPEC", "CROSS_CHECKS"}
+    assert params == set(config.PARAMETER_SPEC) | set(config.RUNTIME_SPEC)
+    assert not set(config.PARAMETER_SPEC) & set(config.RUNTIME_SPEC)
+
+
+def test_runtime_settings_are_validated_but_not_hashed():
+    """D84: the controller's intervals and port change no research result, so the frozen
+    record's config hash does not move with them; a bad value still fails validation."""
+    runtime = config.runtime_parameters()
+    assert set(runtime) == set(config.RUNTIME_SPEC) and "DASHBOARD_PORT" in runtime
+    assert not set(runtime) & set(config.parameters())
+    namespace = dict(vars(config), CONTROLLER_POLL_SECONDS=0)
+    with pytest.raises(config.ConfigError, match="CONTROLLER_POLL_SECONDS"):
+        config.validate(namespace)
+    del namespace["CONTROLLER_POLL_SECONDS"]
+    with pytest.raises(config.ConfigError, match="missing.*CONTROLLER_POLL_SECONDS"):
+        config.validate(namespace)
 
 
 def test_config_hash_stable():

@@ -1,8 +1,9 @@
 """Task 5.10: the single-instance lock (TRD 12.1 step 1, D82).
 
 The lock is an operating-system file lock, so it dies with its process; the file beside it
-only names the holder. The launches here are real child processes of
-`python -m ops.system_controller`, each with its own lock path under tmp_path. On Windows
+only names the holder. The launches here are real child processes running the controller's
+`main` with `wait_for_stop` as the boot (the lock without the self-test or threads), each
+with its own lock path under tmp_path. On Windows
 the venv's python.exe is a launcher with a pid of its own, so a child's pid is read from what
 it prints, never from `Popen.pid`.
 """
@@ -33,8 +34,20 @@ DIE_HOLDING = "\n".join([
 ])
 
 
+# The controller's command line with a boot that only holds the lock until stdin closes.
+HOLD = "\n".join([
+    "import sys",
+    "from ops import system_controller as sc",
+    "raise SystemExit(sc.main(sys.argv[1:], boot=sc.wait_for_stop))",
+])
+
+
+def _launch(lock_path):
+    return [sys.executable, "-c", HOLD, "--lock", str(lock_path)]
+
+
 def _controller(lock_path):
-    return subprocess.Popen([sys.executable, "-m", "ops.system_controller", "--lock", str(lock_path)],
+    return subprocess.Popen(_launch(lock_path),
                             cwd=config.ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True)
 
@@ -57,7 +70,7 @@ def test_duplicate_launch(tmp_path):
     first = _controller(lock_path)
     try:
         pid = _holding_pid(first)
-        second = subprocess.run([sys.executable, "-m", "ops.system_controller", "--lock", str(lock_path)],
+        second = subprocess.run(_launch(lock_path),
                                 cwd=config.ROOT, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                                 timeout=LAUNCH_TIMEOUT)
         assert second.returncode == sc.EXIT_LOCK_HELD
