@@ -137,7 +137,7 @@ def _verdict_line(s: PaperSummary) -> str:
             f"{s.n} trades at {s.p0:.1%}: {s.low} to {s.high} wins.")
 
 
-def render_paper_report(s: PaperSummary, *, event_table_hash: str, universe_date: str) -> str:
+def render_paper_report(summary: PaperSummary, *, event_table_hash: str, universe_date: str) -> str:
     level = f"{config.PAPER_INTERVAL_LEVEL:.0%}"
     lines = [
         "# Paper trades against the backtest",
@@ -147,33 +147,33 @@ def render_paper_report(s: PaperSummary, *, event_table_hash: str, universe_date
         "",
         "## Verdict",
         "",
-        _verdict_line(s),
+        _verdict_line(summary),
         "",
         "## Backtest",
         "",
-        f"- Champion: `{s.champion}`",
-        f"- Out-of-sample backtest win rate: {s.p0:.1%}, from {s.p0_events} events of folds 1-4 at "
+        f"- Champion: `{summary.champion}`",
+        f"- Out-of-sample backtest win rate: {summary.p0:.1%}, from {summary.p0_events} events of folds 1-4 at "
         f"or above the champion's threshold (the drift check's figure, D75)",
         f"- A trade is a win when it reaches its target; a timeout counts by its realised R",
         "",
         "## Paper trades",
         "",
-        f"- Counted (closed, from a scan, under `{s.champion}`): {s.n}",
-        f"- Wins: {s.wins}" + (f" ({s.wins / s.n:.1%})" if s.n else ""),
-        f"- Mean R: {s.mean_r:+.2f}" if s.mean_r is not None else "- Mean R: none yet",
-        f"- Still open: {s.open_trades}",
-        f"- Left out, not from a scan: {s.excluded_no_scan}",
+        f"- Counted (closed, from a scan, under `{summary.champion}`): {summary.n}",
+        f"- Wins: {summary.wins}" + (f" ({summary.wins / summary.n:.1%})" if summary.n else ""),
+        f"- Mean R: {summary.mean_r:+.2f}" if summary.mean_r is not None else "- Mean R: none yet",
+        f"- Still open: {summary.open_trades}",
+        f"- Left out, not from a scan: {summary.excluded_no_scan}",
         "- Left out, under another champion: "
-        + (", ".join(f"{v}: {k}" for v, k in s.excluded_other_version.items()) or "none"),
+        + (", ".join(f"{v}: {k}" for v, k in summary.excluded_other_version.items()) or "none"),
     ]
-    if s.n:
-        low, high = s.low, s.high
-        lines += [f"- {level} interval of wins for {s.n} trades at {s.p0:.1%}: {low} to {high}"]
+    if summary.n:
+        low, high = summary.low, summary.high
+        lines += [f"- {level} interval of wins for {summary.n} trades at {summary.p0:.1%}: {low} to {high}"]
     lines += ["", "## Counted trades", ""]
-    if s.trades:
+    if summary.trades:
         lines += ["| Trade | Entry | Exit | Outcome | R | Days |", "| --- | --- | --- | --- | --- | --- |"]
         lines += [f"| {r['trade_id']} | {r['entry_date']} | {r['exit_date']} | {r['outcome']} "
-                  f"| {float(r['r_multiple']):+.2f} | {r['days_held']} |" for r in s.trades]
+                  f"| {float(r['r_multiple']):+.2f} | {r['days_held']} |" for r in summary.trades]
     else:
         lines += ["None yet. Paper trading starts after the January 2027 submission (sub-phase 5E, D80)."]
     lines += [
