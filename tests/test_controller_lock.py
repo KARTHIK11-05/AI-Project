@@ -65,6 +65,7 @@ def _finish(proc):
     return proc.wait(timeout=LAUNCH_TIMEOUT)
 
 
+@pytest.mark.gate
 def test_duplicate_launch(tmp_path):
     lock_path = tmp_path / "trading.lock"
     first = _controller(lock_path)

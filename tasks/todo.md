@@ -713,9 +713,9 @@ Done. Test written and passing (ORICONENT.NS 2025-03-24 from the frozen snapshot
 Open: at 10:00 on 27 Nov Yahoo still had no 26 Nov bar for 1,900 NSE stocks. The 14-day window fills late bars on the next run; how late they come decides whether a morning run is needed too (measured during Checkpoint 5C).
 
 ### Checkpoint 5C
-- [ ] `pytest` (everything) is green.
+- [x] `pytest` (everything) is green: 1,212 passed in 44.5 min on 27 Nov 2026 (`reports/test_results.md`).
 - [ ] A real boot on this machine passes the self-test, shows the dashboard and survives a 24-hour run with heartbeats from all four threads.
-- [ ] A real second launch exits citing the lock.
+- [x] A real second launch exits citing the lock: 27 Nov 2026 09:16, exit code 1, "another copy is already running (pid 58212, started 2026-11-27T09:15:16+05:30)".
 
 ## Sub-phase 5D: Paper report (D80)
 

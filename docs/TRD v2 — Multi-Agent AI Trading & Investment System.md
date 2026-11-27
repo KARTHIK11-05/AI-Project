@@ -12,6 +12,7 @@ CORE, used by every lane:  config.py · trade_rule.py · state.py (SQLite) · ca
 
 1 DATA       build_universe.py ──► downloader.py ──► data/lake/ ──► db.py: get_ohlcv() with as-of guard
              (NSE list + BSE bhavcopies)               (Parquet)       ▲   refuses quarantined tickers,
+             downloader: weekly in full; daily top-up (D86)            │
              fundamentals.py (live only)        quality_checker.py ────┘   starts trimmed ones late (D24)
              snapshot.py: data/lake_research/, the frozen copy research reads (use_research_lake, D81)
                                                                                    │

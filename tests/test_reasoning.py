@@ -20,6 +20,7 @@ def fixed(text):
     return lambda prompt: text
 
 
+@pytest.mark.gate
 def test_explanation_number_check():
     text = "INFY.NS bounced off support. It could rise 25% in 12 days."
     out = rs.explain(RECORD, llm=fixed(text))

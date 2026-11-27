@@ -160,6 +160,7 @@ def test_every_check_has_a_breaker():
 
 
 @pytest.mark.parametrize("name", stt.CHECKS)
+@pytest.mark.gate
 def test_selftest_halts(name, env, monkeypatch):
     BREAKERS[name](env, monkeypatch)
     result = stt.run_selftest(**env)

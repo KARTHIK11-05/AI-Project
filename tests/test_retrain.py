@@ -88,6 +88,7 @@ def _row(store):
     (score("xgb/v2", 0.20, 0.05, 0.40), False),      # not higher
     (score("xgb/v2", 0.30, 0.02, 0.60), False),      # higher but its interval sits lower
 ])
+@pytest.mark.gate
 def test_retrain_logged(store, root, challenger, promoted):
     steps = FakeSteps(root, score("xgb/v1", 0.25, 0.05, 0.45), challenger)
     result = learning.retrain(store=store, trigger="quarterly", now=NOW, steps=steps)

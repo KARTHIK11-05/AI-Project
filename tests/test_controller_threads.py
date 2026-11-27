@@ -98,6 +98,7 @@ def _controller(store, *workers):
     return sc.Controller(workers, store=store, poll=POLL)
 
 
+@pytest.mark.gate
 def test_shutdown_finishes_task(store):
     """A shutdown issued mid-task lets the task complete and its write land before exit."""
     task = Blocking(store)

@@ -146,6 +146,7 @@ def test_open_position_takes_the_trade_rule_levels_once_entered(store):
     assert row["stop"] == pytest.approx(want.stop) and row["target"] == pytest.approx(want.target)
 
 
+@pytest.mark.gate
 def test_monitor_handles_200_open_positions(store):
     frames = {f"P{i:03d}.NS": (TARGET if i % 3 == 0 else STOP if i % 3 == 1 else TIMEOUT)
               for i in range(200)}
