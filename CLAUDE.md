@@ -377,6 +377,13 @@ def forward_calibration(rows: pd.DataFrame, fold_names: list[str]) -> pd.DataFra
 def run_holdout(events: pd.DataFrame, *, reader=None, fold=None, registry_root=None, decision_id=None, names=None, now=None) -> BakeoffResult: ...
 # raises HoldoutError: not frozen, table or harness changed, or a repeat run without a D<n> decision id
 
+# research/paper_report.py  (TRD 12.3, Task 5.14, D80, D87) — python -m research.paper_report [--db PATH] [--out PATH]
+def summarise(store, *, champion, p0, p0_events) -> PaperSummary: ...   # closed, from a scan, under the champion; verdict too small | inside | below | above
+def win_interval(n, p0, level=None) -> tuple[int, int]: ...   # PAPER_INTERVAL_LEVEL Binomial interval; equals agents.learning.win_interval
+def backtest_win_rate(*, registry_root=None) -> tuple[str, float, int]: ...   # champion, out-of-sample win rate, events (the drift check's p0)
+def render_paper_report(summary, *, event_table_hash, universe_date) -> str: ...
+def write_paper_report(*, store=None, registry_root=None, path=None, universe_date=None) -> Path: ...   # reports/paper_vs_backtest.md
+
 # research/report.py  (TRD 8.3) — deterministic Markdown, no timestamps
 def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
@@ -502,7 +509,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/selection.py` | built (2.11) |
 | Research | `research/fold_runs.py` | built (2.12) |
 | Research | `research/holdout.py` | built (2.13) |
-| Research | `research/paper_report.py` | planned (5.14) |
+| Research | `research/paper_report.py` | built (5.14) |
 | Decision | `decision/smc_confirm.py` | built (3.2) |
 | Decision | `decision/analogs.py` | built (3.3) |
 | Decision | `decision/gate.py` | built (3.4) |

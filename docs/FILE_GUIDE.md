@@ -95,7 +95,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `research/fold_runs.py` | The overnight run: tunes every model with the same budget, freezes the settings, then scores every model on the four test periods and saves everything the report needs. Also records and calibrates the champion. | Exists |
 | `research/selection.py` | The fixed rule that decides which model wins, written before any result existed. | Exists |
 | `research/holdout.py` | Makes sure the final test data is scored only once, after the settings are frozen, and logs every run. | Exists |
-| `research/paper_report.py` | Compares paper-trading results with the backtest. | Planned (5.14) |
+| `research/paper_report.py` | Compares paper-trading results with the backtest and writes `reports/paper_vs_backtest.md`; until there are 30 closed trades over 3 months it says the sample is too small to judge (D87). | Exists |
 
 ## `decision/` — the scan
 
@@ -147,6 +147,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tests/conftest.py` | Shared test helpers: fake price data, a fake Yahoo that counts its calls, a file walker for the source-scan tests, hand-built trade paths, the feature lookahead checks and a fake price reader. | Exists |
 | `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Exists (grows every task) |
 | `tests/test_e2e.py` | One run of the whole system with only the internet faked: boot, a real scan on a past date, a paper trade, the days replayed until it closes, the learning-log row, a clean shutdown (5.13). | Exists |
+| `tests/test_paper_report.py` | Checks the paper report: 30 trades over 3 months before any verdict, the 95% interval for the sample size, only trades from scans under the champion, the same report every time (5.14). | Exists |
 | `tests/test_price_top_up.py` | Checks the daily price top-up: it adds only new days, downloads a stock in full when Yahoo re-adjusted its history, and never takes a day's bar before its close settles (D86). | Exists |
 | `tests/test_feature_invariance.py` | Checks that no feature uses data from after its own date, on fake data and on 20 real stocks. | Exists |
 | `tests/fixtures/` | Small fixed data files used by tests: sample NSE and BSE lists, and `news_labelled.jsonl`, the frozen set of 52 real news events with their labels (4.1, D57). | Exists |
@@ -156,6 +157,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tracker/suite_report.py` | Runs the tests and writes their results as tables (`python -m tracker.suite_report`). | Exists |
 | `reports/` | Saved evidence produced by code: data quality, backtests, the bake-off, calibration and more. Never edited by hand. | Exists |
 | `reports/research_snapshot.md` | The research snapshot's date, file count, digest and quality counts (D81). | Exists |
+| `reports/paper_vs_backtest.md` | Paper trades so far against the out-of-sample backtest win rate, with the verdict or the statement that the sample is too small (5.14, D87). | Exists |
 | `reports/data_quality.txt` | The quality gate's result: counts, and one line per quarantined, trimmed or missing stock. | Exists |
 | `reports/charts/` | Pictures of sample past setups, drawn by `charts/component.py` for the check by eye. | Exists |
 | `reports/harness_review.md` | The separate review of the backtest code for lookahead and off-by-one errors: what was checked, what was found and the test added for each finding. | Exists |

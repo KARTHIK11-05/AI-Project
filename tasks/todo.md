@@ -719,10 +719,11 @@ Open: at 10:00 on 27 Nov Yahoo still had no 26 Nov bar for 1,900 NSE stocks. The
 
 ## Sub-phase 5D: Paper report (D80)
 
-### - [ ] Task 5.14: Paper-versus-backtest report
+### - [x] Task 5.14: Paper-versus-backtest report
 - **Tests first:** `test_paper_report_needs_30_closed_trades_and_3_months`; `test_paper_win_rate_checked_against_backtest_interval_for_sample_size`; `test_paper_report_excludes_trades_not_from_v2_scans`; `test_paper_report_deterministic`.
 - **Verify:** `pytest tests/test_paper_report.py`.
 - **Depends on:** 5.13. **Files:** `research/paper_report.py`, `tests/test_paper_report.py`. **Size:** S
+Done (D87). `reports/paper_vs_backtest.md` written from this machine's state: no paper trades yet, so the sample is too small to judge; the backtest figure is xgb v2's out-of-sample 40.5% (617 events). Ten mutations, all caught.
 
 ### GATE 5 — Operations, dashboard and paper-trading gate
 - [ ] **`test_selftest_halts`**, **`test_duplicate_launch`**, **`test_shutdown_finishes_task`**, **`test_explanation_number_check`**, **`test_retrain_logged`** pass.

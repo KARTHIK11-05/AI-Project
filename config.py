@@ -300,6 +300,10 @@ AUTO_RETRAIN_HOLD_UNTIL = date(2027, 2, 1)
 PRICE_TOP_UP_AFTER = "16:30"            # IST: a day's bar is taken, and the daily top-up due, from here
 PRICE_TOP_UP_LOOKBACK_DAYS = 14          # calendar days re-fetched; the overlap is checked against the file
 PRICE_TOP_UP_TOLERANCE_PCT = 0.01        # an overlapping close off by more: Yahoo re-adjusted, re-download
+# Task 5.14 (PRD 8, D80): the paper-versus-backtest verdict; judges live paper trades only
+PAPER_MIN_TRADES = 30             # closed paper trades before any verdict
+PAPER_MIN_MONTHS = 3              # from the first entry to the last exit
+PAPER_INTERVAL_LEVEL = 0.95       # central Binomial interval of wins at the backtest win rate
 
 # --- Reproducibility ------------------------------------------------------------------
 SEED = 42
@@ -602,6 +606,9 @@ RUNTIME_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "PRICE_TOP_UP_AFTER": (_hhmm, "an 'HH:MM' string"),
     "PRICE_TOP_UP_LOOKBACK_DAYS": (_int(1), "an int >= 1"),
     "PRICE_TOP_UP_TOLERANCE_PCT": (_num(0, lo_open=True), "a number > 0"),
+    "PAPER_MIN_TRADES": (_int(1), "an int >= 1"),
+    "PAPER_MIN_MONTHS": (_int(1), "an int >= 1"),
+    "PAPER_INTERVAL_LEVEL": (lambda v: _num(0, 1)(v) and 0 < v < 1, "a number in (0, 1)"),
 }
 
 # (parameters involved, rule, description)
