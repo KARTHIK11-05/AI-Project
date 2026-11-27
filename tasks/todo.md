@@ -700,11 +700,11 @@ Start the dashboard and four threads; shut down through `system_status = SHUTDOW
 - **Depends on:** 5.11, 5.5, 5.2, 4.6. **Files:** `ops/system_controller.py`, `tests/test_controller_threads.py`. **Size:** M
 Done (D84): the signal handler only sets a flag and the main thread writes SHUTDOWN; RUNNING before the threads start; SHUTDOWN set again after a job restores its status; a failed self-test keeps the dashboard up until Ctrl+C. Intervals and port are runtime settings outside `config_hash`, so the D81 record's hash is unchanged. The lock tests' child processes now hold the lock with `wait_for_stop` and never boot.
 
-### - [ ] Task 5.13: End-to-end smoke test
+### - [x] Task 5.13: End-to-end smoke test
 - **Tests first:** `test_e2e_boot_scan_trade_close_learn` (`slow`: boot with fakes at the network boundary, run a scan, take a paper trade, replay prices until it closes, find the learning-log row, shut down cleanly with the lock released).
 - **Verify:** `pytest -m "phase5 and slow" tests/test_e2e.py`; one real boot by hand.
 - **Depends on:** 5.12. **Files:** `tests/test_e2e.py`. **Size:** S
-Test written and passing (ORICONENT.NS 2025-03-24 from the frozen snapshot: Immediate, closed on target, learning-log row, clean shutdown). Still to do: the real boot by hand; first decide whether to record the 25 Nov full download as the last lake refresh, since a boot after market hours otherwise starts a full download at once.
+Done. Test written and passing (ORICONENT.NS 2025-03-24 from the frozen snapshot: Immediate, closed on target, learning-log row, clean shutdown). Real boot by hand, 27 Nov 2026 09:15 IST (owner: the 25 Nov full download recorded as the last lake refresh, so none ran at boot): self-test passed all seven checks, dashboard answered, all four threads beat with no error, a second launch exited 1 naming the holder, and a stop through `system_status` ended the controller, the dashboard and both venv-launcher children and released the lock. The boot showed Streamlit listening on every interface; `start_dashboard` now passes `--server.address localhost` (tested), and the rebooted dashboard listens on 127.0.0.1 only.
 
 ### Checkpoint 5C
 - [ ] `pytest` (everything) is green.

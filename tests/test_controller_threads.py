@@ -339,6 +339,7 @@ def test_dashboard_command(monkeypatch):
     assert args[1:4] == ["-m", "streamlit", "run"] and args[4].endswith("app.py")
     assert "--server.headless" in args and str(sc.config.DASHBOARD_PORT) in args
     assert args[args.index("--browser.gatherUsageStats") + 1] == "false"     # no telemetry
+    assert args[args.index("--server.address") + 1] == "localhost"   # not reachable from the network
 
 
 def test_main_returns_the_boot_code(tmp_path):

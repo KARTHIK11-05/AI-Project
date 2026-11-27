@@ -297,9 +297,11 @@ def default_workers(store, *, reader=None, jobs=None) -> tuple[Worker, ...]:
 
 
 def start_dashboard(*, port: int | None = None, popen=subprocess.Popen):
-    """Streamlit on localhost, headless, with its usage statistics off."""
+    """Streamlit on localhost only (Streamlit's default listens on every interface), headless,
+    with its usage statistics off."""
     return popen([sys.executable, "-m", "streamlit", "run", str(config.ROOT / "app.py"),
-                  "--server.headless", "true", "--server.port", str(port or config.DASHBOARD_PORT),
+                  "--server.headless", "true", "--server.address", "localhost",
+                  "--server.port", str(port or config.DASHBOARD_PORT),
                   "--browser.gatherUsageStats", "false"], cwd=config.ROOT)
 
 
