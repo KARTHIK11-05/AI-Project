@@ -593,11 +593,11 @@ Started 2026-11-25 (D71): `python -m agents.news_agent cycle --trial` on the ten
 
 ### GATE 4 — Event risk and live overlays
 - [x] **`test_news_no_position_write`** passes (`pytest -m "phase4 and gate"`; marked gate on 27 Nov).
-- [x] `pytest` (everything) is green; all earlier gate tests still pass: the full suite on 27 Nov 2026: 1,212 passed (`reports/test_results.md`).
+- [x] `pytest` (everything) is green; all earlier gate tests still pass: the full suite on 27 Nov 2026 after the last code change (e086be9): 1,213 passed (`reports/test_results.md`).
 - [x] `reports/news_eval.md` saved with verification and classification accuracy on the labelled set (verification 52 of 52; category 47 of 52, the floor accepted under D70).
 - [ ] `reports/alert_volume_review.md` saved; the run stayed under the limit.
 - [x] Reports and scan output state that sentiment and fundamentals carry no backtest claim (`OVERLAY_NOTE`, tested in `tests/test_news_eval.py` and `tests/test_app_scan.py`).
-- [ ] PRD, TRD and flow diagram match the code as built.
+- [x] PRD, TRD and flow diagram match the code as built (27 Nov, by script: all 1,162 backticked module, function and config names in the PRD and TRD resolve in the code; every config value they state matches `config.py`; CLAUDE.md's 244 public names match; the flow diagram test passes).
 - [ ] Tracker shows Phase 4 Complete with evidence linked.
 
 ---
@@ -640,7 +640,7 @@ Done (D76): challenger refitted through `run_bakeoff` on the newest test fold; p
 Done (D77): expired (Unconfirmed, never alerted, 30 days) and duplicate news, scans after 90 days; jobs outside market hours with the status restored.
 
 ### Checkpoint 5A
-- [x] `pytest -m "not network"` is green (reported in 7bc17c3; again in the full suite on 27 Nov 2026: 1,212 passed (`reports/test_results.md`)).
+- [x] `pytest -m "not network"` is green (reported in 7bc17c3; again in the full suite on 27 Nov 2026 after the last code change (e086be9): 1,213 passed (`reports/test_results.md`)).
 - [x] Integration test passes: take five paper trades, replay prices, all close, five learning-log rows, statistics match the trade rule (`test_five_paper_trades_close_and_match_the_trade_rule`).
 - [x] No agent module imports a model library (`test_no_model_imports_outside_models`).
 
@@ -713,7 +713,7 @@ Done. Test written and passing (ORICONENT.NS 2025-03-24 from the frozen snapshot
 Open: at 10:00 on 27 Nov Yahoo still had no 26 Nov bar for 1,900 NSE stocks. The 14-day window fills late bars on the next run; how late they come decides whether a morning run is needed too (measured during Checkpoint 5C).
 
 ### Checkpoint 5C
-- [x] `pytest` (everything) is green: 1,212 passed in 44.5 min on 27 Nov 2026 (`reports/test_results.md`).
+- [x] `pytest` (everything) is green: 1,213 passed in 42.7 min on 27 Nov 2026 after the last code change, e086be9 (`reports/test_results.md`).
 - [ ] A real boot on this machine passes the self-test, shows the dashboard and survives a 24-hour run with heartbeats from all four threads.
 - [x] A real second launch exits citing the lock: 27 Nov 2026 09:16, exit code 1, "another copy is already running (pid 58212, started 2026-11-27T09:15:16+05:30)".
 
@@ -727,11 +727,11 @@ Done (D87). `reports/paper_vs_backtest.md` written from this machine's state: no
 
 ### GATE 5 — Operations, dashboard and paper-trading gate
 - [x] **`test_selftest_halts`**, **`test_duplicate_launch`**, **`test_shutdown_finishes_task`**, **`test_explanation_number_check`**, **`test_retrain_logged`** pass (`pytest -m "phase5 and gate"`: 14 passed; marked gate on 27 Nov).
-- [x] `pytest` (everything) is green; every gate test from Phases 0-4 still passes: the full suite on 27 Nov 2026: 1,212 passed (`reports/test_results.md`). Rerun if code changes before the gate closes.
+- [x] `pytest` (everything) is green; every gate test from Phases 0-4 still passes: the full suite on 27 Nov 2026 after the last code change (e086be9): 1,213 passed (`reports/test_results.md`). Rerun if code changes before the gate closes.
 - [x] Position monitor handles any number of open positions (`test_monitor_handles_200_open_positions`).
 - [x] Every closure appears in the learning log; every model swap shows before and after metrics (`test_five_paper_trades_close_and_match_the_trade_rule`, `test_retrain_logged`).
 - [x] `reports/paper_vs_backtest.md` saved from the paper trades so far, stating when the sample is too small (D80): none yet, too small to judge (c555d59).
-- [ ] PRD, TRD and flow diagram match the code as built.
+- [x] PRD, TRD and flow diagram match the code as built (27 Nov, same check as Gate 4; one argument name fixed in e086be9).
 - [ ] Tracker shows Phase 5 Complete with evidence linked.
 
 ## Sub-phase 5E: Paper-trading period (after the January 2027 submission, D80)
