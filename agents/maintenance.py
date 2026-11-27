@@ -5,6 +5,7 @@ The maintenance thread checks hourly which jobs are due:
 | Job | Due when | Status while it runs |
 | --- | --- | --- |
 | `lake_refresh` | `MAINTENANCE_LAKE_REFRESH_DAYS` since the last run | DOWNLOADING |
+| `price_top_up` | once a weekday from `PRICE_TOP_UP_AFTER` (D86), unless a refresh ran since | DOWNLOADING |
 | `garbage_collection` | a new calendar month since the last run | MAINTENANCE |
 | `retrain` | a new calendar quarter since the last run | MAINTENANCE |
 
@@ -28,8 +29,9 @@ from core.state import SystemStatus
 log = logging.getLogger(__name__)
 
 HEARTBEAT = "maintenance"
-JOBS = ("lake_refresh", "garbage_collection", "retrain")
-STATUS = {"lake_refresh": SystemStatus.DOWNLOADING, "garbage_collection": SystemStatus.MAINTENANCE,
+JOBS = ("lake_refresh", "price_top_up", "garbage_collection", "retrain")
+STATUS = {"lake_refresh": SystemStatus.DOWNLOADING, "price_top_up": SystemStatus.DOWNLOADING,
+          "garbage_collection": SystemStatus.MAINTENANCE,
           "retrain": SystemStatus.MAINTENANCE, "drift_retrain": SystemStatus.MAINTENANCE}
 
 
@@ -52,12 +54,27 @@ def retrain_held(now: datetime) -> bool:
     return hold is not None and now.astimezone(IST).date() < hold
 
 
+def last_settled_close(now: datetime) -> datetime:
+    """The latest weekday `PRICE_TOP_UP_AFTER` at or before `now`: the last day whose bar is final."""
+    local = now.astimezone(IST)
+    moment = datetime.combine(local.date(), time(*map(int, config.PRICE_TOP_UP_AFTER.split(":"))), IST)
+    while moment > local or moment.weekday() >= 5:
+        moment -= timedelta(days=1)
+    return moment
+
+
 def due_jobs(store, *, now: datetime) -> list[str]:
     now = now.astimezone(IST)
     out = []
     for job in JOBS:
         last = last_run(store, job)
         if job == "retrain" and retrain_held(now):
+            continue
+        if job == "price_top_up":                   # D86; a due or later full refresh covers it
+            refreshed = last_run(store, "lake_refresh")
+            latest = max((d for d in (last, refreshed) if d is not None), default=None)
+            if "lake_refresh" not in out and (latest is None or latest < last_settled_close(now)):
+                out.append(job)
             continue
         if last is None:
             out.append(job)
@@ -85,6 +102,12 @@ def default_jobs(store, now: datetime) -> dict[str, Callable[[], object]]:
         sync_universe_data(full=True)       # a refresh is in full: adjusted prices change (TRD 6)
         run_quality_gate()
 
+    def price_top_up():
+        from data.downloader import top_up_universe_data
+        from data.quality_checker import run_quality_gate
+        top_up_universe_data(now=now, store=store)
+        run_quality_gate()
+
     def garbage_collection():
         from agents.garbage_collector import collect
         return collect(store=store, now=now)
@@ -93,10 +116,11 @@ def default_jobs(store, now: datetime) -> dict[str, Callable[[], object]]:
         from agents.learning import retrain as run
         return run(store=store, trigger="quarterly", now=now)
 
-    return {"lake_refresh": lake_refresh, "garbage_collection": garbage_collection, "retrain": retrain}
+    return {"lake_refresh": lake_refresh, "price_top_up": price_top_up,
+            "garbage_collection": garbage_collection, "retrain": retrain}
 
 
-def _run(store, job: str, fn: Callable[[], object], now: datetime) -> None:
+def _run(store, job: str, fn: Callable[[], object], now: datetime) -> str | None:
     before = store.get_system_status()
     store.set_system_status(STATUS[job], detail=job)
     error = None
@@ -111,6 +135,16 @@ def _run(store, job: str, fn: Callable[[], object], now: datetime) -> None:
         else:
             store.set_system_status(SystemStatus.RUNNING)
     store.write_heartbeat(job_thread(job), last_error=error, at=now.isoformat())
+    return error
+
+
+def run_now(store, job: str, *, now: datetime | None = None,
+            jobs: Mapping[str, Callable[[], object]] | None = None) -> str | None:
+    """Runs one job at once, whatever the schedule, with the same status and heartbeat (the
+    dashboard's Update prices button, D86). Returns the error, or None."""
+    now = now or datetime.now(IST)
+    jobs = jobs if jobs is not None else default_jobs(store, now)
+    return _run(store, job, jobs[job], now)
 
 
 def run_due(*, store, now: datetime | None = None,

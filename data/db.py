@@ -7,7 +7,7 @@ today. It reads only the local Parquet lake and never the network: a missing tic
 
 The quality gate's results are applied here (D24): a quarantined ticker raises
 `QuarantinedTickerError`, and a trimmed ticker (one with bad days in its history) is returned
-only from its `usable_from` date onward. `raw=True` skips both, for the quality gate alone.
+only from its `usable_from` date onward. `raw=True` skips both, for the quality gate and the price top-up's merge (D86) alone.
 
 The backtest harness wraps each simulated date in `simulated_asof(day)`: inside it, a read
 with an as-of after that day raises `LookaheadError` too, so a model that passes its own
@@ -157,7 +157,7 @@ def get_ohlcv(ticker: str, start: date | None, end: date, asof: date, *,
 
     Raises LookaheadError if end > asof, UnknownTickerError if the lake has no file, and
     QuarantinedTickerError if the ticker is quarantined. A trimmed ticker starts no earlier
-    than its usable_from date. raw=True skips quarantine and trimming (quality gate only).
+    than its usable_from date. raw=True skips quarantine and trimming (quality gate and price top-up only, D86).
     """
     end_ts, asof_ts = _as_timestamp(end), _as_timestamp(asof)
     if end_ts.normalize() > asof_ts.normalize():

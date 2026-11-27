@@ -105,8 +105,9 @@ def no_hold(monkeypatch):
 
 
 def test_maintenance_schedule_weekly_monthly_quarterly(store, no_hold):
-    assert mt.due_jobs(store, now=NOW) == list(mt.JOBS)                  # never run: all due
+    assert mt.due_jobs(store, now=NOW) == [j for j in mt.JOBS if j != "price_top_up"]   # never run: all due; the refresh covers the top-up
     last(store, "lake_refresh", 2)
+    last(store, "price_top_up", 0)
     last(store, "garbage_collection", 2)
     last(store, "retrain", 2)
     assert mt.due_jobs(store, now=NOW) == []
@@ -139,7 +140,7 @@ def test_maintenance_sets_and_restores_status(store, no_hold):
         return run
 
     ran = mt.run_due(store=store, now=NOW, jobs={j: job(j) for j in mt.JOBS})
-    assert ran == list(mt.JOBS)
+    assert ran == [j for j in mt.JOBS if j != "price_top_up"]
     assert seen == {"lake_refresh": "DOWNLOADING", "garbage_collection": "MAINTENANCE",
                     "retrain": "MAINTENANCE"}
     assert store.get_system_status()["status"] == "RUNNING"              # restored, even after a failure
@@ -153,6 +154,7 @@ def test_maintenance_runs_a_queued_drift_retrain(store, no_hold):
     calls = []
     for j in mt.JOBS:
         last(store, j, 1)
+    last(store, "price_top_up", 0)
     ran = mt.run_due(store=store, now=NOW, jobs={j: lambda: None for j in mt.JOBS},
                      pending_retrain=lambda: calls.append("drift") or True)
     assert ran == ["drift_retrain"] and calls == ["drift"]
@@ -174,6 +176,56 @@ def test_retrain_held_until_after_the_paper(store):
     ran = mt.run_due(store=store, now=hold.replace(hour=20), jobs={j: lambda: None for j in mt.JOBS},
                      pending_retrain=lambda: drift.append("drift") or True)
     assert ran[-2:] == ["retrain", "drift_retrain"] and drift == ["drift"]
+
+
+def at(day, hhmm):
+    return datetime(2026, 11, day, *map(int, hhmm.split(":")), tzinfo=IST)
+
+
+def test_price_top_up_due_once_after_each_settled_close(store):
+    """D86: due from PRICE_TOP_UP_AFTER on a weekday, once; a weekend or early morning catches
+    up the last weekday; a full refresh since that close covers it."""
+    store.write_heartbeat(mt.job_thread("lake_refresh"), at=at(23, "21:00").isoformat())
+    store.write_heartbeat(mt.job_thread("garbage_collection"), at=at(23, "21:00").isoformat())
+    top_up = lambda now: "price_top_up" in mt.due_jobs(store, now=now)       # noqa: E731
+    assert not top_up(at(24, "16:29")) and top_up(at(24, "16:30")) and top_up(at(25, "16:30"))
+    store.write_heartbeat(mt.job_thread("price_top_up"), at=at(25, "16:40").isoformat())
+    assert not top_up(at(25, "23:00")) and not top_up(at(26, "08:00"))     # done for the 25th
+    assert top_up(at(26, "16:30"))
+    store.write_heartbeat(mt.job_thread("price_top_up"), at=at(27, "17:00").isoformat())   # Friday
+    assert not top_up(at(28, "10:00")) and not top_up(at(30, "09:00"))     # weekend, Monday morning
+    store.write_heartbeat(mt.job_thread("price_top_up"), at=at(26, "17:00").isoformat())
+    assert top_up(at(28, "10:00"))                                          # missed Friday: caught up
+    store.write_heartbeat(mt.job_thread("lake_refresh"), at=at(28, "10:05").isoformat())
+    assert not top_up(at(28, "11:00"))                                      # the full refresh covers it
+
+
+def test_price_top_up_waits_while_a_full_refresh_is_due(store):
+    assert "lake_refresh" in mt.due_jobs(store, now=NOW)
+    assert "price_top_up" not in mt.due_jobs(store, now=NOW)
+
+
+def test_price_top_up_job_tops_up_then_runs_the_quality_gate(store, monkeypatch):
+    import data.downloader as dl
+    import data.quality_checker as qc
+    calls = []
+    monkeypatch.setattr(dl, "top_up_universe_data", lambda **kw: calls.append(("top_up", kw)))
+    monkeypatch.setattr(qc, "run_quality_gate", lambda **kw: calls.append(("gate", kw)))
+    mt.default_jobs(store, NOW)["price_top_up"]()
+    assert calls == [("top_up", {"now": NOW, "store": store}), ("gate", {})]
+
+
+def test_run_now_runs_one_job_at_once_and_records_it(store):
+    """The dashboard's Update prices button (D86): the job's status, heartbeat and error, as
+    when the schedule runs it, so the evening run does not repeat it."""
+    store.set_system_status(SystemStatus.RUNNING, detail="threads")
+    seen = []
+    jobs = {"price_top_up": lambda: seen.append(store.get_system_status()["status"])}
+    assert mt.run_now(store, "price_top_up", now=NOW, jobs=jobs) is None
+    assert seen == ["DOWNLOADING"] and store.get_system_status()["status"] == "RUNNING"
+    assert mt.last_run(store, "price_top_up") == NOW
+    jobs = {"price_top_up": lambda: 1 / 0}
+    assert "ZeroDivisionError" in mt.run_now(store, "price_top_up", now=NOW, jobs=jobs)
 
 
 def test_lake_refresh_downloads_in_full(store, monkeypatch):

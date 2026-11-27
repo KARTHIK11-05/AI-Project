@@ -13,8 +13,17 @@
   every split or bonus, so the lake is refreshed in full rather than appended to (TRD 6).
 - `system_status` is DOWNLOADING for the whole run and put back afterwards, even on error.
 
+The daily top-up (D86, `top_up_universe_data`) fetches only the last
+`PRICE_TOP_UP_LOOKBACK_DAYS` for every ticker that has a file and adds the days the file does
+not hold yet, including a day Yahoo published late. It adds them only where the stored and
+fetched closes agree on every day both hold, within `PRICE_TOP_UP_TOLERANCE_PCT`. A moved
+close means Yahoo re-adjusted the history, so that ticker is downloaded in full, as is one
+with no file or no day in common. A ticker Yahoo returns nothing for on either exchange is
+left alone; the quality gate decides when its file is too old. A day's bar is taken only from
+`PRICE_TOP_UP_AFTER` IST, once its close has settled.
+
 The Yahoo call is the injectable `download` argument; tests pass a fake.
-Run `python -m data.downloader [--full] [TICKER ...]`.
+Run `python -m data.downloader [--full | --top-up] [TICKER ...]`.
 """
 from __future__ import annotations
 
@@ -22,14 +31,17 @@ import argparse
 import os
 import sys
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from datetime import time as clock_time
 from pathlib import Path
 from typing import Callable, Iterable, Mapping
 
 import pandas as pd
 
 import config
+from core.calendar import IST
 from core.state import StateStore, SystemStatus
 
 LAKE_COLUMNS = ["date", "open", "high", "low", "close", "volume"]
@@ -50,6 +62,21 @@ class SyncReport:
         return (f"requested {self.requested}: downloaded {len(self.downloaded)} "
                 f"(of which {len(self.retried)} on the other exchange), "
                 f"skipped {len(self.skipped)}, failed {len(self.failed)}")
+
+
+@dataclass
+class TopUpReport:
+    requested: int = 0
+    appended: dict[str, int] = field(default_factory=dict)  # ticker -> days added
+    retried: dict[str, str] = field(default_factory=dict)   # universe ticker -> symbol used
+    unchanged: list[str] = field(default_factory=list)      # nothing new from Yahoo
+    full: dict[str, str] = field(default_factory=dict)      # ticker -> why it was downloaded in full
+    failed: dict[str, str] = field(default_factory=dict)    # the full download's failures
+
+    def summary(self) -> str:
+        return (f"requested {self.requested}: topped up {len(self.appended)}, "
+                f"nothing new {len(self.unchanged)}, downloaded in full {len(self.full)}, "
+                f"failed {len(self.failed)}")
 
 
 def lake_path(ticker: str, lake_dir: Path | None = None) -> Path:
@@ -125,6 +152,21 @@ def yahoo_download(tickers: list[str], start: date, end: date) -> dict[str, pd.D
     return {tickers[0]: data}
 
 
+@contextmanager
+def _downloading(store: StateStore, detail: str):
+    """DOWNLOADING for the block; the status before it comes back afterwards, even on error."""
+    previous = store.get_system_status()
+    store.set_system_status(SystemStatus.DOWNLOADING, detail=detail)
+    try:
+        yield
+    finally:
+        if previous is not None:
+            store.set_system_status(previous["status"], detail=previous["detail"])
+        else:
+            store.set_system_status(SystemStatus.SHUTDOWN,
+                                    detail="download finished; system not running")
+
+
 def _batches(items: list[str], size: int) -> Iterable[list[str]]:
     for i in range(0, len(items), size):
         yield items[i:i + size]
@@ -145,7 +187,7 @@ def sync_universe_data(tickers: list[str] | None = None, full: bool = False, *,
         tickers = universe["ticker"].tolist()
     alt = alternate_tickers(universe) if universe is not None else {}
     start = start or config.DATA_START
-    end = end or date.today() + timedelta(days=1)          # Yahoo's end date is exclusive
+    end = end or download_end(datetime.now(IST))           # exclusive; no unsettled bar (D86)
 
     report = SyncReport()
     wanted = list(dict.fromkeys([*tickers, config.BENCHMARK_TICKER]))
@@ -158,8 +200,6 @@ def sync_universe_data(tickers: list[str] | None = None, full: bool = False, *,
             todo.append(ticker)
 
     store = store or StateStore()
-    previous = store.get_system_status()
-    store.set_system_status(SystemStatus.DOWNLOADING, detail=f"{len(todo)} tickers")
     requests_made = 0
 
     def fetch(symbols: list[str]) -> Mapping[str, pd.DataFrame]:
@@ -176,7 +216,7 @@ def sync_universe_data(tickers: list[str] | None = None, full: bool = False, *,
         write_atomic(df, lake_path(ticker, lake_dir))
         return True
 
-    try:
+    with _downloading(store, f"{len(todo)} tickers"):
         first_miss = []
         for batch in _batches(todo, config.DOWNLOAD_BATCH_SIZE):
             frames = fetch(batch)
@@ -203,21 +243,120 @@ def sync_universe_data(tickers: list[str] | None = None, full: bool = False, *,
                     report.retried[ticker] = other
                 else:
                     report.failed[ticker] = f"no data for {ticker} or {other}"
-    finally:
-        if previous is not None:
-            store.set_system_status(previous["status"], detail=previous["detail"])
-        else:
-            store.set_system_status(SystemStatus.SHUTDOWN,
-                                    detail="download finished; system not running")
+    return report
+
+
+def download_end(now: datetime) -> date:
+    """Yahoo's exclusive end date: tomorrow once today's close has settled, else today."""
+    local = now.astimezone(IST)
+    after = clock_time(*map(int, config.PRICE_TOP_UP_AFTER.split(":")))
+    return local.date() + timedelta(days=1) if local.time() >= after else local.date()
+
+
+def _merge(old: pd.DataFrame, new: pd.DataFrame) -> tuple[pd.DataFrame | None, str | None, int]:
+    """(the merged file or None, why a full download is needed or None, days added)."""
+    old_dates, new_dates = pd.DatetimeIndex(old["date"]), pd.DatetimeIndex(new["date"])
+    both = old_dates.intersection(new_dates)
+    if not len(both):
+        return None, "no overlap with the stored file", 0
+    stored = old.set_index("date").loc[both, "close"]
+    fresh = new.set_index("date").loc[both, "close"]
+    moved = float((fresh / stored - 1).abs().max() * 100)
+    if moved > config.PRICE_TOP_UP_TOLERANCE_PCT:
+        return None, f"re-adjusted: a stored close moved {moved:.3f}%", 0
+    added = len(new_dates.difference(old_dates))
+    if not added:
+        return None, None, 0
+    merged = (pd.concat([old[~old["date"].isin(new_dates)], new], ignore_index=True)
+                .sort_values("date", kind="stable").reset_index(drop=True))
+    return merged[LAKE_COLUMNS], None, added
+
+
+def top_up_universe_data(tickers: list[str] | None = None, *, now: datetime | None = None,
+                         download: Download | None = None, store: StateStore | None = None,
+                         lake_dir: Path | None = None, universe: pd.DataFrame | None = None,
+                         sleep: Callable[[float], None] = time.sleep) -> TopUpReport:
+    """Adds the latest days to every lake file (D86); see the module docstring."""
+    from data.build_universe import read_universe
+    from data.db import get_ohlcv
+
+    download = download or yahoo_download
+    lake_dir = Path(lake_dir if lake_dir is not None else config.LAKE_DIR)   # never the research copy
+    if universe is None and (tickers is None or config.UNIVERSE_PATH.exists()):
+        universe = read_universe()
+    if tickers is None:
+        tickers = universe["ticker"].tolist()
+    alt = alternate_tickers(universe) if universe is not None else {}
+    end = download_end(now or datetime.now(IST))
+    start = end - timedelta(days=config.PRICE_TOP_UP_LOOKBACK_DAYS)
+
+    report = TopUpReport()
+    wanted = list(dict.fromkeys([*tickers, config.BENCHMARK_TICKER]))
+    report.requested = len(wanted)
+    have = [t for t in wanted if lake_path(t, lake_dir).exists()]
+    report.full = {t: "no file" for t in wanted if t not in set(have)}
+    store = store or StateStore()
+    requests_made = 0
+
+    def fetch(symbols: list[str]) -> Mapping[str, pd.DataFrame]:
+        nonlocal requests_made
+        if requests_made:
+            sleep(config.DOWNLOAD_PAUSE_SECONDS)
+        requests_made += 1
+        return download(symbols, start, end)
+
+    with _downloading(store, f"top-up of {len(have)} tickers"):
+        fetched: dict[str, pd.DataFrame] = {}
+        for batch in _batches(have, config.DOWNLOAD_BATCH_SIZE):
+            frames = fetch(batch)
+            for ticker in batch:
+                df = normalise(frames.get(ticker))
+                if df is not None:
+                    fetched[ticker] = df
+        retries = {t: alt.get(t) or _swap_suffix(t) for t in have if t not in fetched}
+        retries = {t: other for t, other in retries.items() if other}
+        for batch in _batches(list(retries), config.DOWNLOAD_BATCH_SIZE):
+            frames = fetch([retries[t] for t in batch])
+            for ticker in batch:
+                df = normalise(frames.get(retries[ticker]))
+                if df is not None:
+                    fetched[ticker] = df
+                    report.retried[ticker] = retries[ticker]
+
+        for ticker in have:
+            if ticker not in fetched:
+                report.unchanged.append(ticker)
+                continue
+            # the whole stored file: trims and quarantine are the quality gate's, not the writer's
+            old = get_ohlcv(ticker, None, end, end, lake_dir=lake_dir, store=store, raw=True)
+            merged, why, added = _merge(old.rename_axis("date").reset_index(), fetched[ticker])
+            if why:
+                report.full[ticker] = why
+                report.retried.pop(ticker, None)
+            elif merged is None:
+                report.unchanged.append(ticker)
+            else:
+                write_atomic(merged, lake_path(ticker, lake_dir))
+                report.appended[ticker] = added
+
+        if report.full:
+            full = sync_universe_data(list(report.full), True, download=download, store=store,
+                                      lake_dir=lake_dir, universe=universe, end=end, sleep=sleep)
+            report.failed = dict(full.failed)
     return report
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m data.downloader")
-    parser.add_argument("--full", action="store_true", help="re-download every ticker")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--full", action="store_true", help="re-download every ticker")
+    mode.add_argument("--top-up", action="store_true", help="add the latest days (D86)")
     parser.add_argument("tickers", nargs="*", help="default: the whole universe")
     args = parser.parse_args(argv)
-    report = sync_universe_data(args.tickers or None, args.full)
+    if args.top_up:
+        report = top_up_universe_data(args.tickers or None)
+    else:
+        report = sync_universe_data(args.tickers or None, args.full)
     print(report.summary())
     for ticker, reason in sorted(report.failed.items()):
         print(f"  failed {ticker}: {reason}")

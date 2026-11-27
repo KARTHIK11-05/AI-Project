@@ -706,6 +706,12 @@ Done (D84): the signal handler only sets a flag and the main thread writes SHUTD
 - **Depends on:** 5.12. **Files:** `tests/test_e2e.py`. **Size:** S
 Done. Test written and passing (ORICONENT.NS 2025-03-24 from the frozen snapshot: Immediate, closed on target, learning-log row, clean shutdown). Real boot by hand, 27 Nov 2026 09:15 IST (owner: the 25 Nov full download recorded as the last lake refresh, so none ran at boot): self-test passed all seven checks, dashboard answered, all four threads beat with no error, a second launch exited 1 naming the holder, and a stop through `system_status` ended the controller, the dashboard and both venv-launcher children and released the lock. The boot showed Streamlit listening on every interface; `start_dashboard` now passes `--server.address localhost` (tested), and the rebooted dashboard listens on 127.0.0.1 only.
 
+### - [x] Task 5.13b: Daily price top-up (D86, owner, 27 Nov 2026)
+- **Tests first:** `tests/test_price_top_up.py` (new days only; re-adjusted, no-overlap and missing files downloaded in full; late bars; other exchange; no unsettled bar, the full download too); `test_price_top_up_due_once_after_each_settled_close`, `test_run_now_runs_one_job_at_once_and_records_it` and the job's own test in `tests/test_maintenance.py`; the Update prices now button in `tests/test_app_scan.py`.
+- **Verify:** a real top-up on a copy of the lake: 4,340 files in 186 s (962 got 26 Nov, 40 re-adjusted and downloaded in full), quality gate 36 s with 641 quarantined (645 before).
+- **Files:** `data/downloader.py`, `agents/maintenance.py`, `ui/pages_scan.py`, `config.py`, tests. **Size:** M
+Open: at 10:00 on 27 Nov Yahoo still had no 26 Nov bar for 1,900 NSE stocks. The 14-day window fills late bars on the next run; how late they come decides whether a morning run is needed too (measured during Checkpoint 5C).
+
 ### Checkpoint 5C
 - [ ] `pytest` (everything) is green.
 - [ ] A real boot on this machine passes the self-test, shows the dashboard and survives a 24-hour run with heartbeats from all four threads.

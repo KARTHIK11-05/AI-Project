@@ -21,7 +21,7 @@ These come from PRD section 3 and TRD section 5.5. Changing one needs a new deci
 2. **SMC/ICT only confirms or downgrades** a candidate that already exists. No SMC function produces events.
 3. **No autonomous execution.** The system never places, sizes or closes a real order. Paper trades are tracked in R and percent only; there is no capital allocator (D17).
 4. **No model library imports outside `models/`.** `xgboost`, `torch`, `statsforecast`, `arch` and `transformers` (D68) are imported only inside `models/`. Lanes 4-7 load the champion through `models/registry/champion.json`.
-5. **No data read past the as-of date.** `data/db.get_ohlcv` is the only read path for prices and raises `LookaheadError` when `end > asof`. It also refuses quarantined tickers and starts trimmed ones at their `usable_from` date (D24); only the quality gate passes `raw=True`. Features are dated at confirmation, never at the swing bar.
+5. **No data read past the as-of date.** `data/db.get_ohlcv` is the only read path for prices and raises `LookaheadError` when `end > asof`. It also refuses quarantined tickers and starts trimmed ones at their `usable_from` date (D24); only the quality gate and the price top-up's merge (D86, which rewrites the whole file) pass `raw=True`. Features are dated at confirmation, never at the swing bar.
 6. **One trade rule.** Labels, the backtest harness and the live position monitor all call `core/trade_rule.simulate_trade`.
 7. **No random train/test split** anywhere. Only the expanding, purged walk-forward folds in `research/harness.py`.
 8. **The holdout (from `HOLDOUT_START`) is scored once**, after all tuning is frozen, and the run is logged.
@@ -129,6 +129,8 @@ class SetupModel(Protocol):
 def get_ohlcv(ticker: str, start: date | None, end: date, asof: date) -> pd.DataFrame: ...
 def simulated_asof(day) -> ContextManager: ...   # harness: inside it, any read with a later asof raises
 def sync_universe_data(tickers: list[str] | None = None, full: bool = False) -> SyncReport: ...
+def top_up_universe_data(tickers=None, *, now=None, download=None, store=None, lake_dir=None, universe=None, sleep=time.sleep) -> TopUpReport: ...   # D86: last PRICE_TOP_UP_LOOKBACK_DAYS; a moved close -> full download
+def download_end(now) -> date: ...   # Yahoo's exclusive end: no day's bar before PRICE_TOP_UP_AFTER IST
 def run_quality_gate() -> QualityReport: ...
 def use_research_lake(on: bool = True) -> None: ...   # D81: reads that name no lake use the frozen snapshot; research mains call it first
 def research_lake() -> ContextManager: ...   # the same, for one block (tests: the research_lake fixture)
@@ -300,7 +302,9 @@ def run_pending_retrain(*, store, now=None, steps=None) -> RetrainResult | None:
 # agents/garbage_collector.py  (TRD 12.4, Task 5.5, D77) — never deletes trades, learning, alerts or retrains
 def collect(*, store, now) -> GcResult: ...   # expired and duplicate news, scans older than GC_SCAN_CACHE_DAYS
 # agents/maintenance.py  (TRD 12.2, Task 5.5, D77)
-def due_jobs(store, *, now) -> list[str]: ...   # lake_refresh weekly, garbage_collection monthly, retrain quarterly
+def due_jobs(store, *, now) -> list[str]: ...   # lake_refresh weekly, price_top_up each weekday after PRICE_TOP_UP_AFTER (D86), garbage_collection monthly, retrain quarterly
+def run_now(store, job, *, now=None, jobs=None) -> str | None: ...   # one job at once, same status and heartbeat; the dashboard's Update prices now
+def last_settled_close(now) -> datetime: ...   # the latest weekday PRICE_TOP_UP_AFTER at or before now
 def run_due(*, store, now=None, jobs=None, pending_retrain=None) -> list[str]: ...   # outside market hours; DOWNLOADING or MAINTENANCE, then restored
 def retrain_held(now) -> bool: ...   # D85: no automatic retrain before config.AUTO_RETRAIN_HOLD_UNTIL (2027-02-01)
 # core/state.py: StateStore.prune_news_events(ids) (refuses alerts), StateStore.prune_scans(scan_ids)
@@ -393,7 +397,7 @@ def save_chart(ticker: str, signal_date, out_dir: Path | None = None, *, reader=
 def card_html(ticker, signal_date, *, reader=None) -> str: ...   # the candidate card's chart (D79)
 
 # app.py, ui/  (TRD 13, Tasks 5.7-5.9, D79) — streamlit run app.py; StateStore and registry only
-# ui/pages_scan.py: status_page(store), scan_page(store), card(store, result, record), run_scan(store); FIELDS
+# ui/pages_scan.py: status_page(store), prices_panel(store, status) (D86), scan_page(store), card(store, result, record), run_scan(store); FIELDS
 # ui/pages_monitor.py: watchlist_page(store, now=None), positions_page(store), alerts_page(store), learning_page(store)
 # ui/chat.py: answer(question, record, *, llm=None, kind) -> Explanation (source llm | template | refused); filter_by_quadrant(records, quadrant); chat_box(store)
 
@@ -466,7 +470,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Tracker | `tracker/__main__.py` | built (0.6) |
 | Tracker | `tracker/suite_report.py` | built (D45): test results report |
 | Data | `data/build_universe.py` | built (0.7) |
-| Data | `data/downloader.py` | built (0.8) |
+| Data | `data/downloader.py` | built (0.8; daily top-up D86) |
 | Data | `data/db.py` | built (0.9) |
 | Data | `data/quality_checker.py` | built (0.10) |
 | Data | `data/snapshot.py` | built (D81): the frozen research copy of the lake |

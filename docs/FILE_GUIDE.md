@@ -42,7 +42,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | --- | --- | --- |
 | `data/build_universe.py` | Builds the list of all NSE and BSE companies to track (`python -m data.build_universe`). | Exists |
 | `data/universe.csv` | The company list itself, one row per company, with the date it was built. | Exists |
-| `data/downloader.py` | Downloads daily prices from Yahoo and saves one file per stock (`python -m data.downloader`). | Exists |
+| `data/downloader.py` | Downloads daily prices from Yahoo and saves one file per stock (`python -m data.downloader`); `--top-up` adds just the latest days, and downloads a stock in full again if Yahoo has re-adjusted its history (D86). | Exists |
 | `data/db.py` | The only way to read prices. Blocks any read of data from after the date being simulated. | Exists |
 | `data/quality_checker.py` | Runs five checks on each stock's data. Skips the part before a stock's last bad day, and sets aside stocks with too little clean data left (`python -m data.quality_checker`). | Exists |
 | `data/fundamentals.py` | Fetches company figures such as debt and P/E from Yahoo once a day and stores them with the date fetched. Also notes whether the company is a bank, NBFC or insurer. Used in live scans only. | Exists |
@@ -122,7 +122,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `agents/watchlist_monitor.py` | Watches the watchlist: promotes a stock when its price comes back near the trigger level or a newer scan ranks it Immediate, and drops it when price closes at its stop. Never opens a trade. | Built (5.2) |
 | `agents/learning.py` | Logs every closed trade, checks whether recent results have fallen below what the model promised (drift) and queues a retrain when they have; retrains the model on schedule. | Built (5.3, 5.4) |
 | `agents/garbage_collector.py` | Clears out old unconfirmed news, repeated copies of a story and scan caches older than 90 days; never deletes trades, alerts or retrain records. | Built (5.5) |
-| `agents/maintenance.py` | Runs the weekly price refresh, the monthly clean-up and the quarterly retrain after market hours, pausing the monitors while each runs. | Built (5.5) |
+| `agents/maintenance.py` | Runs the weekly price refresh, the daily price top-up after 16:30 (D86), the monthly clean-up and the quarterly retrain after market hours, pausing the monitors while each runs. | Built (5.5) |
 | `agents/reasoning.py` | Asks the local LLM to explain a candidate and rejects any text containing an invented number, showing a fixed template instead. | Built (5.6) |
 
 ## Dashboard and operations
@@ -147,6 +147,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tests/conftest.py` | Shared test helpers: fake price data, a fake Yahoo that counts its calls, a file walker for the source-scan tests, hand-built trade paths, the feature lookahead checks and a fake price reader. | Exists |
 | `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Exists (grows every task) |
 | `tests/test_e2e.py` | One run of the whole system with only the internet faked: boot, a real scan on a past date, a paper trade, the days replayed until it closes, the learning-log row, a clean shutdown (5.13). | Exists |
+| `tests/test_price_top_up.py` | Checks the daily price top-up: it adds only new days, downloads a stock in full when Yahoo re-adjusted its history, and never takes a day's bar before its close settles (D86). | Exists |
 | `tests/test_feature_invariance.py` | Checks that no feature uses data from after its own date, on fake data and on 20 real stocks. | Exists |
 | `tests/fixtures/` | Small fixed data files used by tests: sample NSE and BSE lists, and `news_labelled.jsonl`, the frozen set of 52 real news events with their labels (4.1, D57). | Exists |
 | `tracker/phase_status.json` | Records which phase is open or complete and the evidence for it. Written by code only. | Exists |

@@ -14,7 +14,7 @@ import pandas as pd
 import streamlit as st
 
 import config
-from agents import position_monitor, reasoning
+from agents import maintenance, position_monitor, reasoning
 from agents.sentiment import card_sentiment
 from core.calendar import IST
 from decision import scanner
@@ -54,8 +54,7 @@ def status_page(store) -> None:
                  f"threshold {c.threshold}")
     except registry.RegistryError as exc:
         st.error(f"No champion: {exc}")
-    download = _beat(store, "maintenance.lake_refresh")
-    st.write("Last download: " + (download["last_beat"] if download else "none recorded"))
+    prices_panel(store, status)
     scans = store.query("SELECT scan_id, asof, created_at FROM scans ORDER BY created_at DESC LIMIT 1")
     st.write("Last scan: " + (f"{scans[0]['scan_id']} at {scans[0]['created_at']}" if scans else "none"))
     st.subheader("Thread heartbeats")
@@ -64,6 +63,28 @@ def status_page(store) -> None:
         st.dataframe(pd.DataFrame(beats), hide_index=True)
     else:
         st.info("No heartbeats yet.")
+
+
+def prices_panel(store, status) -> None:
+    """How far the prices go, the last downloads, and the Update prices button (D86)."""
+    try:
+        upto = scanner.last_trading_day().isoformat()
+    except Exception as exc:                        # no lake yet: say so rather than fail
+        upto = f"unknown ({type(exc).__name__})"
+    full = _beat(store, maintenance.job_thread("lake_refresh"))
+    top_up = _beat(store, maintenance.job_thread("price_top_up"))
+    st.write(f"Prices to {upto}. Last full download: {full['last_beat'] if full else 'none recorded'}; "
+             f"last top-up: {top_up['last_beat'] if top_up else 'none recorded'}.")
+    busy = bool(status) and status["status"] in position_monitor.PAUSED
+    if st.button("Update prices now", key="update_prices", disabled=busy,
+                 help="Adds the latest days for every stock (about three minutes). "
+                      "A day's bar is taken from " + config.PRICE_TOP_UP_AFTER + " IST."):
+        with st.spinner("Updating prices..."):
+            error = maintenance.run_now(store, "price_top_up")
+        if error:
+            st.error(f"Price update failed: {error}")
+        else:
+            st.success("Prices updated.")
 
 
 def run_scan(store):

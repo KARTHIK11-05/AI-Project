@@ -296,6 +296,10 @@ DASHBOARD_STOP_SECONDS = 10       # wait for the dashboard to exit before killin
 # January 2027 paper describes (xgb v2) stays in place; None lifts the hold. A manual retrain
 # still runs.
 AUTO_RETRAIN_HOLD_UNTIL = date(2027, 2, 1)
+# D86: the daily price top-up, after each close and from the dashboard (data/downloader.py)
+PRICE_TOP_UP_AFTER = "16:30"            # IST: a day's bar is taken, and the daily top-up due, from here
+PRICE_TOP_UP_LOOKBACK_DAYS = 14          # calendar days re-fetched; the overlap is checked against the file
+PRICE_TOP_UP_TOLERANCE_PCT = 0.01        # an overlapping close off by more: Yahoo re-adjusted, re-download
 
 # --- Reproducibility ------------------------------------------------------------------
 SEED = 42
@@ -595,6 +599,9 @@ RUNTIME_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "DASHBOARD_PORT": (_int(1, 65535), "an int in [1, 65535]"),
     "DASHBOARD_STOP_SECONDS": (_num(0, lo_open=True), "a number > 0"),
     "AUTO_RETRAIN_HOLD_UNTIL": (lambda v: v is None or _date(v), "a date or None"),
+    "PRICE_TOP_UP_AFTER": (_hhmm, "an 'HH:MM' string"),
+    "PRICE_TOP_UP_LOOKBACK_DAYS": (_int(1), "an int >= 1"),
+    "PRICE_TOP_UP_TOLERANCE_PCT": (_num(0, lo_open=True), "a number > 0"),
 }
 
 # (parameters involved, rule, description)
@@ -658,6 +665,9 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("MARKET_OPEN", "MARKET_CLOSE"),
      lambda c: c["MARKET_OPEN"] < c["MARKET_CLOSE"],
      "MARKET_OPEN must be before MARKET_CLOSE"),
+    (("MARKET_CLOSE", "PRICE_TOP_UP_AFTER"),
+     lambda c: c["MARKET_CLOSE"] < c["PRICE_TOP_UP_AFTER"],
+     "PRICE_TOP_UP_AFTER must be after MARKET_CLOSE"),
     (("NEWS_EVAL_MIN_EVENTS", "NEWS_EVAL_MIN_PER_CATEGORY", "NEWS_CATEGORIES"),
      lambda c: c["NEWS_EVAL_MIN_EVENTS"] >= c["NEWS_EVAL_MIN_PER_CATEGORY"] * len(c["NEWS_CATEGORIES"]),
      "NEWS_EVAL_MIN_EVENTS must leave room for NEWS_EVAL_MIN_PER_CATEGORY events in every category"),

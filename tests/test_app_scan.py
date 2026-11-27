@@ -91,6 +91,27 @@ def test_status_page_shows_champion_and_heartbeats(env):
     assert "position_monitor" in list(frame["thread"])
 
 
+def test_update_prices_button_runs_the_top_up(env):
+    """D86: the Status page says how far the prices go and tops them up on request."""
+    ran = []
+    env.monkeypatch.setattr(pages_scan.scanner, "last_trading_day", lambda: pd.Timestamp("2026-11-25").date())
+    env.monkeypatch.setattr(pages_scan.maintenance, "run_now",
+                            lambda store, job: ran.append(job) or None)
+    env.store.set_system_status("RUNNING")
+    at = run("Status")
+    assert "Prices to 2026-11-25" in text(at)
+    at.button(key="update_prices").click().run()
+    assert not at.exception and ran == ["price_top_up"]
+    assert "Prices updated" in text(at)
+
+
+def test_update_prices_button_waits_for_a_download_already_running(env):
+    env.monkeypatch.setattr(pages_scan.scanner, "last_trading_day", lambda: pd.Timestamp("2026-11-25").date())
+    env.store.set_system_status("DOWNLOADING", detail="top-up of 4340 tickers")
+    at = run("Status")
+    assert at.button(key="update_prices").disabled
+
+
 def test_scan_button_shows_at_most_five_cards(env):
     env.monkeypatch.setattr(pages_scan, "run_scan", lambda store: result(7))
     at = run("Scan")
