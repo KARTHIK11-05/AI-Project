@@ -31,6 +31,9 @@ Thumbs.db
 # The one-week news run (D71): its own state store and cycle log
 data/news_trial/
 
+# The running system's quality report (D86); reports/data_quality.txt is the committed one
+data/quality_live.txt
+
 # The controller's single-instance lock and its holder file (D82)
 trading_v2.lock
 trading_v2.lock.holder.json

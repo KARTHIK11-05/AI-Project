@@ -99,6 +99,7 @@ def confirmed_pages():
 
 # --- The task's tests ---------------------------------------------------------------------
 
+@pytest.mark.gate
 def test_news_no_position_write(store):
     """The four news modules neither import nor call any positions writer, and a run of the
     pipeline leaves the positions table byte-identical."""

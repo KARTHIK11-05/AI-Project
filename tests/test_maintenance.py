@@ -212,7 +212,8 @@ def test_price_top_up_job_tops_up_then_runs_the_quality_gate(store, monkeypatch)
     monkeypatch.setattr(dl, "top_up_universe_data", lambda **kw: calls.append(("top_up", kw)))
     monkeypatch.setattr(qc, "run_quality_gate", lambda **kw: calls.append(("gate", kw)))
     mt.default_jobs(store, NOW)["price_top_up"]()
-    assert calls == [("top_up", {"now": NOW, "store": store}), ("gate", {})]
+    assert calls == [("top_up", {"now": NOW, "store": store}),
+                     ("gate", {"report_path": config.LIVE_QUALITY_REPORT_PATH})]
 
 
 def test_run_now_runs_one_job_at_once_and_records_it(store):
@@ -238,4 +239,13 @@ def test_lake_refresh_downloads_in_full(store, monkeypatch):
     monkeypatch.setattr(dl, "sync_universe_data", lambda **kw: calls.append(("sync", kw)))
     monkeypatch.setattr(qc, "run_quality_gate", lambda **kw: calls.append(("gate", kw)))
     mt.default_jobs(store, NOW)["lake_refresh"]()
-    assert calls == [("sync", {"full": True}), ("gate", {})]
+    assert calls == [("sync", {"full": True}), ("gate", {"report_path": config.LIVE_QUALITY_REPORT_PATH})]
+
+
+def test_the_running_system_writes_its_quality_report_outside_the_repo():
+    """The committed reports/data_quality.txt is Gate 0's evidence; the weekly refresh and the
+    daily top-up (D86) write theirs to an ignored file instead of rewriting it."""
+    path = config.LIVE_QUALITY_REPORT_PATH
+    assert path != config.REPORTS_DIR / "data_quality.txt"
+    ignored = (config.ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert path.relative_to(config.ROOT).as_posix() in ignored

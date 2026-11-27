@@ -100,13 +100,13 @@ def default_jobs(store, now: datetime) -> dict[str, Callable[[], object]]:
         from data.downloader import sync_universe_data
         from data.quality_checker import run_quality_gate
         sync_universe_data(full=True)       # a refresh is in full: adjusted prices change (TRD 6)
-        run_quality_gate()
+        run_quality_gate(report_path=config.LIVE_QUALITY_REPORT_PATH)
 
     def price_top_up():
         from data.downloader import top_up_universe_data
         from data.quality_checker import run_quality_gate
         top_up_universe_data(now=now, store=store)
-        run_quality_gate()
+        run_quality_gate(report_path=config.LIVE_QUALITY_REPORT_PATH)
 
     def garbage_collection():
         from agents.garbage_collector import collect

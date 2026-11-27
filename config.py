@@ -318,6 +318,9 @@ STATE_DB_PATH = ROOT / "state.sqlite"
 LOCK_PATH = ROOT / "trading_v2.lock"   # the controller's single-instance lock (D82)
 EVENTS_PATH = ROOT / "events.parquet"
 REPORTS_DIR = ROOT / "reports"
+# the running system's quality report (weekly refresh, daily top-up), not committed: the one in
+# reports/ is Gate 0's evidence and changes only when the gate is run by hand (D86)
+LIVE_QUALITY_REPORT_PATH = ROOT / "data" / "quality_live.txt"
 REGISTRY_DIR = ROOT / "models" / "registry"
 TRACKER_PATH = ROOT / "tracker" / "phase_status.json"
 NEWS_LABELLED_PATH = ROOT / "tests" / "fixtures" / "news_labelled.jsonl"   # frozen (D57)
