@@ -594,7 +594,7 @@ Done (D88, D89): the computer shut down at 16:10 on 27 Nov, so 114 cycles ran to
 
 ### GATE 4 — Event risk and live overlays
 - [x] **`test_news_no_position_write`** passes (`pytest -m "phase4 and gate"`; marked gate on 27 Nov).
-- [x] `pytest` (everything) is green; all earlier gate tests still pass: the full suite on 27 Nov 2026 after the last code change (e086be9): 1,213 passed (`reports/test_results.md`).
+- [x] `pytest` (everything) is green; all earlier gate tests still pass: the full suite on 1 Dec 2026 after the last code change (564f884): 1,214 passed in 41.4 min (`reports/test_results.md`); `pytest -m "phase4 and gate"` 1 passed.
 - [x] `reports/news_eval.md` saved with verification and classification accuracy on the labelled set (verification 52 of 52; category 47 of 52, the floor accepted under D70).
 - [x] `reports/alert_volume_review.md` saved; the run stayed under the limit (11 alerts; busiest 24 hours 7 of 10, most on one ticker 3 of 3; window accepted at 2 days 8 hours, D89).
 - [x] Reports and scan output state that sentiment and fundamentals carry no backtest claim (`OVERLAY_NOTE`, tested in `tests/test_news_eval.py` and `tests/test_app_scan.py`).
@@ -714,7 +714,7 @@ Done. Test written and passing (ORICONENT.NS 2025-03-24 from the frozen snapshot
 Open: at 10:00 on 27 Nov Yahoo still had no 26 Nov bar for 1,900 NSE stocks. The 14-day window fills late bars on the next run; how late they come decides whether a morning run is needed too (measured during Checkpoint 5C).
 
 ### Checkpoint 5C
-- [x] `pytest` (everything) is green: 1,213 passed in 42.7 min on 27 Nov 2026 after the last code change, e086be9 (`reports/test_results.md`).
+- [x] `pytest` (everything) is green: the full suite on 1 Dec 2026 after the last code change (564f884): 1,214 passed in 41.4 min (`reports/test_results.md`).
 - [ ] A real boot on this machine passes the self-test, shows the dashboard and survives a 24-hour run with heartbeats from all four threads.
 - [x] A real second launch exits citing the lock: 27 Nov 2026 09:16, exit code 1, "another copy is already running (pid 58212, started 2026-11-27T09:15:16+05:30)".
 
@@ -728,7 +728,7 @@ Done (D87). `reports/paper_vs_backtest.md` written from this machine's state: no
 
 ### GATE 5 — Operations, dashboard and paper-trading gate
 - [x] **`test_selftest_halts`**, **`test_duplicate_launch`**, **`test_shutdown_finishes_task`**, **`test_explanation_number_check`**, **`test_retrain_logged`** pass (`pytest -m "phase5 and gate"`: 14 passed; marked gate on 27 Nov).
-- [x] `pytest` (everything) is green; every gate test from Phases 0-4 still passes: the full suite on 27 Nov 2026 after the last code change (e086be9): 1,213 passed (`reports/test_results.md`). Rerun if code changes before the gate closes.
+- [x] `pytest` (everything) is green; every gate test from Phases 0-4 still passes: the full suite on 1 Dec 2026 after the last code change (564f884): 1,214 passed in 41.4 min (`reports/test_results.md`). Rerun if code changes before the gate closes.
 - [x] Position monitor handles any number of open positions (`test_monitor_handles_200_open_positions`).
 - [x] Every closure appears in the learning log; every model swap shows before and after metrics (`test_five_paper_trades_close_and_match_the_trade_rule`, `test_retrain_logged`).
 - [x] `reports/paper_vs_backtest.md` saved from the paper trades so far, stating when the sample is too small (D80): none yet, too small to judge (c555d59).
