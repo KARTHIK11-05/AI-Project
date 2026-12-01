@@ -271,7 +271,7 @@ def main(argv=None) -> int: ...   # python -m agents.news_agent cycle [--trial |
 
 # agents/alert_volume.py  (Task 4.10, D71) — python -m agents.alert_volume --trial [--start DATE] [--days N] [--review PATH] [--out PATH]
 def alert_volume_summary(store, *, start, days=None) -> AlertVolume: ...   # per IST day, per ticker, most in any NEWS_ALERT_WINDOW_HOURS; within_limits; not_alerted with the reason
-def read_cycles(path, *, start, days=None) -> Cycles: ...   # cycle log: n, longest gap, feed failures, crashes, alerts sent
+def read_cycles(path, *, start, days=None, now=None) -> Cycles: ...   # cycle log: n, longest gap, no-cycle hours at either end (D88), feed failures, crashes, alerts sent
 def render_alert_review(summary, *, cycles=None, review=None, tickers=None) -> str: ...   # reports/alert_volume_review.md; false and missed alerts from the review file
 # Cluster: id, ticker, items; headline, first_seen, sources() (labelled-set shape: name, tier, repeats?, note?), outlets, corroboration
 

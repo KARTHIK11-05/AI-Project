@@ -112,6 +112,26 @@ def test_alert_review_report(store, tmp_path):
     assert "longest gap between cycles: 4.0 h" in text
 
 
+def test_cycles_that_stop_early_leave_the_window_uncovered(store, tmp_path):
+    """The computer was off for the window's last hours: the review says so; the gap
+    between cycles is still measured between cycles."""
+    log = _cycles(tmp_path / "cycles.jsonl")                    # cycles end 5 h after START
+    after = START + timedelta(days=4)
+    cycles = av.read_cycles(log, start=START, days=1, now=after)
+    assert cycles.tail_gap_hours == 19.0 and cycles.head_gap_hours == 0.0
+    assert cycles.longest_gap_hours == 4.0
+    text = av.render_alert_review(av.alert_volume_summary(store, start=START, days=1), cycles=cycles)
+    assert "No cycle ran in the window's last 19.0 h" in text
+    # read while the window is still open: only the time up to now is counted
+    early = av.read_cycles(log, start=START, days=1, now=START + timedelta(hours=6))
+    assert early.tail_gap_hours == 1.0 and early.longest_gap_hours == 4.0
+    # a late first cycle leaves the start uncovered
+    late = av.read_cycles(log, start=START - timedelta(hours=2), days=1, now=after)
+    assert late.head_gap_hours == 2.0
+    assert "No cycle ran in the window's first 2.0 h" in av.render_alert_review(
+        av.alert_volume_summary(store, start=START - timedelta(hours=2), days=1), cycles=late)
+
+
 def test_alert_review_says_when_not_yet_reviewed(store):
     _week(store)
     text = av.render_alert_review(av.alert_volume_summary(store, start=START, days=3))

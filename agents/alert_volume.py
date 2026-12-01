@@ -61,11 +61,13 @@ class Cycles:
     n: int
     first: datetime | None
     last: datetime | None
-    longest_gap_hours: float
+    longest_gap_hours: float                      # between cycles
     feed_failures: dict[str, int]                 # outlet -> cycles in which its feed failed
     crashed: int                                  # cycles that failed as a whole
     story_errors: int
     alerted: int                                  # alerts sent, every send counted
+    head_gap_hours: float = 0.0                   # window start to the first cycle
+    tail_gap_hours: float = 0.0                   # last cycle to the window's end (or now, if sooner)
 
 
 def _when(text: str) -> datetime:
@@ -144,9 +146,12 @@ def alert_volume_summary(store, *, start: datetime, days: int | None = None) -> 
                        per_day_ticker, max_total, dict(sorted(max_ticker.items())), not_alerted)
 
 
-def read_cycles(path: Path, *, start: datetime, days: int | None = None) -> Cycles:
-    """The cycle log's lines that fall in [start, start + days)."""
+def read_cycles(path: Path, *, start: datetime, days: int | None = None,
+                now: datetime | None = None) -> Cycles:
+    """The cycle log's lines that fall in [start, start + days), and the hours at either end
+    of the window with no cycle (up to `now` while the window is still open)."""
     end = start + timedelta(days=days or config.NEWS_TRIAL_DAYS)
+    upto = min(end, now or datetime.now(IST))
     rows = []
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         if line.strip():
@@ -155,7 +160,10 @@ def read_cycles(path: Path, *, start: datetime, days: int | None = None) -> Cycl
                 rows.append(r)
     rows.sort(key=lambda r: _when(r["at"]))
     times = [_when(r["at"]) for r in rows]
-    gaps = [(b - a).total_seconds() / 3600 for a, b in zip(times, times[1:])]
+    hours = lambda a, b: max((b - a).total_seconds() / 3600, 0.0)   # noqa: E731
+    gaps = [hours(a, b) for a, b in zip(times, times[1:])]
+    head = hours(start, times[0] if times else upto)
+    tail = hours(times[-1], upto) if times else 0.0
     failures: dict[str, int] = {}
     for r in rows:
         for outlet in r.get("failures", []):
@@ -165,7 +173,8 @@ def read_cycles(path: Path, *, start: datetime, days: int | None = None) -> Cycl
                   feed_failures=dict(sorted(failures.items())),
                   crashed=sum(1 for r in rows if r.get("crash")),
                   story_errors=sum(r.get("errors", 0) for r in rows),
-                  alerted=sum(r.get("alerted", 0) for r in rows))
+                  alerted=sum(r.get("alerted", 0) for r in rows),
+                  head_gap_hours=head, tail_gap_hours=tail)
 
 
 def _cell(text: object) -> str:
@@ -202,8 +211,15 @@ def render_alert_review(summary: AlertVolume, *, cycles: Cycles | None = None,
                   if c.feed_failures else "none")
         lines += ["## Cycles", "",
                   f"Cycles run: {c.n}{span}; longest gap between cycles: {c.longest_gap_hours:.1f} h "
-                  "(the computer was off or asleep, or a cycle was skipped).",
-                  f"Feeds that failed: {failed}.",
+                  "(the computer was off or asleep, or a cycle was skipped)."]
+        if c.head_gap_hours >= 1:
+            lines.append(f"No cycle ran in the window's first {c.head_gap_hours:.1f} h "
+                         f"(from {_t(s.start)}).")
+        if c.tail_gap_hours >= 1:
+            lines.append(f"No cycle ran in the window's last {c.tail_gap_hours:.1f} h "
+                         f"(after {_t(c.last)}): the computer was off or asleep, so news in "
+                         "that time was not watched.")
+        lines += [f"Feeds that failed: {failed}.",
                   f"Cycles that failed as a whole: {c.crashed}. Stories that failed: {c.story_errors}.",
                   f"Alerts sent, by the cycle log: {c.alerted} (a story alerted again when its state "
                   "rose counts each time; news_events keeps only its latest alert).", ""]
