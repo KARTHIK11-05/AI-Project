@@ -174,7 +174,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/calibration.png` | The same check as a picture: the adjustment, and predicted against real hit rates. | Exists |
 | `reports/scan_timing.md` | How long one scan of every stock takes, stage by stage, and what it found. | Exists |
 | `reports/smc_delta.md` | Whether SMC confirm or conflict readings changed past hit rates, and so whether SMC moves the score. | Exists |
-| `reports/alert_volume_review.md` | The live news run: alerts per day and per stock against the limits, every alert with its review, and the stories that did not alert. | Planned (4.10, after the week) |
+| `reports/alert_volume_review.md` | The live news run: alerts per day and per stock against the limits, every alert with its review, the hours no cycle ran (D88), and the stories that did not alert; written from `data/news_trial/review.json`. | Generated |
 | `reports/news_eval.md` | How well the news modules do on the labelled set: source checking, story type and severity, against the 93% target, with the misses spelled out. | Exists |
 | `reports/holdout_run_log.md` | The readable holdout run log: when it ran, on what, with which settings. | Exists |
 | `reports/test_results.md` | The latest full test run in tables: totals, per phase, gate tests, per file, and anything that did not pass. | Exists |

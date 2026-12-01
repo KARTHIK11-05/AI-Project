@@ -583,19 +583,20 @@ Done (D68): FinBERT scorer in `models/sentiment_model.py` (rule 4 now covers `tr
 - **Depends on:** 4.6. **Files:** `agents/news_eval.py`, `reports/news_eval.md`, `tests/test_news_eval.py`. **Size:** S
 Done (D69): `python -m agents.news_eval --report` wrote `reports/news_eval.md`; two runs byte-identical. Verification 52 of 52; category 45 (rules) and 47 (rules + Qwen3.5 9B, 90.4%); severity 36 and 38. Two stories short of the 93% target (49 of 52): the five misses are written up. Owner accepted 47 of 52 as the floor (D70). Every scan carries `OVERLAY_NOTE` (no backtest claim for sentiment and fundamentals).
 
-### - [ ] Task 4.10: One-week live run
+### - [x] Task 4.10: One-week live run
 Operational task: run the news agent for three days (D72; seven in the first plan) on a small watched list.
 - **Tests first:** `test_alert_volume_summary_from_news_events` (the summary query used for the review).
 - **Acceptance:** `reports/alert_volume_review.md` shows alerts per day and per ticker against the configured limit, with any missed or false alert noted.
 - **Verify:** read the review note.
 - **Depends on:** 4.6. **Files:** `reports/alert_volume_review.md`, `tests/test_alert_volume.py`. **Size:** S (three days elapsed, D72)
 Started 2026-11-25 (D71): `python -m agents.news_agent cycle --trial` on the ten `NEWS_TRIAL_TICKERS`, every 30 minutes from the Windows task "TradingV2 news week" until 2026-11-28 (cut from 2026-12-02 by D72); the first cycle (07:51 IST) stored 9 stories and sent 1 alert. After the week: review the alerts, then `python -m agents.alert_volume --trial` writes the report.
+Done (D88, D89): the computer shut down at 16:10 on 27 Nov, so 114 cycles ran to 15:52 (no cycle failed); the owner accepted the 2 days 8 hours. `reports/alert_volume_review.md` (two runs byte-identical): 11 alerts, within the limits (busiest 24 hours 7 of 10; most on one ticker 3 of 3); 7 false (mention-only links, broker views, a reworded repeat, an immaterial filing), none missed. Review file `data/news_trial/review.json` (not committed).
 
 ### GATE 4 — Event risk and live overlays
 - [x] **`test_news_no_position_write`** passes (`pytest -m "phase4 and gate"`; marked gate on 27 Nov).
 - [x] `pytest` (everything) is green; all earlier gate tests still pass: the full suite on 27 Nov 2026 after the last code change (e086be9): 1,213 passed (`reports/test_results.md`).
 - [x] `reports/news_eval.md` saved with verification and classification accuracy on the labelled set (verification 52 of 52; category 47 of 52, the floor accepted under D70).
-- [ ] `reports/alert_volume_review.md` saved; the run stayed under the limit.
+- [x] `reports/alert_volume_review.md` saved; the run stayed under the limit (11 alerts; busiest 24 hours 7 of 10, most on one ticker 3 of 3; window accepted at 2 days 8 hours, D89).
 - [x] Reports and scan output state that sentiment and fundamentals carry no backtest claim (`OVERLAY_NOTE`, tested in `tests/test_news_eval.py` and `tests/test_app_scan.py`).
 - [x] PRD, TRD and flow diagram match the code as built (27 Nov, by script: all 1,162 backticked module, function and config names in the PRD and TRD resolve in the code; every config value they state matches `config.py`; CLAUDE.md's 244 public names match; the flow diagram test passes).
 - [ ] Tracker shows Phase 4 Complete with evidence linked.
