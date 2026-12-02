@@ -342,14 +342,14 @@ def test_report_is_deterministic_and_says_what_it_is(tmp_path, monkeypatch):
     pdf = tmp_path / "feature_study.pdf"
     first_pdf = pdf.read_bytes()
     assert first_pdf.startswith(b"%PDF")
-    assert first_pdf.count(b"/Type /Page\n") + first_pdf.count(b"/Type /Page ") == 4
+    assert first_pdf.count(b"/Type /Page\n") + first_pdf.count(b"/Type /Page ") == 2
     fs.write_feature_study(result, path)
     assert pdf.read_bytes() == first_pdf                               # no creation date: same bytes
-    words = "\n".join(fs.pdf_summary(result) + fs.pdf_implications(result) + fs.pdf_limitations(result)
-                      + fs.pdf_method(result))
-    for phrase in ("D50", "Association, not cause", config.config_hash()[:16], "chance", "Survivorship"):
+    words = "\n".join([fs.pdf_headline(result)] + fs.pdf_findings(result) + fs.pdf_implications(result)
+                      + fs.pdf_trust(result) + fs.pdf_method(result))
+    for phrase in ("D50", "Association, not cause", config.config_hash()[:16], "Chance-tested", "survivorship"):
         assert phrase in words, phrase
-    assert "took -" not in words and "carried -" not in words
+    assert " - " not in words and "carry -" not in words and "nan" not in words
     assert (tmp_path / "feature_study_ic.parquet").exists() and (tmp_path / "feature_study_weights.parquet").exists()
 
 

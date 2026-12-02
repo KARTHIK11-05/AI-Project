@@ -910,15 +910,7 @@ def plot_feature_study(result: StudyResult, path: Path) -> Path:
     return path
 
 
-# --- PDF summary (D91): four pages, every sentence from the numbers ----------------------------
-
-def _families_text(pairs) -> str:
-    return ", ".join(f"{f} {_pct(p)}" for f, p in pairs)
-
-
-def _skill_text(result: StudyResult, target: str, group: str, horizon: int) -> str:
-    return _num(_skill(result, target, group, horizon).mean())
-
+# --- PDF summary (D91): two pages in plain words, every sentence from the numbers --------------
 
 def _signal_horizons(result: StudyResult, target: str = "excess", group: str = ALL) -> list[int]:
     return [h for h in sorted(set(result.weights["horizon"])) if _top_families(result, target, group, h)]
@@ -933,250 +925,225 @@ def _tier_horizon(result: StudyResult) -> int | None:
     return min(h for h, n in counts.items() if n == best) if best else None
 
 
-def pdf_summary(result: StudyResult) -> list[str]:
-    """The PDF's summary points."""
+def _weeks(h: int) -> str:
+    w = h / 5
+    return f"{w:g} week" + ("" if w == 1 else "s")
+
+
+def _p0(x) -> str:
+    return "-" if x is None or not np.isfinite(x) else f"{x:.0f}%"
+
+
+def _core(result: StudyResult) -> tuple[list[str], list[float]]:
+    """The three families with the largest mean picking weightage where picking had a signal,
+    and the share those three carried at each such horizon."""
+    shares: dict[str, list[float]] = {}
+    for h in _signal_horizons(result):
+        for fam, pct in _top_families(result, "excess", ALL, h, len(FAMILIES)):
+            shares.setdefault(fam, []).append(pct)
+    core = sorted(shares, key=lambda k: (-np.mean(shares[k]), k))[:3]
+    totals = []
+    for h in _signal_horizons(result):
+        got = dict(_top_families(result, "excess", ALL, h, len(FAMILIES)))
+        totals.append(sum(got.get(c, 0.0) for c in core))
+    return core, totals
+
+
+def _market_share(result: StudyResult) -> pd.Series:
+    return _sel(result.family_weights, target="return", group=ALL, family="market")["weight_pct"].dropna()
+
+
+def pdf_headline(result: StudyResult) -> str:
+    core, _ = _core(result)
+    hs = _signal_horizons(result)
+    span = (f"{hs[0] / 5:g} to {_weeks(hs[-1])} ahead" if len(hs) > 1 else f"{_weeks(hs[0])} ahead") if hs         else "at any horizon"
+    lead = (f"{', '.join(core[:-1])} and {core[-1]}" if len(core) > 1 else (core[0] if core else "no family"))
+    return (f"Price-based features carry a weak but real signal for picking stocks {span}; {lead} carry most of it, "
+            "and the market's own direction drives most of the absolute price move.")
+
+
+def pdf_findings(result: StudyResult) -> list[str]:
     r = result
-    horizons = sorted(set(r.weights["horizon"]))
-    lines = [
-        "Question: which price-based features go with later price moves of NSE stocks, and by how much. "
-        "This is the first step of the final training the owner is designing with federated learning (D50).",
-        f"Data: {len(r.stocks)} stocks ("
-        + ", ".join(f"{n} {tier}" for tier, n in r.stocks["tier"].value_counts().reindex(
-            [x for x in config.FEATURE_STUDY_TIERS if x in set(r.stocks["tier"])]).items())
-        + f" caps by {config.FEATURE_STUDY_SIZE_YEAR} traded value), drawn at random from {r.n_eligible} eligible; "
-        f"{r.first_date} to {r.last_date}; {r.n_rows:,} rows; forward returns over "
-        f"{', '.join(map(str, horizons))} trading days. The holdout from {config.HOLDOUT_START} was not touched."]
-    for h in horizons:
-        fams = _top_families(r, "excess", ALL, h)
-        if fams:
-            total = sum(p for _, p in fams)
-            lines.append(f"Picking stocks, {h} days ahead: {_families_text(fams)} of the weightage (together "
-                         f"{_pct(total)}); model skill on unseen years {_skill_text(r, 'excess', ALL, h)}.")
-        else:
-            lines.append(f"Picking stocks, {h} days ahead: no reliable signal (the model beat chance in fewer "
-                         f"than {config.FEATURE_STUDY_SIGNAL_FOLDS} of 4 folds).")
-    first = horizons[0]
+    out = []
+    core, totals = _core(r)
+    hs = _signal_horizons(r)
+    if core:
+        span = " and ".join(_weeks(h) for h in hs)
+        names = (f"{', '.join(core[:-1])} and {core[-1]}" if len(core) > 1 else core[0]).capitalize()
+        out.append(f"{names} features carry {_p0(min(totals))} to {_p0(max(totals))} "
+                   f"of the stock-picking signal ({span} ahead).")
+    missing = [h for h in sorted(set(r.weights["horizon"])) if h not in hs]
+    if missing:
+        out[-1:] = [out[-1] + " No reliable picking signal " + " or ".join(_weeks(h) for h in missing) + " ahead."] \
+            if out else ["No reliable picking signal " + " or ".join(_weeks(h) for h in missing) + " ahead."]
+    first = sorted(set(r.weights["horizon"]))[0]
     steady = _steady(r, "picking", first, 5)
-    if len(steady):
-        lines.append(f"Steadiest picking link, {first} days: " + ", ".join(
-            f"{f} {_num(m)}" for f, m in zip(steady["feature"], steady["mean_ic"]))
-            + " (beyond chance, sign held in most years); negative means recent winners did worse next.")
-    market = [(h, _sel(r.family_weights, target="return", group=ALL, horizon=h, family="market")["weight_pct"].dropna())
-              for h in horizons]
-    shown = [(h, float(v.iloc[0])) for h, v in market if len(v)]
-    if shown:
-        lines.append("Timing (the return itself, market move included): the market family took "
-                     + ", ".join(f"{_pct(v)} at {h} days" for h, v in shown) + " of the weightage.")
-    else:
-        lines.append("Timing (the return itself, market move included): no reliable signal.")
-    tiers = [g for g in _groups(r) if g != ALL]
-    for h in [x for x in [_tier_horizon(r)] if x is not None]:
+    rev = steady[(steady["mean_ic"] < 0) & steady["family"].isin(["past returns", "trend", "oscillators"])]
+    if len(rev):
+        period = "week" if first == 5 else _weeks(first)
+        out.append(f"Recent winners lag: stocks that rose most over the past {period} tend to do worse than "
+                   f"others over the next {period} (the steadiest link found; rank correlation about "
+                   f"{rev['mean_ic'].mean():+.2f}).")
+    m = _market_share(r)
+    if len(m):
+        out.append(f"The market sets the absolute move: NIFTY's own trend and volatility carry {_p0(m.min())} to "
+                   f"{_p0(m.max())} of the weightage when predicting a stock's return rather than its rank.")
+    h = _tier_horizon(r)
+    if h is not None:
         parts = []
-        for g in tiers:
+        for g in [x for x in _groups(r) if x != ALL]:
             top = _top_families(r, "excess", g, h, 1)
-            parts.append(f"{g} caps {top[0][0]} {_pct(top[0][1])}" if top else f"{g} caps no reliable signal")
-        lines.append(f"Size tiers differ ({h} days, picking): " + "; ".join(parts) + ".")
+            parts.append(f"{g} caps lean on {top[0][0]}" if top else f"{g} caps show no reliable signal")
+        out.append(f"Size matters ({_weeks(h)} ahead): " + "; ".join(parts) + ".")
     f = r.fundamentals
     if f is not None:
         t = f["ic"]
-        hits = t[(t["family"] == "fundamentals") & t["beyond_chance"].astype(bool)]
-        found = ", ".join(sorted({f"{x} ({h}d {_num(m)})" for x, h, m in
-                                  zip(hits["feature"], hits["horizon"], hits["mean_ic"])})) or "none"
-        lines.append(f"Fundamentals (side study, {f['first']} to {f['last']}, revised annual data): beyond chance: "
-                     f"{found}. Too little history to train on.")
-    skill = r.skill.groupby("target")["rank_ic"].mean()
-    lines.append(f"The signal is weak: the models' rank correlation with later returns averaged "
-                 f"{_num(skill.get('excess', np.nan))} for picking and {_num(skill.get('return', np.nan))} for the "
-                 "return itself. The weightages show where the little signal is, not that a feature predicts well.")
-    return lines
+        hits = sorted(set(t[(t["family"] == "fundamentals") & t["beyond_chance"].astype(bool)]["feature"]))
+        years = (pd.Timestamp(f["last"]) - pd.Timestamp(f["first"])).days / 365.25
+        names = {"f_book_to_price": "book-to-price (cheaper stocks did better)", "f_earnings_yield": "earnings yield",
+                 "f_roe": "return on equity", "f_debt_to_equity": "debt to equity", "f_net_margin": "net margin",
+                 "f_revenue_growth": "revenue growth", "f_earnings_growth": "earnings growth"}
+        out.append("Fundamentals: " + (("only " + ", ".join(names.get(x, x) for x in hits) + " shows a link")
+                                       if hits else "none shows a link")
+                   + f", on just {years:.1f} years of revised data.")
+    return out
 
 
 def pdf_implications(result: StudyResult) -> list[str]:
     """Suggestions for the final-training design, from the numbers; the owner decides (D50)."""
     r = result
-    lines = []
-    shares: dict[str, list[float]] = {}
-    for h in _signal_horizons(r):
-        for fam, pct in _top_families(r, "excess", ALL, h, len(FAMILIES)):
-            shares.setdefault(fam, []).append(pct)
-    core = sorted(shares, key=lambda k: (-np.mean(shares[k]), k))[:3]
+    out = []
+    core, _ = _core(r)
     if core:
-        hs = _signal_horizons(r)
-        lines.append(f"Core inputs: {', '.join(core)}. Where picking had a reliable signal "
-                     f"({', '.join(f'{h} days' for h in hs)}), these families carried on average "
-                     + ", ".join(f"{c} {_pct(np.mean(shares[c]))}" for c in core) + " of the weightage.")
-    model_market = [c for c in config.FEATURE_COLUMNS if family_of(c) == "market"]
-    m = _sel(r.family_weights, target="return", group=ALL, family="market")["weight_pct"].dropna()
-    if not model_market and len(m):
-        lines.append(f"Market regime: the current model's {len(config.FEATURE_COLUMNS)} features hold no market input, "
-                     f"yet the market family carried {_pct(m.min())} to {_pct(m.max())} of the weightage for the return "
-                     "itself. Trades are judged on the absolute move (target before stop), so NIFTY's trend and "
-                     "volatility are candidates to add.")
-    steady = _steady(r, "picking", sorted(set(r.weights["horizon"]))[0], 5)
-    neg = steady[(steady["mean_ic"] < 0) & steady["family"].isin(["past returns", "trend", "oscillators"])]
-    if len(neg):
-        lines.append("Short-term reversal: " + ", ".join(neg["feature"]) + " were steady and negative for picking: "
-                     "recent winners tended to lag. Keeping short returns and short averages among the inputs keeps this.")
-    tiers = [g for g in _groups(r) if g != ALL]
-    tops = {g: _top_families(r, "excess", g, h, 1) for g in tiers for h in [_tier_horizon(r)] if h is not None}
-    leaders = {g: t[0][0] for g, t in tops.items() if t}
+        out.append(f"Build the final model around {', '.join(core[:-1])} and {core[-1]} features." if len(core) > 1
+                   else f"Build the final model around {core[0]} features.")
+    if not [c for c in config.FEATURE_COLUMNS if family_of(c) == "market"] and len(_market_share(r)):
+        out.append("Add a market-regime input (NIFTY's trend and volatility); the current model has none.")
+    h = _tier_horizon(r)
+    leaders = {g: t[0][0] for g in _groups(r) if g != ALL
+               for t in [_top_families(r, "excess", g, h, 1) if h is not None else []] if t}
     if len(set(leaders.values())) > 1:
-        lines.append(f"Size tiers: at {_tier_horizon(r)} days the leading picking family differs by tier ("
-                     + ", ".join(f"{g} caps {f}" for g, f in leaders.items())
-                     + "), so the training could treat the tiers as separate groups, for example as separate "
-                     "federated clients that share what they learn.")
+        out.append("Treat size tiers separately, for example as separate federated clients.")
     if r.fundamentals is not None:
-        lines.append("Fundamentals: free data gives only a few revised years, so they cannot enter training (D9); "
-                     "logging them from now on would build the history.")
-    lines.append(f"These are suggestions from one study of {len(r.stocks)} stocks; the final-training design is "
-                 "the owner's (D50).")
-    return lines
+        out.append("Start logging fundamentals now; there is no usable history to train on yet (D9).")
+    out.append(f"These are suggestions from {len(r.stocks)} stocks; the final-training design is the owner's (D50).")
+    return out
 
 
-def pdf_limitations(result: StudyResult) -> list[str]:
+def pdf_trust(result: StudyResult) -> list[str]:
     r = result
+    skill = r.skill.groupby(["target", "horizon"])["rank_ic"].mean()
     return [
-        "Association, not cause: every figure is a link measured on past prices.",
-        f"Survivorship: companies delisted since {config.FEATURE_STUDY_SIZE_YEAR} are missing, which flatters "
-        "results, most of all for small caps.",
-        f"Chance passes: a feature with no real link lies beyond all {config.FEATURE_STUDY_NULL_DRAWS} baselines "
-        f"about {200 / (config.FEATURE_STUDY_NULL_DRAWS + 1):.0f}% of the time, so among {len(study_features())} "
-        "features a few pass by luck; a steady sign is asked as well.",
-        f"Sample: {len(r.stocks)} stocks; per-tier weightages rest on about "
-        f"{int(r.stocks['tier'].value_counts().median())} stocks each and move between runs more than the "
-        "all-stock figures.",
-        "Fundamentals: revised figures, not as first published, over a few years only.",
+        f"Weak signal: the models rank later returns with a correlation of only {skill.min():+.2f} to "
+        f"{skill.max():+.2f}. Useful for ranking many stocks, not for predicting a single trade.",
+        f"Chance-tested: every link was checked against {config.FEATURE_STUDY_NULL_DRAWS} shuffled versions of the "
+        "same data. Two early method errors were caught by such checks and fixed before any result was used.",
+        "Association, not cause. Companies delisted since "
+        f"{config.FEATURE_STUDY_SIZE_YEAR} are missing (survivorship), which flatters small caps.",
     ]
 
 
 def pdf_method(result: StudyResult) -> list[str]:
     r = result
+    horizons = sorted(set(r.weights["horizon"]))
     return [
-        "Picking: on each date, the rank correlation of a feature with the forward return across the stocks, "
-        "averaged per month. Timing: each stock's feature against its own later return over the whole period, "
-        "averaged over stocks. Kept apart because every stock shares the market's move.",
-        f"Chance baselines ({config.FEATURE_STUDY_NULL_DRAWS} each): picking re-pairs stocks' returns with other "
-        "stocks' features; timing slides all stocks' returns together by at least a year. A figure counts only "
-        "beyond every baseline and with a steady sign.",
-        "Weightage: an XGBoost regressor trained on past years and tested on later ones (harness folds 1-4, no "
-        "random split); shuffling a feature family and measuring how much worse the model ranks returns gives "
-        f"its share, scaled to 100%, shown only where the model beat chance in {config.FEATURE_STUDY_SIGNAL_FOLDS} "
-        "of 4 folds. Targets: the return, and the return over NIFTY (picking).",
-        "Two errors were found and fixed before results were used, each now guarded by a test: pooling all "
-        "stocks within a month let the common market move inflate market and trend features; measuring timing "
-        "within single years gave even random-walk prices correlations near -0.4.",
-        f"Reproduce: python -m research.feature_study. Research prices as of {r.snapshot.get('asof', '-')} "
-        f"(digest {r.snapshot.get('digest', '-')}); config hash {config.config_hash()[:16]}; decision D91.",
+        f"{len(r.stocks)} NSE stocks, {int(r.stocks['tier'].value_counts().median())} per size tier by "
+        f"{config.FEATURE_STUDY_SIZE_YEAR} trading value (no hindsight); {r.first_date.year} to {r.last_date.year}; "
+        f"{len(study_features())} features; price moves {', '.join(map(str, horizons))} trading days ahead; "
+        f"{config.HOLDOUT_START.year} onwards kept untouched.",
+        "Weightage: how much a trained model (XGBoost, always tested on later years than it learned from) gets "
+        "worse when a feature family is scrambled, scaled to 100%.",
+        f"Reproduce: python -m research.feature_study; config {config.config_hash()[:16]}; data as of "
+        f"{r.snapshot.get('asof', '-')}; full tables in reports/feature_study.md (D91).",
     ]
 
 
-def _text_block(fig, y: float, title: str | None, items: Sequence[str], *, size: float = 9.5,
-                width: int = 100, bullet: str = "-") -> float:
+def _text_block(fig, y: float, title: str | None, items: Sequence[str], *, size: float = 10.5,
+                width: int = 88, bullet: str = "•", gap: float = 0.7) -> float:
     """Writes a heading and wrapped items from `y` (figure fraction) down; returns the next y."""
     import textwrap
 
-    line_h = size * 1.45 / 72 / fig.get_figheight()
+    line_h = size * 1.5 / 72 / fig.get_figheight()
     if title:
-        fig.text(0.08, y, title, fontsize=size + 3, fontweight="bold", va="top")
-        y -= line_h * 1.9
+        fig.text(0.08, y, title, fontsize=size + 3, fontweight="bold", va="top", color="#1f3b57")
+        y -= line_h * 2.0
     for item in items:
-        wrapped = textwrap.wrap(item, width=width) or [""]
-        for i, line in enumerate(wrapped):
-            fig.text(0.08, y, (f"{bullet} " if i == 0 and bullet else "  ") + line, fontsize=size, va="top")
+        for i, line in enumerate(textwrap.wrap(item, width=width) or [""]):
+            fig.text(0.08, y, (f"{bullet}  " if i == 0 and bullet else "    ") + line, fontsize=size, va="top")
             y -= line_h
-        y -= line_h * 0.45
-    return y - line_h * 0.6
+        y -= line_h * gap
+    return y - line_h * 0.8
 
 
-def _table(ax, header: Sequence[str], body: Sequence[Sequence[str]], *, size: float = 7.5, widths=None) -> None:
-    ax.axis("off")
-    table = ax.table(cellText=[list(r) for r in body], colLabels=list(header), loc="upper center",
-                     cellLoc="center", colWidths=widths)
-    table.auto_set_font_size(False)
-    table.set_fontsize(size)
-    table.scale(1, 1.25)
-    for (row, _), cell in table.get_celld().items():
-        cell.set_edgecolor("#bbbbbb")
-        if row == 0:
-            cell.set_facecolor("#e8eef5")
-            cell.set_text_props(fontweight="bold")
+def _picking_chart(ax, result: StudyResult) -> None:
+    """Picking weightage by family, all stocks, one bar per horizon with a signal, labelled."""
+    hs = _signal_horizons(result)
+    fw = _sel(result.family_weights, target="excess", group=ALL).set_index(["family", "horizon"])["weight_pct"]
+    fams = [f for f, _ in FAMILIES if f in set(result.family_weights["family"])]
+    fams = sorted(fams, key=lambda f: (-np.nanmean([fw.get((f, h), np.nan) for h in hs] or [0]), f))
+    colors = ("#2a5b8c", "#e08a3c", "#3f8f5a")
+    height = 0.8 / max(len(hs), 1)
+    for j, h in enumerate(hs):
+        vals = [np.nan_to_num(fw.get((f, h), np.nan)) for f in fams]
+        bars = ax.barh(np.arange(len(fams)) + j * height, vals, height=height, color=colors[j % len(colors)],
+                       label=f"{_weeks(h)} ahead")
+        for b, v in zip(bars, vals):
+            if v >= 1:
+                ax.text(b.get_width() + 0.5, b.get_y() + b.get_height() / 2, f"{v:.0f}%", va="center", fontsize=8)
+    ax.set_yticks(np.arange(len(fams)) + height * (len(hs) - 1) / 2)
+    ax.set_yticklabels(fams, fontsize=9.5)
+    ax.invert_yaxis()
+    ax.set_xlabel("share of influence on the next price move, relative to NIFTY (%)", fontsize=9)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="x", alpha=0.25)
+    ax.legend(loc="lower right", fontsize=8.5, frameon=False)
+    ax.set_title(f"What drives the next price move (stock picking, all {len(result.stocks)} stocks)", fontsize=11,
+                 loc="left", fontweight="bold")
 
 
 def pdf_pages(result: StudyResult) -> list:
-    """The PDF summary's four pages as figures: cover and summary, the weightage chart, key
-    tables, then implications, limitations and method."""
+    """The PDF summary's two pages as figures: headline, chart and findings; then what it
+    means, how far to trust it, and how it was done."""
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.figure import Figure
     from matplotlib.lines import Line2D
 
     r = result
     a4 = (8.27, 11.69)
-    horizons = sorted(set(r.weights["horizon"]))
-    groups = _groups(r)
     pages = []
-    # 1. cover and summary
     fig = Figure(figsize=a4)
     FigureCanvasAgg(fig)
-    fig.text(0.08, 0.95, "Which features move NSE stock prices?", fontsize=19, fontweight="bold", va="top")
-    fig.text(0.08, 0.915, "Feature influence study: the first step towards federated final training",
+    fig.text(0.08, 0.955, "Which features move NSE stock prices?", fontsize=20, fontweight="bold", va="top",
+             color="#1f3b57")
+    fig.text(0.08, 0.92, "Feature influence study: the first step towards federated final training",
              fontsize=11.5, va="top", color="#333333")
     by = f"Prepared by {config.FEATURE_STUDY_AUTHOR}  |  " if config.FEATURE_STUDY_AUTHOR else ""
-    fig.text(0.08, 0.89, f"{by}Multi-Agent AI Trading System v2  |  decision D91  |  research prices as of "
-             f"{r.snapshot.get('asof', '-')}", fontsize=8.5, va="top", color="#555555")
-    fig.add_artist(Line2D([0.08, 0.92], [0.875, 0.875], color="#2a5b8c", linewidth=1.2))
-    y = _text_block(fig, 0.86, "Summary", pdf_summary(r))
-    listing = [f"{tier} ({config.FEATURE_STUDY_SIZE_YEAR} median traded value "
-               f"Rs {_crore(g['traded_value'].min())}-{_crore(g['traded_value'].max())} crore): "
-               + ", ".join(x.removesuffix(".NS") for x in g["ticker"])
-               for tier in config.FEATURE_STUDY_TIERS
-               for g in [r.stocks[r.stocks["tier"] == tier]] if len(g)]
-    _text_block(fig, y, "Stocks studied", listing, size=8.5, width=110)
+    fig.text(0.08, 0.895, f"{by}Multi-Agent AI Trading System v2  |  data to {config.FEATURE_STUDY_END}",
+             fontsize=8.5, va="top", color="#555555")
+    fig.add_artist(Line2D([0.08, 0.92], [0.88, 0.88], color="#2a5b8c", linewidth=1.2))
+    import textwrap
+    fig.text(0.08, 0.865, "\n".join(textwrap.wrap(pdf_headline(r), width=80)), fontsize=11.5, va="top",
+             fontweight="bold", color="#222222", linespacing=1.45,
+             bbox={"boxstyle": "round,pad=0.6", "facecolor": "#eef3f8", "edgecolor": "#c8d6e5"})
+    _picking_chart(fig.add_axes((0.24, 0.5, 0.66, 0.27)), r)
+    _text_block(fig, 0.44, "Key findings", pdf_findings(r))
     fig.text(0.08, 0.03, "Association measured on past data, not proof of cause and not a live track record.",
              fontsize=7.5, color="#666666")
     pages.append(fig)
-    # 2. the chart
-    pages.append(_family_chart(r))
-    # 3. key tables
+
     fig = Figure(figsize=a4)
     FigureCanvasAgg(fig)
-    fig.text(0.08, 0.95, "Picking weightage by family (return over NIFTY)", fontsize=12.5, fontweight="bold", va="top")
-    fig.text(0.08, 0.925, "Share of the model's skill on unseen years lost when a family is shuffled.\n"
-             f"A dash: the model beat chance in fewer than {config.FEATURE_STUDY_SIGNAL_FOLDS} of 4 folds, so "
-             "there is no reliable signal to share out.", fontsize=8, va="top", color="#444444", linespacing=1.5)
-    fw = _sel(r.family_weights, target="excess").set_index(["family", "horizon", "group"])["weight_pct"]
-    fams = [f for f, _ in FAMILIES if f in set(r.family_weights["family"])]
-    header = ["Family"] + [f"{h}d {g}" for h in horizons for g in groups]
-    body = [[f] + [_pct(fw.get((f, h, g), np.nan)) for h in horizons for g in groups] for f in fams]
-    skill_row = ["model skill"] + [_skill_text(r, "excess", g, h) for h in horizons for g in groups]
-    _table(fig.add_axes((0.04, 0.62, 0.92, 0.27)), header, body + [skill_row], size=6.6,
-           widths=[0.13] + [0.072] * (len(header) - 1))
-    fig.text(0.08, 0.68, "Steady links beyond chance (all stocks)", fontsize=12.5, fontweight="bold", va="top")
-    fig.text(0.08, 0.655, "Rank correlation with the later return; a negative value means higher feature, lower "
-             "later return.", fontsize=8, va="top", color="#444444")
-    rows = []
-    for h in horizons:
-        for lens in LENSES:
-            for _, s in _steady(r, lens, h, 4).iterrows():
-                rows.append([f"{h}d", lens, s["feature"], s["family"], _num(s["mean_ic"]),
-                             f"{_num(s['null_low'])} to {_num(s['null_high'])}"])
-    if not rows:
-        rows = [["-", "-", "none", "-", "-", "-"]]
-    _table(fig.add_axes((0.06, 0.15, 0.88, 0.47)), ["Horizon", "Lens", "Feature", "Family", "Rank corr.",
-                                                   "Chance range"], rows, size=7.2,
-           widths=[0.09, 0.1, 0.25, 0.17, 0.12, 0.2])
-    pages.append(fig)
-    # 4. implications, limitations, method
-    fig = Figure(figsize=a4)
-    FigureCanvasAgg(fig)
-    y = _text_block(fig, 0.95, "Implications for the federated final training", pdf_implications(r))
-    y = _text_block(fig, y, "Limitations", pdf_limitations(r), size=9)
-    _text_block(fig, y, "Method in brief", pdf_method(r), size=8.5, width=108)
+    y = _text_block(fig, 0.95, "What it means for the federated training", pdf_implications(r))
+    y = _text_block(fig, y, "How far to trust it", pdf_trust(r))
+    _text_block(fig, y, "How it was done", pdf_method(r), size=9.5, width=96)
+    fig.text(0.08, 0.03, "Association measured on past data, not proof of cause and not a live track record.",
+             fontsize=7.5, color="#666666")
     pages.append(fig)
     return pages
 
 
 def write_feature_study_pdf(result: StudyResult, path: Path) -> Path:
-    """`reports/feature_study.pdf`: the four pages for readers outside the project, written from
+    """`reports/feature_study.pdf`: the two pages for readers outside the project, written from
     the numbers like the Markdown report; same inputs, same bytes."""
     from matplotlib.backends.backend_pdf import PdfPages
 

@@ -402,7 +402,7 @@ def weightage(rows, features, horizon, folds, *, target="fwd", seed=None) -> tup
 def fundamental_features(dates, close, statements, *, lag_days=None) -> pd.DataFrame: ...   # side study: a year known FEATURE_STUDY_FUNDAMENTAL_LAG_DAYS after its end
 def run_study(rows, stocks, folds, *, statements=None, horizons=None, n_eligible=None, snapshot=None) -> StudyResult: ...
 def render_feature_study(result) -> str: ...; def write_feature_study(result, path=None) -> Path: ...   # reports/feature_study.md, .png, .pdf, _ic.parquet, _weights.parquet
-def pdf_pages(result) -> list: ...; def write_feature_study_pdf(result, path) -> Path: ...   # four-page PDF from the numbers; FEATURE_STUDY_AUTHOR on the cover
+def pdf_pages(result) -> list: ...; def write_feature_study_pdf(result, path) -> Path: ...   # two-page PDF in plain words, from the numbers; FEATURE_STUDY_AUTHOR on the cover
 # models/feature_importance.py  (D91) — the study's regressor only
 def fit_regressor(X, y, *, seed=None): ...   # XGBRegressor, XGB_DEFAULTS shape, FEATURE_STUDY_THREADS CPU threads
 def permutation_drops(model, X, y, groups, *, score, repeats=None, seed=None) -> tuple[float, pd.Series]: ...   # base score, mean drop per group
