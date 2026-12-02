@@ -37,3 +37,6 @@ data/quality_live.txt
 # The controller's single-instance lock and its holder file (D82)
 trading_v2.lock
 trading_v2.lock.holder.json
+
+# controller stdout/stderr when started by hand
+logs/

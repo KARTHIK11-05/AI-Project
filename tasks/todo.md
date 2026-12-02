@@ -712,11 +712,11 @@ Done. Test written and passing (ORICONENT.NS 2025-03-24 from the frozen snapshot
 - **Tests first:** `tests/test_price_top_up.py` (new days only; re-adjusted, no-overlap and missing files downloaded in full; late bars; other exchange; no unsettled bar, the full download too); `test_price_top_up_due_once_after_each_settled_close`, `test_run_now_runs_one_job_at_once_and_records_it` and the job's own test in `tests/test_maintenance.py`; the Update prices now button in `tests/test_app_scan.py`.
 - **Verify:** a real top-up on a copy of the lake: 4,340 files in 186 s (962 got 26 Nov, 40 re-adjusted and downloaded in full), quality gate 36 s with 641 quarantined (645 before).
 - **Files:** `data/downloader.py`, `agents/maintenance.py`, `ui/pages_scan.py`, `config.py`, tests. **Size:** M
-Open: at 10:00 on 27 Nov Yahoo still had no 26 Nov bar for 1,900 NSE stocks. The 14-day window fills late bars on the next run; how late they come decides whether a morning run is needed too (measured during Checkpoint 5C).
+Open: at 10:00 on 27 Nov Yahoo still had no 26 Nov bar for 1,900 NSE stocks. The 14-day window fills late bars on the next run; how late they come decides whether a morning run is needed too (measured during Checkpoint 5C). Measured 2 Dec 2026: the 16:59 run gave 4,079 of 4,340 files the same day's bar and 258 ended on 1 Dec; the next run's 14-day window fills those, so no morning run is added.
 
 ### Checkpoint 5C
 - [x] `pytest` (everything) is green: the full suite on 2 Dec 2026 after the last code change (1adb81c, D90): 1,234 passed in 43.1 min (`reports/test_results.md`).
-- [ ] A real boot on this machine passes the self-test, shows the dashboard and survives a 24-hour run with heartbeats from all four threads.
+- [x] A real boot on this machine passes the self-test, shows the dashboard and survives a 24-hour run with heartbeats from all four threads: booted 1 Dec 2026 19:59 IST (self-test passed), still RUNNING at 20:05 on 2 Dec with no restart; position monitor, watchlist monitor and news agent beat at 20:04, maintenance at 19:59, none with an error; the 2 Dec price top-up ran at 16:59. Restarted at 20:11 on 2 Dec so the D90 alert rules load; self-test passed again.
 - [x] A real second launch exits citing the lock: 27 Nov 2026 09:16, exit code 1, "another copy is already running (pid 58212, started 2026-11-27T09:15:16+05:30)".
 
 ## Sub-phase 5D: Paper report (D80)
