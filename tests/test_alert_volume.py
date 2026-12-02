@@ -132,6 +132,16 @@ def test_cycles_that_stop_early_leave_the_window_uncovered(store, tmp_path):
         av.alert_volume_summary(store, start=START - timedelta(hours=2), days=1), cycles=late)
 
 
+def test_stories_kept_from_alerting_say_why(store):
+    """D90: a story due an alert that the rules keep back names the rule in the review."""
+    _event(store, "m1", "ACME.NS", at=START + timedelta(hours=2))         # high, confirmed, never sent
+    names = {"ACME.NS": ("zeta works",)}                   # a name the headline does not use
+    s = av.alert_volume_summary(store, start=START, days=1, names=names)
+    assert [(r["id"], r["why"]) for r in s.not_alerted] == [("m1", "named only in the description")]
+    plain = av.alert_volume_summary(store, start=START, days=1)            # no names: no headline check
+    assert plain.not_alerted[0]["why"] == "held back by the limits"
+
+
 def test_alert_review_says_when_not_yet_reviewed(store):
     _week(store)
     text = av.render_alert_review(av.alert_volume_summary(store, start=START, days=3))

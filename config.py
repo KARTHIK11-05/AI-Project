@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import date
 from pathlib import Path
 from typing import Callable, Mapping
@@ -304,6 +305,26 @@ PRICE_TOP_UP_TOLERANCE_PCT = 0.01        # an overlapping close off by more: Yah
 PAPER_MIN_TRADES = 30             # closed paper trades before any verdict
 PAPER_MIN_MONTHS = 3              # from the first entry to the last exit
 PAPER_INTERVAL_LEVEL = 0.95       # central Binomial interval of wins at the backtest win rate
+# D90: what a story due an alert must also pass (agents/news_agent.alert_block); alerts only,
+# so outside the research record. The headline must name the stock; it is no broker view or
+# list; it is no reworded repeat of an alert on the stock within NEWS_REPEAT_HOURS.
+NEWS_NAME_ALIASES = (("LT.NS", ("L&T",)),)   # names headlines use that the listed name does not give
+NEWS_VIEW_PATTERNS = (                        # regexes, any case, matched on the headline
+    r":\s*(jefferies|jp ?morgan|morgan stanley|goldman sachs|clsa|nomura|macquarie|citi|bernstein"
+    r"|ubs|hsbc|bofa|kotak institutional equities|motilal oswal|nuvama|emkay|ambit)\s*$",
+    r"\b(bullish|bearish) on\b",
+    r"\bstocks? to (buy|sell|watch)\b",
+    r"\btop picks?\b",
+    r"\b(target price|price target)\b",
+    r"\b(buy|sell|hold|overweight|underweight) rating\b",
+    r"\bshould you buy\b",
+    r"\btime to buy\b",
+    r"\bexperts? (say|advice|views?)\b",
+)
+NEWS_HEADLINE_WORD_MAX_NAMES = 9  # a word of the listed name used by at most this many listed
+                                  # names ("Reliance", "HDFC") names the stock in a headline
+NEWS_REPEAT_HOURS = 48            # an alerted story on the stock first seen this close
+NEWS_REPEAT_SIMILARITY = 0.25     # headline word overlap, the stock's own names left out
 
 # --- Reproducibility ------------------------------------------------------------------
 SEED = 42
@@ -430,6 +451,31 @@ def _hhmm(v: object) -> bool:
         return False
     hh, mm = v[:2], v[3:]
     return hh.isdigit() and mm.isdigit() and int(hh) < 24 and int(mm) < 60
+
+
+def _aliases(v: object) -> bool:
+    """((ticker, (name, ...)), ...): distinct tickers, each with at least one non-empty name."""
+    if not isinstance(v, tuple):
+        return False
+    tickers = []
+    for pair in v:
+        if not (isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], str) and pair[0]
+                and isinstance(pair[1], tuple) and pair[1]
+                and all(isinstance(n, str) and n.strip() for n in pair[1])):
+            return False
+        tickers.append(pair[0])
+    return len(set(tickers)) == len(tickers)
+
+
+def _regexes(v: object) -> bool:
+    if not (isinstance(v, tuple) and all(isinstance(p, str) and p for p in v)):
+        return False
+    try:
+        for p in v:
+            re.compile(p)
+    except re.error:
+        return False
+    return True
 
 
 # name -> (rule, description shown in the error)
@@ -612,6 +658,11 @@ RUNTIME_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "PAPER_MIN_TRADES": (_int(1), "an int >= 1"),
     "PAPER_MIN_MONTHS": (_int(1), "an int >= 1"),
     "PAPER_INTERVAL_LEVEL": (lambda v: _num(0, 1)(v) and 0 < v < 1, "a number in (0, 1)"),
+    "NEWS_NAME_ALIASES": (_aliases, "a tuple of (ticker, tuple of names) with distinct tickers"),
+    "NEWS_VIEW_PATTERNS": (_regexes, "a tuple of regular expressions"),
+    "NEWS_HEADLINE_WORD_MAX_NAMES": (_int(1), "an int >= 1"),
+    "NEWS_REPEAT_HOURS": (_num(0, lo_open=True), "a number > 0"),
+    "NEWS_REPEAT_SIMILARITY": (_num(0, 1, lo_open=True), "a number in (0, 1]"),
 }
 
 # (parameters involved, rule, description)

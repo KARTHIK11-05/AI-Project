@@ -26,6 +26,7 @@ live run: `NEWS_TRIAL_TICKERS` in its own store under `NEWS_TRIAL_DIR`.
 from __future__ import annotations
 
 import calendar as _calendar
+import functools
 import hashlib
 import html
 import json
@@ -287,7 +288,9 @@ def ticker_names(tickers: Iterable[str], *, universe: pd.DataFrame | Path | None
                  ) -> dict[str, tuple[str, ...]]:
     """Per ticker, the names a story may use: the listed name without its legal suffix
     (and without a trailing "India"), lower case, then the exchange symbols at least
-    NEWS_MIN_SYMBOL_LENGTH long. A ticker missing from the universe gets its symbol."""
+    NEWS_MIN_SYMBOL_LENGTH long, then the short names in NEWS_NAME_ALIASES ("L&T", D90).
+    A ticker missing from the universe gets its symbol."""
+    aliases = dict(config.NEWS_NAME_ALIASES)
     if not isinstance(universe, pd.DataFrame):
         universe = read_universe(universe)
     rows = {r["ticker"]: r for r in universe.to_dict("records")}
@@ -309,24 +312,25 @@ def ticker_names(tickers: Iterable[str], *, universe: pd.DataFrame | Path | None
             s = str(s or "").strip()
             if len(s) >= config.NEWS_MIN_SYMBOL_LENGTH and s not in names:
                 names.append(s)
+        names += [a.strip() for a in aliases.get(ticker, ())]
         out[ticker] = tuple(dict.fromkeys(names))
     return out
 
 
 def link_tickers(item: NewsItem, names: Mapping[str, Sequence[str]]) -> tuple[str, ...]:
-    """Tickers whose name appears in the item as whole words (any case), or whose symbol
-    appears as a whole word in capitals, in `names` order."""
-    text = item.text
+    """Tickers named in the item's headline or description (see `named`), in `names` order."""
+    return tuple(ticker for ticker, variants in names.items() if named(item.text, variants))
+
+
+def named(text: str, variants: Sequence[str]) -> bool:
+    """A name appears in the text as whole words (any case), or a name in capitals (a symbol,
+    "L&T") appears as written."""
     words = f" {' '.join(_words(text))} "
-    linked = []
-    for ticker, variants in names.items():
-        for v in variants:
-            hit = (re.search(rf"(?<![A-Za-z0-9]){re.escape(v)}(?![A-Za-z0-9])", text)
-                   if v.isupper() else f" {v} " in words)
-            if hit:
-                linked.append(ticker)
-                break
-    return tuple(linked)
+    for v in variants:
+        if (re.search(rf"(?<![A-Za-z0-9]){re.escape(v)}(?![A-Za-z0-9])", text)
+                if v.isupper() else f" {' '.join(_words(v))} " in words):
+            return True
+    return False
 
 
 def _words(text: object) -> list[str]:
@@ -367,10 +371,7 @@ def ingest(tickers: Iterable[str], *, feeds: Sequence[Feed] | None = None,
            now: datetime | None = None) -> IngestResult:
     """Read the feeds, link items to `tickers` only and cluster them into stories."""
     tickers = sorted(set(tickers))
-    if names is None:
-        names = ticker_names(tickers)
-    names = {t: tuple(names.get(t) or ticker_names([t], universe=_EMPTY_UNIVERSE)[t])
-             for t in tickers}
+    names = _names_for(tickers, names)
     fetched = fetch_feeds(feeds, fetch=fetch, now=now)
     linked = [(item, ticker) for item in fetched.items for ticker in link_tickers(item, names)]
     return IngestResult(cluster_stories(linked), fetched.failures, len(fetched.items),
@@ -378,6 +379,14 @@ def ingest(tickers: Iterable[str], *, feeds: Sequence[Feed] | None = None,
 
 
 _EMPTY_UNIVERSE = pd.DataFrame(columns=["ticker", "nse_symbol", "bse_symbol", "name"])
+
+
+def _names_for(tickers: Sequence[str], names: Mapping[str, Sequence[str]] | None
+               ) -> dict[str, tuple[str, ...]]:
+    """Each ticker's names: those given, else from the universe, else its symbol."""
+    if names is None:
+        names = ticker_names(tickers)
+    return {t: tuple(names.get(t) or ticker_names([t], universe=_EMPTY_UNIVERSE)[t]) for t in tickers}
 
 
 # --- The cycle: classify, verify, assess, store, alert (Task 4.6, D65) ---------------------
@@ -432,6 +441,7 @@ def run_cycle(*, store, now: datetime | None = None, feeds: Sequence[Feed] | Non
     tickers = tuple(sorted(set(tickers))) if tickers is not None else tuple(tracked_tickers(store))
     if not tickers:
         return CycleResult((), (), (), (), (), (), ())
+    names = _names_for(tickers, names)
     ingested = ingest(tickers, feeds=feeds, fetch=fetch, names=names, now=now)
     stored = {r["id"]: r for r in _rows(store)}
     moves = _analog_moves(store, now, reader, labelled) if ingested.clusters else ()
@@ -452,7 +462,7 @@ def run_cycle(*, store, now: datetime | None = None, feeds: Sequence[Feed] | Non
         except Exception as exc:                      # one bad story must not stop the cycle
             log.exception("news story %s (%s) failed", cluster.id, cluster.ticker)
             errors.append((cluster.id, f"{type(exc).__name__}: {exc}"))
-    alerted, held_back = _send_alerts(store, now)
+    alerted, held_back = _send_alerts(store, now, names=names)
     return CycleResult(tickers, tuple(dict.fromkeys(written)), alerted, held_back,
                        tuple(reversals), tuple(errors), ingested.failures)
 
@@ -582,11 +592,93 @@ def _denials(cluster: Cluster, row: Mapping, stored: Mapping[str, dict], *, move
     return out
 
 
-def _send_alerts(store, now: datetime) -> tuple[tuple[str, ...], tuple[str, ...]]:
+@functools.lru_cache(maxsize=1)
+def _name_word_counts() -> dict[str, int]:
+    """How many listed names use each word (suffixes dropped); empty if the universe cannot
+    be read, so every word of a name then counts as distinctive."""
+    try:
+        universe = read_universe()
+    except Exception:
+        log.warning("universe unreadable: every word of a name counts in headlines")
+        return {}
+    counts: dict[str, int] = {}
+    for name in universe["name"]:
+        words = _words(name)
+        while words and words[-1] in _NAME_SUFFIXES:
+            words.pop()
+        for w in set(words):
+            counts[w] = counts.get(w, 0) + 1
+    return counts
+
+
+def in_headline(headline: str, variants: Sequence[str]) -> bool:
+    """The headline names the stock (D90): one of its names, or a distinctive word of a name
+    (at least 3 letters, used by at most NEWS_HEADLINE_WORD_MAX_NAMES listed names:
+    "Reliance", "HDFC"), or the capitals of a name of three or more words ("SBI")."""
+    if named(headline, variants):
+        return True
+    counts = _name_word_counts()
+    short: list[str] = []
+    for v in variants:
+        if v.isupper():
+            continue
+        words = [w for w in _words(v) if w not in _STOPWORDS]
+        short += [w for w in words if len(w) >= 3
+                  and counts.get(w, 0) <= config.NEWS_HEADLINE_WORD_MAX_NAMES]
+        if len(words) >= 3:
+            short.append("".join(w[0] for w in words).upper())
+    return named(headline, short)
+
+
+_QUOTED = re.compile(r': "(.*)"\s*$', re.S)
+
+
+def headline_of(row: Mapping) -> str:
+    """The headline a stored story's summary quotes (`summarise` ends with it)."""
+    m = _QUOTED.search(row.get("summary") or "")
+    return m.group(1) if m else (row.get("summary") or "")
+
+
+def _story_words(text: str, variants: Sequence[str]) -> set[str]:
+    own = {w for v in variants for w in _words(v)}
+    return set(_words(text)) - _STOPWORDS - own
+
+
+def alert_block(row: Mapping, sent: Iterable[Mapping], names: Mapping[str, Sequence[str]]
+                ) -> str | None:
+    """Why a story otherwise due an alert stays stored only (D90), or None. `sent` holds the
+    alerts already sent; `names` the stock names (none known: the headline is not checked).
+    In order: the headline does not name the stock (a passing mention in the description);
+    the headline is a broker's view or list (NEWS_VIEW_PATTERNS); an alert was sent on the
+    stock for a story first seen within NEWS_REPEAT_HOURS whose headline, the stock's own
+    names left out, shares at least NEWS_REPEAT_SIMILARITY of its words (a reworded repeat)."""
+    head = headline_of(row)
+    variants = tuple(names.get(row["ticker"], ()))
+    if variants and not in_headline(head, variants):
+        return "named only in the description"
+    if any(re.search(p, head, re.IGNORECASE) for p in config.NEWS_VIEW_PATTERNS):
+        return "a broker view or list"
+    when = datetime.fromisoformat(row["timestamp"])
+    window = timedelta(hours=config.NEWS_REPEAT_HOURS)
+    mine = _story_words(head, variants)
+    for other in sorted(sent, key=lambda r: (r["timestamp"], r["id"])):
+        if (other["ticker"] != row["ticker"]
+                or abs(datetime.fromisoformat(other["timestamp"]) - when) > window):
+            continue
+        theirs = _story_words(headline_of(other), variants)
+        if mine | theirs and len(mine & theirs) / len(mine | theirs) >= config.NEWS_REPEAT_SIMILARITY:
+            return f"a repeat of {other['id']}"
+    return None
+
+
+def _send_alerts(store, now: datetime, *, names: Mapping[str, Sequence[str]] | None = None
+                 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """Alerts every stored story that is due (an alert state, rated at least
-    NEWS_ALERT_MIN_SEVERITY, not yet alerted, at most NEWS_MAX_AGE_HOURS old), most serious first, while the per-ticker and total limits
-    over the last NEWS_ALERT_WINDOW_HOURS allow; the rest wait for a later cycle."""
+    NEWS_ALERT_MIN_SEVERITY, not yet alerted, at most NEWS_MAX_AGE_HOURS old) and not held by
+    `alert_block`, most serious first, while the per-ticker and total limits over the last
+    NEWS_ALERT_WINDOW_HOURS allow; the rest wait for a later cycle."""
     rows = _rows(store)
+    sent = [r for r in rows if r["alerted_at"]]
     since = now - timedelta(hours=config.NEWS_ALERT_WINDOW_HOURS)
     recent = [r for r in rows if r["alerted_at"] and datetime.fromisoformat(r["alerted_at"]) > since]
     per_ticker: dict[str, int] = {}
@@ -604,9 +696,12 @@ def _send_alerts(store, now: datetime) -> tuple[tuple[str, ...], tuple[str, ...]
                             r["timestamp"], r["id"]))
     alerted, held_back = [], []
     for r in due:
+        if alert_block(r, sent, names or {}) is not None:
+            continue                                  # stored, never alerted (D90)
         if (per_ticker.get(r["ticker"], 0) < config.NEWS_ALERT_MAX_PER_TICKER
                 and total < config.NEWS_ALERT_MAX_TOTAL):
             store.write_news_event({**r, "alerted_at": now.isoformat(), "acknowledged": 0})
+            sent.append({**r, "alerted_at": now.isoformat()})
             per_ticker[r["ticker"]] = per_ticker.get(r["ticker"], 0) + 1
             total += 1
             alerted.append(r["id"])

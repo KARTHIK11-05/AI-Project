@@ -26,10 +26,10 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 import config
+from agents import news_agent
 from core.calendar import IST
 
 REPORT_PATH = config.REPORTS_DIR / "alert_volume_review.md"
-_HEADLINE = re.compile(r': "(.*)"\s*$', re.S)
 _RATED = re.compile(r"\brated (\w+)\.")
 
 
@@ -84,32 +84,37 @@ def _severity(row: Mapping) -> str | None:
     return m.group(1) if m else None
 
 
-def headline(row: Mapping) -> str:
-    """The headline the alert quotes (`news_agent.summarise` ends with it)."""
-    m = _HEADLINE.search(row.get("summary") or "")
-    return m.group(1) if m else (row.get("summary") or "")
+headline = news_agent.headline_of      # the headline the alert quotes
 
 
-def _why_not(row: Mapping, now: datetime) -> str:
+def _why_not(row: Mapping, now: datetime, sent: Sequence[Mapping],
+             names: Mapping[str, Sequence[str]]) -> str:
     severity = _severity(row)
     ranks = {s: i for i, s in enumerate(config.NEWS_SEVERITIES)}
     if row["state"] not in config.NEWS_ALERT_STATES:
         return row["state"]
     if ranks.get(severity, -1) < ranks[config.NEWS_ALERT_MIN_SEVERITY]:
         return f"severity {severity or 'unknown'}"
+    block = news_agent.alert_block(row, sent, names)      # D90
+    if block:
+        return block
     if _when(row["timestamp"]) < now - timedelta(hours=config.NEWS_MAX_AGE_HOURS):
         return "held back by the limits until too old"
     return "held back by the limits"
 
 
-def alert_volume_summary(store, *, start: datetime, days: int | None = None) -> AlertVolume:
+def alert_volume_summary(store, *, start: datetime, days: int | None = None,
+                         names: Mapping[str, Sequence[str]] | None = None) -> AlertVolume:
     """Alerts sent in [start, start + days), counted per day, per ticker and per rolling
-    NEWS_ALERT_WINDOW_HOURS (a send at t counts the sends in (t - window, t], as the limits do)."""
+    NEWS_ALERT_WINDOW_HOURS (a send at t counts the sends in (t - window, t], as the limits do).
+    With `names`, a story the D90 rules keep from alerting says why (no names: the headline
+    check is skipped)."""
     if start.tzinfo is None:
         raise ValueError("start must carry a timezone")
     start = start.astimezone(IST)
     end = start + timedelta(days=days or config.NEWS_TRIAL_DAYS)
     rows = store.query("SELECT * FROM news_events ORDER BY timestamp, id")
+    all_sent = [r for r in rows if r["alerted_at"]]
     sent = sorted((r for r in rows if r["alerted_at"] and start <= _when(r["alerted_at"]) < end),
                   key=lambda r: (_when(r["alerted_at"]), r["id"]))
     alerts = tuple({"id": r["id"], "ticker": r["ticker"], "alerted_at": _when(r["alerted_at"]),
@@ -139,7 +144,7 @@ def alert_volume_summary(store, *, start: datetime, days: int | None = None) -> 
     read_from = start - timedelta(hours=config.NEWS_MAX_AGE_HOURS)
     not_alerted = tuple(
         {"id": r["id"], "ticker": r["ticker"], "timestamp": _when(r["timestamp"]),
-         "state": r["state"], "severity": _severity(r), "why": _why_not(r, end),
+         "state": r["state"], "severity": _severity(r), "why": _why_not(r, end, all_sent, names or {}),
          "headline": headline(r)}
         for r in rows if not r["alerted_at"] and read_from <= _when(r["timestamp"]) < end)
     return AlertVolume(start, end, alerts, per_day, dict(sorted(per_ticker.items())),
@@ -313,7 +318,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("give --start, or a cycle log to start from")
     store = StateStore(db)
     try:
-        summary = alert_volume_summary(store, start=start, days=args.days)
+        names = news_agent.ticker_names(config.NEWS_TRIAL_TICKERS) if args.trial else None
+        summary = alert_volume_summary(store, start=start, days=args.days, names=names)
     finally:
         store.close()
     cycles = read_cycles(log_path, start=start, days=args.days) if log_path and Path(log_path).exists() else None

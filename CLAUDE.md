@@ -257,20 +257,24 @@ def active_alerts(ticker, *, store) -> list[str]: ...   # news_events sent as al
 # agents/news_agent.py  (TRD 11.1, Tasks 4.2 and 4.6, D58, D65) — ingestion, the cycle that writes news_events, alerts
 def fetch_feeds(feeds=None, *, fetch=None, now=None) -> FetchResult: ...   # items (tier from config.NEWS_FEEDS), failures, dropped_old
 def tracked_tickers(store) -> list[str]: ...   # open positions + watchlist rows still "watching"
-def ticker_names(tickers, *, universe=None) -> dict[str, tuple[str, ...]]: ...   # listed name, lower case, plus symbols
-def link_tickers(item: NewsItem, names) -> tuple[str, ...]: ...
+def ticker_names(tickers, *, universe=None) -> dict[str, tuple[str, ...]]: ...   # listed name, lower case, plus symbols and NEWS_NAME_ALIASES (D90)
+def link_tickers(item: NewsItem, names) -> tuple[str, ...]: ...   # a name in the headline or description (`named`)
+def named(text, variants) -> bool: ...   # whole words, any case; a name in capitals (symbol, "L&T") as written
+def in_headline(headline, variants) -> bool: ...   # D90: a name, a distinctive word of it (NEWS_HEADLINE_WORD_MAX_NAMES), or its capitals ("SBI")
+def headline_of(row) -> str: ...   # the headline a stored story's summary quotes
+def alert_block(row, sent, names) -> str | None: ...   # D90: named only in the description | a broker view or list | a repeat of <id>
 def credited_outlet(text, outlet) -> str | None: ...   # "(PTI)", "according to Reuters"; never tier 0
 def cluster_stories(linked: Iterable[tuple[NewsItem, str]]) -> tuple[Cluster, ...]: ...   # per ticker, NEWS_DUPLICATE_*
 def ingest(tickers, *, feeds=None, fetch=None, names=None, now=None) -> IngestResult: ...   # clusters, failures, n_items, n_linked
 def run_cycle(*, store, now=None, feeds=None, fetch=None, names=None, llm=ollama_llm, reader=None, labelled=None, tickers=None) -> CycleResult: ...   # Task 4.6, D65; tickers replaces the tracked ones (D71)
-#   new or changed stories: classify, verify, assess, write news_events; official denials; then alerts within NEWS_ALERT_* limits
+#   new or changed stories: classify, verify, assess, write news_events; official denials; then alerts within NEWS_ALERT_* limits, unless alert_block (D90)
 def alerts(store, *, unseen_only=True) -> list[Alert]: ...   # Alert: ALERT_FIELDS, suggested_action always "review"
 def acknowledge(store, event_id) -> None: ...   # marks an alert seen; KeyError if unknown
 # CycleResult: tickers, written, alerted, held_back, reversals, errors, failures
 def main(argv=None) -> int: ...   # python -m agents.news_agent cycle [--trial | --db PATH] [--tickers T,...] [--log PATH]: one cycle, heartbeat, cycle-log line (D71)
 
 # agents/alert_volume.py  (Task 4.10, D71) — python -m agents.alert_volume --trial [--start DATE] [--days N] [--review PATH] [--out PATH]
-def alert_volume_summary(store, *, start, days=None) -> AlertVolume: ...   # per IST day, per ticker, most in any NEWS_ALERT_WINDOW_HOURS; within_limits; not_alerted with the reason
+def alert_volume_summary(store, *, start, days=None, names=None) -> AlertVolume: ...   # per IST day, per ticker, most in any NEWS_ALERT_WINDOW_HOURS; within_limits; not_alerted with the reason
 def read_cycles(path, *, start, days=None, now=None) -> Cycles: ...   # cycle log: n, longest gap, no-cycle hours at either end (D88), feed failures, crashes, alerts sent
 def render_alert_review(summary, *, cycles=None, review=None, tickers=None) -> str: ...   # reports/alert_volume_review.md; false and missed alerts from the review file
 # Cluster: id, ticker, items; headline, first_seen, sources() (labelled-set shape: name, tier, repeats?, note?), outlets, corroboration

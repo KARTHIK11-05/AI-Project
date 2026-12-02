@@ -17,7 +17,7 @@ import config
 from agents import event_classifier, impact_assessor, news_agent as na, source_verifier
 from core.calendar import IST
 from core.state import StateStore
-from test_config import _assert_config_error, _replace_assignment
+from test_config import SOURCE, _assert_config_error, _replace_assignment
 from test_news_ingest import fake_fetch, rss
 
 pytestmark = pytest.mark.phase4
@@ -295,6 +295,141 @@ def test_old_database_gains_the_new_column(tmp_path):
     conn.close()
     store = StateStore(path)
     assert "alerted_at" in {r["name"] for r in store.query("SELECT name FROM pragma_table_info('news_events')")}
+
+
+# --- What may alert (D90): the live trial's false alerts ------------------------------------
+
+def _both(ticker, title, n, *, summary=None, hours_ago=1.0, now=NOW):
+    """The same item from two tier 1 outlets: confirmed."""
+    desc = summary if summary is not None else f"{NAME[ticker]} said on the matter."
+    return ((title, desc, f"https://news.example/{ticker}/{n}", rfc(hours_ago, now)),
+            (title, desc, f"https://news.example/{ticker}/{n}b", rfc(hours_ago, now)))
+
+
+def _pages_of(*items):
+    return pages(et=[i[0] for i in items], bs=[i[1] for i in items])
+
+
+PROBE = "faces SEBI probe over disclosure lapses"           # rated medium by the rules
+
+
+def test_story_named_only_in_the_description_is_stored_not_alerted(store):
+    """The trial's SBI alert: the headline was about other banks; the feed's description
+    named SBI in passing."""
+    mention = _both("ACME.NS", "SEBI probe over disclosure lapses widens to three lenders", 1,
+                    summary="Lenders named include Acme Corp and others.")
+    control = _both("BOLT.NS", f"Bolt Industries {PROBE}", 2)
+    result = cycle(store, _pages_of(mention, control))
+    by_ticker = {r["ticker"]: r for r in rows(store)}
+    assert {"ACME.NS", "BOLT.NS"} <= set(by_ticker)              # both stored
+    assert by_ticker["ACME.NS"]["state"] == "confirmed"
+    assert severity_at_least_medium(by_ticker["ACME.NS"])
+    assert [na.alerts(store)[0].ticker] == ["BOLT.NS"] and len(result.alerted) == 1
+    assert by_ticker["ACME.NS"]["id"] not in result.held_back     # blocked, not waiting
+    assert na.alert_block(by_ticker["ACME.NS"], [], NAMES) == "named only in the description"
+
+
+def severity_at_least_medium(row):
+    ranks = {s: i for i, s in enumerate(config.NEWS_SEVERITIES)}
+    return ranks[row["impact"]["severity"]] >= ranks[config.NEWS_ALERT_MIN_SEVERITY]
+
+
+@pytest.mark.parametrize("title", [f"Acme Corp {PROBE}: Jefferies",
+                                   f"Brokerages turn bearish on Acme Corp after it {PROBE}",
+                                   "Acme Corp, Bolt Industries among 10 stocks to buy as markets rally"])
+def test_broker_view_or_list_is_stored_not_alerted(store, title):
+    """The trial's Infosys (Jefferies) and HDFC Bank (JPMorgan's list) alerts."""
+    result = cycle(store, _pages_of(_both("ACME.NS", title, 1), _both("BOLT.NS", f"Bolt Industries {PROBE}", 2)))
+    acme = [r for r in rows(store) if r["ticker"] == "ACME.NS"]
+    assert acme and acme[0]["state"] == "confirmed"
+    assert [a.ticker for a in na.alerts(store)] == ["BOLT.NS"] and len(result.alerted) == 1
+    assert na.alert_block(acme[0], [], NAMES) == "a broker view or list"
+
+
+def test_reworded_repeat_is_not_alerted_again(store):
+    """The trial's court story: alerted, then the next morning another outlet's rewording
+    alerted again. A different story on the same stock still alerts."""
+    first = cycle(store, _pages_of(_both(
+        "ACME.NS", "Supreme Court asks Acme Corp to grant prosecution sanction in subvention fraud", 1)))
+    assert len(first.alerted) == 1
+    later = NOW + timedelta(hours=15)
+    second = cycle(store, _pages_of(
+        _both("ACME.NS", "Supreme Court asks Acme Corp, three others to ok staff prosecution", 2, now=later),
+        _both("ACME.NS", "Acme Corp factory fire halts output", 3, now=later)), now=later)
+    assert len(second.alerted) == 1
+    sent = na.alerts(store, unseen_only=False)
+    assert [na.headline_of(a.to_record()) for a in sent] == [
+        "Supreme Court asks Acme Corp to grant prosecution sanction in subvention fraud",
+        "Acme Corp factory fire halts output"]
+    repeat = next(r for r in rows(store) if "three others" in r["summary"])
+    assert not repeat["alerted_at"] and repeat["id"] not in second.held_back
+    assert na.alert_block(repeat, [a.to_record() for a in sent], NAMES) == f"a repeat of {sent[0].id}"
+    # beyond NEWS_REPEAT_HOURS the same words are a new story
+    far = {**repeat, "timestamp": (NOW + timedelta(hours=config.NEWS_REPEAT_HOURS + 2)).isoformat()}
+    assert na.alert_block(far, [a.to_record() for a in sent], NAMES) is None
+
+
+@pytest.mark.parametrize("ticker,variants,headline,expected", [
+    # the trial's headlines: short forms name the stock ...
+    ("RELIANCE.NS", ("reliance industries", "RELIANCE"),
+     "SC refuses I-T Dept's bid to reopen decades-old Reliance merger tax case", True),
+    ("HDFCBANK.NS", ("hdfc bank", "HDFCBANK"),
+     "SC asks HDFC, ICICI bank to grant prosecution sanction in subvention fraud", True),
+    ("SBIN.NS", ("state bank of india", "SBIN"), "SBI hikes lending rates by 10 basis points", True),
+    ("BHARTIARTL.NS", ("bharti airtel", "BHARTIARTL"), "Airtel raises prepaid tariffs", True),
+    # ... a word many listed names share does not
+    ("SBIN.NS", ("state bank of india", "SBIN"), "Deutsche Bank, PNB ink pact to fund M&As", False),
+    ("ICICIBANK.NS", ("icici bank", "ICICIBANK"),
+     "SC asks HDFC Bank, three others to ok staff prosecution", False),
+])
+def test_headline_names_the_stock_by_a_short_form(ticker, variants, headline, expected):
+    assert na.in_headline(headline, variants) is expected
+
+
+def test_story_and_its_rewording_in_one_cycle_alert_once(store):
+    """Both versions arrive before the first is alerted: the alert sent this cycle counts."""
+    result = cycle(store, _pages_of(
+        _both("ACME.NS", "Supreme Court asks Acme Corp to grant prosecution sanction in subvention fraud", 1,
+              hours_ago=3),
+        _both("ACME.NS", "Supreme Court asks Acme Corp, three others to ok staff prosecution", 2)))
+    assert len(result.written) == 2 and len(result.alerted) == 1 and result.held_back == ()
+
+
+def test_short_name_alias_links_the_headline():
+    """L&T: headlines say "L&T"; the listed name is Larsen & Toubro."""
+    universe = pd.DataFrame([{"ticker": "LT.NS", "nse_symbol": "LT", "bse_symbol": "500510",
+                              "name": "Larsen & Toubro Limited"}])
+    names = na.ticker_names(["LT.NS"], universe=universe)
+    assert "L&T" in names["LT.NS"] and "larsen and toubro" in names["LT.NS"]
+    item = na.NewsItem("i1", "Mint", 2, "L&T wins battery storage order, shares jump", "", "https://m/1",
+                       NOW, MINT.url)
+    assert na.link_tickers(item, names) == ("LT.NS",)
+    other = na.NewsItem("i2", "Mint", 2, "Saltlake Tech wins order", "", "https://m/2", NOW, MINT.url)
+    assert na.link_tickers(other, names) == ()
+
+
+@pytest.mark.parametrize("name,bad", [
+    ("NEWS_NAME_ALIASES", "(('LT.NS', ()),)"),
+    ("NEWS_NAME_ALIASES", "(('LT.NS', 'L&T'),)"),
+    ("NEWS_VIEW_PATTERNS", "('(unclosed',)"),
+    ("NEWS_REPEAT_HOURS", "0"),
+    ("NEWS_REPEAT_SIMILARITY", "0"),
+])
+def test_alert_rule_settings_validated(tmp_path, name, bad):
+    if name == "NEWS_VIEW_PATTERNS":                       # assigned over several lines
+        source, n = re.subn(r"^NEWS_VIEW_PATTERNS = \(.*?^\)$", f"{name} = {bad}", SOURCE,
+                            count=1, flags=re.MULTILINE | re.DOTALL)
+        assert n == 1
+    else:
+        source = _replace_assignment(name, bad)
+    _assert_config_error(tmp_path, source, name)
+
+
+def test_alert_rule_settings_leave_the_research_hash_alone():
+    assert {"NEWS_NAME_ALIASES", "NEWS_VIEW_PATTERNS", "NEWS_REPEAT_HOURS",
+            "NEWS_REPEAT_SIMILARITY"} <= set(config.RUNTIME_SPEC)
+    assert not {"NEWS_NAME_ALIASES", "NEWS_VIEW_PATTERNS", "NEWS_REPEAT_HOURS",
+                "NEWS_REPEAT_SIMILARITY"} & set(config.parameters())
 
 
 @pytest.mark.parametrize("name,bad", [

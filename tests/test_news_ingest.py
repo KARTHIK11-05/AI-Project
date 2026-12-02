@@ -240,7 +240,7 @@ def test_ticker_names_from_universe():
     got = na.ticker_names(["MARUTI.NS", "SBIN.NS", "LT.NS"], universe=india)
     assert got == {"MARUTI.NS": ("maruti suzuki india", "maruti suzuki", "MARUTI"),
                    "SBIN.NS": ("state bank of india", "SBIN"),          # never "state bank of"
-                   "LT.NS": ("larsen and toubro",)}                     # "LT" is too short
+                   "LT.NS": ("larsen and toubro", "L&T")}               # "LT" is too short; "L&T" from NEWS_NAME_ALIASES (D90)
 
 
 def test_ingest_is_deterministic():
