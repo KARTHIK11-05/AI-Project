@@ -58,9 +58,12 @@
     {
       "phase": 5,
       "name": "Operations, dashboard and paper-trading gate",
-      "status": "In progress",
-      "evidence": [],
-      "verified": null
+      "status": "Complete",
+      "evidence": [
+        "reports/test_results.md",
+        "reports/paper_vs_backtest.md"
+      ],
+      "verified": "2026-12-02"
     }
   ],
   "history": [
@@ -141,6 +144,12 @@
       "phase": 5,
       "action": "start",
       "detail": ""
+    },
+    {
+      "date": "2026-12-02",
+      "phase": 5,
+      "action": "complete",
+      "detail": "reports/test_results.md, reports/paper_vs_backtest.md"
     }
   ]
 }

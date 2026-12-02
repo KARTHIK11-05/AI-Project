@@ -734,7 +734,7 @@ Done (D87). `reports/paper_vs_backtest.md` written from this machine's state: no
 - [x] Every closure appears in the learning log; every model swap shows before and after metrics (`test_five_paper_trades_close_and_match_the_trade_rule`, `test_retrain_logged`).
 - [x] `reports/paper_vs_backtest.md` saved from the paper trades so far, stating when the sample is too small (D80): none yet, too small to judge (c555d59).
 - [x] PRD, TRD and flow diagram match the code as built (27 Nov, same check as Gate 4; one argument name fixed in e086be9).
-- [ ] Tracker shows Phase 5 Complete with evidence linked.
+- [x] Tracker shows Phase 5 Complete with evidence linked: owner signed off Gate 5 on 2 Dec 2026; evidence `reports/test_results.md`, `reports/paper_vs_backtest.md`. Sub-phase 5E follows the January submission (D80).
 
 ## Sub-phase 5E: Paper-trading period (after the January 2027 submission, D80)
 
