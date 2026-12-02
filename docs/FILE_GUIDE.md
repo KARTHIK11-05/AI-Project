@@ -163,6 +163,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/paper_vs_backtest.md` | Paper trades so far against the out-of-sample backtest win rate, with the verdict or the statement that the sample is too small (5.14, D87). | Exists |
 | `reports/feature_study.md` | The feature influence study: the stocks, why these features, weightage by family and feature per tier and horizon, rank correlations, the fundamentals side study (D91). | Exists |
 | `reports/feature_study.png` | The study's weightage by family as bars, one panel per horizon. | Exists |
+| `reports/feature_study.pdf` | A four-page summary of the study for readers outside the project: summary and stocks, the chart, key tables, implications for the federated training, limitations and method (D91). | Exists |
 | `reports/feature_study_ic.parquet` | Every rank correlation the study measured, per group, horizon and feature. | Exists |
 | `reports/feature_study_weights.parquet` | Every weightage the study measured, per feature and per family. | Exists |
 | `data/quality_live.txt` | The running system's latest quality report, after each weekly refresh and daily top-up; not committed (D86). | Generated |

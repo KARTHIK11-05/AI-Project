@@ -339,6 +339,17 @@ def test_report_is_deterministic_and_says_what_it_is(tmp_path, monkeypatch):
     first = png.read_bytes()
     fs.write_feature_study(result, path)
     assert png.read_bytes() == first                                   # same inputs, same bytes
+    pdf = tmp_path / "feature_study.pdf"
+    first_pdf = pdf.read_bytes()
+    assert first_pdf.startswith(b"%PDF")
+    assert first_pdf.count(b"/Type /Page\n") + first_pdf.count(b"/Type /Page ") == 4
+    fs.write_feature_study(result, path)
+    assert pdf.read_bytes() == first_pdf                               # no creation date: same bytes
+    words = "\n".join(fs.pdf_summary(result) + fs.pdf_implications(result) + fs.pdf_limitations(result)
+                      + fs.pdf_method(result))
+    for phrase in ("D50", "Association, not cause", config.config_hash()[:16], "chance", "Survivorship"):
+        assert phrase in words, phrase
+    assert "took -" not in words and "carried -" not in words
     assert (tmp_path / "feature_study_ic.parquet").exists() and (tmp_path / "feature_study_weights.parquet").exists()
 
 
@@ -354,6 +365,6 @@ def test_study_is_isolated():
 
 def test_study_settings_validated_and_outside_the_research_hash(tmp_path):
     names = {n for n in config.RUNTIME_SPEC if n.startswith("FEATURE_STUDY_")}
-    assert len(names) == 16 and not names & set(config.parameters())
+    assert len(names) == 17 and not names & set(config.parameters())
     _assert_config_error(tmp_path, _replace_assignment("FEATURE_STUDY_END", "date(2025, 6, 30)"), "HOLDOUT_START")
     _assert_config_error(tmp_path, _replace_assignment("FEATURE_STUDY_HORIZONS", "(5, 5)"), "FEATURE_STUDY_HORIZONS")

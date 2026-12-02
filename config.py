@@ -343,6 +343,7 @@ FEATURE_STUDY_TOP = 15            # features listed per table
 FEATURE_STUDY_NULL_DRAWS = 40     # chance baselines: returns re-paired across stocks (picking) or slid by
                                   # whole years within a stock (timing); beyond all of them counts
 FEATURE_STUDY_SIGNAL_FOLDS = 3    # weightage is shown only where the model beat chance in this many folds
+FEATURE_STUDY_AUTHOR = "Karthik K Prasad"   # the PDF summary's cover (owner, 2 Dec 2026); None for no name
 FEATURE_STUDY_THREADS = 16        # CPU threads for the study's regressor (fixed: results depend on it);
                                   # some cores stay free for the running system
 FEATURE_STUDY_FUNDAMENTAL_LAG_DAYS = 60   # annual results known this long after the year end (SEBI LODR)
@@ -702,6 +703,7 @@ RUNTIME_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "FEATURE_STUDY_NULL_DRAWS": (_int(10), "an int >= 10"),
     "FEATURE_STUDY_SIGNAL_FOLDS": (_int(1), "an int >= 1"),
     "FEATURE_STUDY_THREADS": (_int(1), "an int >= 1"),
+    "FEATURE_STUDY_AUTHOR": (lambda v: v is None or (isinstance(v, str) and bool(v.strip())), "a name or None"),
     "FEATURE_STUDY_FUNDAMENTAL_LAG_DAYS": (_int(0), "an int >= 0"),
 }
 

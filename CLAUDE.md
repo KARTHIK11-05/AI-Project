@@ -401,7 +401,8 @@ def against_null(observed, null) -> pd.DataFrame: ...   # null_low, null_high, b
 def weightage(rows, features, horizon, folds, *, target="fwd", seed=None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]: ...   # fwd | xs (over NIFTY); permutation drops on folds 1-4; % only with skill in FEATURE_STUDY_SIGNAL_FOLDS folds
 def fundamental_features(dates, close, statements, *, lag_days=None) -> pd.DataFrame: ...   # side study: a year known FEATURE_STUDY_FUNDAMENTAL_LAG_DAYS after its end
 def run_study(rows, stocks, folds, *, statements=None, horizons=None, n_eligible=None, snapshot=None) -> StudyResult: ...
-def render_feature_study(result) -> str: ...; def write_feature_study(result, path=None) -> Path: ...   # reports/feature_study.md, .png, _ic.parquet, _weights.parquet
+def render_feature_study(result) -> str: ...; def write_feature_study(result, path=None) -> Path: ...   # reports/feature_study.md, .png, .pdf, _ic.parquet, _weights.parquet
+def pdf_pages(result) -> list: ...; def write_feature_study_pdf(result, path) -> Path: ...   # four-page PDF from the numbers; FEATURE_STUDY_AUTHOR on the cover
 # models/feature_importance.py  (D91) — the study's regressor only
 def fit_regressor(X, y, *, seed=None): ...   # XGBRegressor, XGB_DEFAULTS shape, FEATURE_STUDY_THREADS CPU threads
 def permutation_drops(model, X, y, groups, *, score, repeats=None, seed=None) -> tuple[float, pd.Series]: ...   # base score, mean drop per group
