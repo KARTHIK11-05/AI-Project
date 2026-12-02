@@ -729,7 +729,7 @@ Done (D87). `reports/paper_vs_backtest.md` written from this machine's state: no
 
 ### GATE 5 — Operations, dashboard and paper-trading gate
 - [x] **`test_selftest_halts`**, **`test_duplicate_launch`**, **`test_shutdown_finishes_task`**, **`test_explanation_number_check`**, **`test_retrain_logged`** pass (`pytest -m "phase5 and gate"`: 14 passed; marked gate on 27 Nov).
-- [x] `pytest` (everything) is green; every gate test from Phases 0-4 still passes: the full suite on 2 Dec 2026 after the last code change (1adb81c, D90): 1,234 passed in 43.1 min (`reports/test_results.md`). Rerun if code changes before the gate closes.
+- [x] `pytest` (everything) is green; every gate test from Phases 0-4 still passes: the full suite on 2 Dec 2026 after the last code change (c0ecfc3, D91 feature study): 1,252 passed in 44.2 min (`reports/test_results.md`); 3 warnings, all an empty-legend notice from the feature study chart on noise test data. Rerun if code changes before the gate closes.
 - [x] Position monitor handles any number of open positions (`test_monitor_handles_200_open_positions`).
 - [x] Every closure appears in the learning log; every model swap shows before and after metrics (`test_five_paper_trades_close_and_match_the_trade_rule`, `test_retrain_logged`).
 - [x] `reports/paper_vs_backtest.md` saved from the paper trades so far, stating when the sample is too small (D80): none yet, too small to judge (c555d59).
