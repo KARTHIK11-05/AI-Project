@@ -47,14 +47,18 @@
     {
       "phase": 4,
       "name": "Event risk and live overlays",
-      "status": "In progress",
-      "evidence": [],
-      "verified": null
+      "status": "Complete",
+      "evidence": [
+        "reports/news_eval.md",
+        "reports/alert_volume_review.md",
+        "reports/test_results.md"
+      ],
+      "verified": "2026-12-02"
     },
     {
       "phase": 5,
       "name": "Operations, dashboard and paper-trading gate",
-      "status": "Not started",
+      "status": "In progress",
       "evidence": [],
       "verified": null
     }
@@ -123,6 +127,18 @@
     {
       "date": "2026-11-17",
       "phase": 4,
+      "action": "start",
+      "detail": ""
+    },
+    {
+      "date": "2026-12-02",
+      "phase": 4,
+      "action": "complete",
+      "detail": "reports/news_eval.md, reports/alert_volume_review.md, reports/test_results.md"
+    },
+    {
+      "date": "2026-12-02",
+      "phase": 5,
       "action": "start",
       "detail": ""
     }

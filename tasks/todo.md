@@ -600,7 +600,7 @@ Then (D90, owner, 2 Dec): the alert rules that remove the noise; replayed on the
 - [x] `reports/alert_volume_review.md` saved; the run stayed under the limit (11 alerts; busiest 24 hours 7 of 10, most on one ticker 3 of 3; window accepted at 2 days 8 hours, D89).
 - [x] Reports and scan output state that sentiment and fundamentals carry no backtest claim (`OVERLAY_NOTE`, tested in `tests/test_news_eval.py` and `tests/test_app_scan.py`).
 - [x] PRD, TRD and flow diagram match the code as built (27 Nov, by script: all 1,162 backticked module, function and config names in the PRD and TRD resolve in the code; every config value they state matches `config.py`; CLAUDE.md's 244 public names match; the flow diagram test passes).
-- [ ] Tracker shows Phase 4 Complete with evidence linked.
+- [x] Tracker shows Phase 4 Complete with evidence linked (owner signed off on 2 Dec 2026; evidence: `reports/news_eval.md`, `reports/alert_volume_review.md`, `reports/test_results.md`).
 
 ---
 
