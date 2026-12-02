@@ -769,4 +769,11 @@ Already fixed:
 - After it is recorded: re-run `python -m research.fold_runs calibrate`, `python -m decision.smc_confirm` and `python -m decision.analogs`, and re-check the calibration and threshold.
 - The Gate 3 calibration item deferred by D56 must pass here: every checked bucket within 5 points of its realised rate.
 
-Tasks: to be written from the owner's design.
+Tasks: to be written from the owner's design, as the owner hands each step over.
+
+### - [ ] Task FT.1: Feature influence study (D91, owner, 2 Dec 2026)
+The first step the owner handed over: which features go with later price moves, for the report.
+- **Tests first:** `tests/test_feature_study.py` (stocks by 2011 size only, no lookahead, nothing past 2024, the planted feature found, weightage sums to 100%, fundamentals after their lag, deterministic report, isolation).
+- **Acceptance:** `reports/feature_study.md` and `.png` saved from `python -m research.feature_study --fetch-fundamentals`; the owner has read them.
+- **Files:** `research/feature_study.py`, `models/feature_importance.py`, `tests/test_feature_study.py`, `reports/feature_study*`, `data/feature_study/fundamentals.json`.
+Done 2 Dec 2026, waiting for the owner to read it: 258 eligible, 30 drawn; 19,200 rows 2012-2024. Picking: trend, volatility and volume carry the weight at 5 and 20 days (short-term reversal beyond chance), none at 60 days; timing: the market family dominates; tiers differ. Fundamentals side study: only book-to-price beyond chance. Two method errors were found and fixed before the owner saw a report (pooled months; within-year timing), each with a test.

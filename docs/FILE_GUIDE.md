@@ -69,6 +69,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | --- | --- | --- |
 | `models/base.py` | The shape every model must have, so any model can be swapped in. | Exists |
 | `models/sentiment_model.py` | Loads FinBERT from the local cache and turns a headline into a score from -1 (negative) to +1 (positive). Used only by the sentiment agent. | Exists |
+| `models/feature_importance.py` | The feature study's model: fits a regressor and measures how much worse it gets when a feature is shuffled (D91). Nothing else uses it. | Exists |
 | `models/volatility.py` | Fits the GARCH volatility forecast, used as a feature and by the GARCH model. | Exists |
 | `models/path_sim.py` | Simulates 2,000 possible 60-day price paths per setup and counts how many reach the target before the stop; also holds what the ARIMA, ETS and GARCH models share. | Exists |
 | `models/contenders/rule_baseline.py` | The simple rule-based model that sets the floor every other model must beat. | Exists |
@@ -96,6 +97,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `research/selection.py` | The fixed rule that decides which model wins, written before any result existed. | Exists |
 | `research/holdout.py` | Makes sure the final test data is scored only once, after the settings are frozen, and logs every run. | Exists |
 | `research/paper_report.py` | Compares paper-trading results with the backtest and writes `reports/paper_vs_backtest.md`; until there are 30 closed trades over 3 months it says the sample is too small to judge (D87). | Exists |
+| `research/feature_study.py` | The isolated feature influence study: 30 stocks drawn by 2011 size, 2011-2024; which features and families go with 5, 20 and 60-day price moves, as rank correlation and weightage %; fundamentals as a side study (D91). | Exists |
 
 ## `decision/` — the scan
 
@@ -148,6 +150,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Exists (grows every task) |
 | `tests/test_e2e.py` | One run of the whole system with only the internet faked: boot, a real scan on a past date, a paper trade, the days replayed until it closes, the learning-log row, a clean shutdown (5.13). | Exists |
 | `tests/test_paper_report.py` | Checks the paper report: 30 trades over 3 months before any verdict, the 95% interval for the sample size, only trades from scans under the champion, the same report every time (5.14). | Exists |
+| `tests/test_feature_study.py` | Checks the feature study: stocks sized by 2011 only, no look past the date or past 2024, the planted feature found first, weightage summing to 100%, fundamentals only after their lag, a deterministic report, no model or state written (D91). | Exists |
 | `tests/test_price_top_up.py` | Checks the daily price top-up: it adds only new days, downloads a stock in full when Yahoo re-adjusted its history, and never takes a day's bar before its close settles (D86). | Exists |
 | `tests/test_feature_invariance.py` | Checks that no feature uses data from after its own date, on fake data and on 20 real stocks. | Exists |
 | `tests/fixtures/` | Small fixed data files used by tests: sample NSE and BSE lists, and `news_labelled.jsonl`, the frozen set of 52 real news events with their labels (4.1, D57). | Exists |
@@ -158,7 +161,12 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/` | Saved evidence produced by code: data quality, backtests, the bake-off, calibration and more. Never edited by hand. | Exists |
 | `reports/research_snapshot.md` | The research snapshot's date, file count, digest and quality counts (D81). | Exists |
 | `reports/paper_vs_backtest.md` | Paper trades so far against the out-of-sample backtest win rate, with the verdict or the statement that the sample is too small (5.14, D87). | Exists |
+| `reports/feature_study.md` | The feature influence study: the stocks, why these features, weightage by family and feature per tier and horizon, rank correlations, the fundamentals side study (D91). | Exists |
+| `reports/feature_study.png` | The study's weightage by family as bars, one panel per horizon. | Exists |
+| `reports/feature_study_ic.parquet` | Every rank correlation the study measured, per group, horizon and feature. | Exists |
+| `reports/feature_study_weights.parquet` | Every weightage the study measured, per feature and per family. | Exists |
 | `data/quality_live.txt` | The running system's latest quality report, after each weekly refresh and daily top-up; not committed (D86). | Generated |
+| `data/feature_study/fundamentals.json` | The annual statements the feature study fetched once from Yahoo, with the fetch date, so the report can be rebuilt (D91). | Exists |
 | `reports/data_quality.txt` | The quality gate's result: counts, and one line per quarantined, trimmed or missing stock. | Exists |
 | `reports/charts/` | Pictures of sample past setups, drawn by `charts/component.py` for the check by eye. | Exists |
 | `reports/harness_review.md` | The separate review of the backtest code for lookahead and off-by-one errors: what was checked, what was found and the test added for each finding. | Exists |

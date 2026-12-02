@@ -388,6 +388,24 @@ def backtest_win_rate(*, registry_root=None) -> tuple[str, float, int]: ...   # 
 def render_paper_report(summary, *, event_table_hash, universe_date) -> str: ...
 def write_paper_report(*, store=None, registry_root=None, path=None, universe_date=None) -> Path: ...   # reports/paper_vs_backtest.md
 
+# research/feature_study.py  (TRD 9.6, D91) — python -m research.feature_study [--fetch-fundamentals] [--out PATH]; isolated: research lake, to FEATURE_STUDY_END
+def size_table(tickers, *, reader=None, year=None, end=None) -> pd.DataFrame: ...   # size-year median traded value; passed funnel stage 1 that year
+def draw_stocks(sizes, *, per_tier=None, tiers=None, seed=None) -> pd.DataFrame: ...   # thirds by traded value, FEATURE_STUDY_STOCKS_PER_TIER each, SEED
+def study_rows(ticker, ohlcv, benchmark, *, end=None, horizons=None, every=None, vol_forecast=garch_vol_forecast) -> pd.DataFrame: ...   # features at the date; fwd_h, mkt_h, xs_h, end_h up to end
+def market_features(ohlcv, benchmark) -> pd.DataFrame: ...   # relative return, NIFTY return and volatility, beta, correlation, NIFTY above its SMA
+def cross_section_ic(rows, features, target) -> pd.DataFrame: ...; def by_month(per_date) -> pd.DataFrame: ...   # picking: across stocks on each date
+def ic_summary(table, *, seed=None) -> pd.DataFrame: ...   # picking: mean over months, whole-month interval, stable
+def stock_ic(rows, features, target) -> pd.DataFrame: ...; def timing_summary(rows, features, target) -> pd.DataFrame: ...   # timing: each stock over the whole period
+def relabel_null(rows, features, target, *, draws=None, seed=None) -> pd.DataFrame: ...; def shift_null(...) -> pd.DataFrame: ...   # chance baselines
+def against_null(observed, null) -> pd.DataFrame: ...   # null_low, null_high, beyond_chance
+def weightage(rows, features, horizon, folds, *, target="fwd", seed=None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]: ...   # fwd | xs (over NIFTY); permutation drops on folds 1-4; % only with skill in FEATURE_STUDY_SIGNAL_FOLDS folds
+def fundamental_features(dates, close, statements, *, lag_days=None) -> pd.DataFrame: ...   # side study: a year known FEATURE_STUDY_FUNDAMENTAL_LAG_DAYS after its end
+def run_study(rows, stocks, folds, *, statements=None, horizons=None, n_eligible=None, snapshot=None) -> StudyResult: ...
+def render_feature_study(result) -> str: ...; def write_feature_study(result, path=None) -> Path: ...   # reports/feature_study.md, .png, _ic.parquet, _weights.parquet
+# models/feature_importance.py  (D91) — the study's regressor only
+def fit_regressor(X, y, *, seed=None): ...   # XGBRegressor, XGB_DEFAULTS shape, FEATURE_STUDY_THREADS CPU threads
+def permutation_drops(model, X, y, groups, *, score, repeats=None, seed=None) -> tuple[float, pd.Series]: ...   # base score, mean drop per group
+
 # research/report.py  (TRD 8.3) — deterministic Markdown, no timestamps
 def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
@@ -497,6 +515,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Models | `models/path_sim.py` | built (2.6) |
 | Models | `models/calibration.py` | built (3.1) |
 | Models | `models/sentiment_model.py` | built (4.8): FinBERT scorer, display-only sentiment (D68) |
+| Models | `models/feature_importance.py` | built (D91): permutation importance for the feature study |
 | Models | `models/contenders/rule_baseline.py` | built (1.20) |
 | Models | `models/registry/__init__.py` | built (2.1): contender list, versioned saves, `champion.json` |
 | Models | `models/contenders/xgb.py` | built (2.5) |
@@ -514,6 +533,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/fold_runs.py` | built (2.12) |
 | Research | `research/holdout.py` | built (2.13) |
 | Research | `research/paper_report.py` | built (5.14) |
+| Research | `research/feature_study.py` | built (D91): the isolated feature influence study |
 | Decision | `decision/smc_confirm.py` | built (3.2) |
 | Decision | `decision/analogs.py` | built (3.3) |
 | Decision | `decision/gate.py` | built (3.4) |

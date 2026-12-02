@@ -325,6 +325,27 @@ NEWS_HEADLINE_WORD_MAX_NAMES = 9  # a word of the listed name used by at most th
                                   # names ("Reliance", "HDFC") names the stock in a headline
 NEWS_REPEAT_HOURS = 48            # an alerted story on the stock first seen this close
 NEWS_REPEAT_SIMILARITY = 0.25     # headline word overlap, the stock's own names left out
+# D91: the feature influence study (research/feature_study.py), isolated: it reads the frozen
+# research lake, writes its own report and tables, and changes no model, champion or live state.
+FEATURE_STUDY_TIERS = ("large", "mid", "small")   # thirds of the eligible stocks by 2011 traded value
+FEATURE_STUDY_STOCKS_PER_TIER = 10
+FEATURE_STUDY_SIZE_YEAR = 2011    # size and liquidity measured on this calendar year only (no hindsight)
+FEATURE_STUDY_END = date(2024, 12, 31)   # last day any feature or forward return may use: before HOLDOUT_START
+FEATURE_STUDY_HORIZONS = (5, 20, 60)     # trading days ahead: the forward returns studied
+FEATURE_STUDY_SAMPLE_EVERY = 5    # one sample date per this many trading days, per stock
+FEATURE_STUDY_MARKET_WINDOWS = (20, 60)  # trading days: returns relative to NIFTY, NIFTY return and volatility
+FEATURE_STUDY_BETA_DAYS = 250     # trading days for beta and correlation with NIFTY
+FEATURE_STUDY_MIN_ROWS = 8        # rows a rank correlation needs: stocks on one date, or one stock's dates in a year
+FEATURE_STUDY_PERMUTATION_REPEATS = 5
+FEATURE_STUDY_STABLE_SHARE = 0.6  # a feature whose yearly correlation keeps its overall sign in fewer
+                                  # years than this is flagged unstable
+FEATURE_STUDY_TOP = 15            # features listed per table
+FEATURE_STUDY_NULL_DRAWS = 40     # chance baselines: returns re-paired across stocks (picking) or slid by
+                                  # whole years within a stock (timing); beyond all of them counts
+FEATURE_STUDY_SIGNAL_FOLDS = 3    # weightage is shown only where the model beat chance in this many folds
+FEATURE_STUDY_THREADS = 16        # CPU threads for the study's regressor (fixed: results depend on it);
+                                  # some cores stay free for the running system
+FEATURE_STUDY_FUNDAMENTAL_LAG_DAYS = 60   # annual results known this long after the year end (SEBI LODR)
 
 # --- Reproducibility ------------------------------------------------------------------
 SEED = 42
@@ -342,6 +363,7 @@ REPORTS_DIR = ROOT / "reports"
 # the running system's quality report (weekly refresh, daily top-up), not committed: the one in
 # reports/ is Gate 0's evidence and changes only when the gate is run by hand (D86)
 LIVE_QUALITY_REPORT_PATH = ROOT / "data" / "quality_live.txt"
+FEATURE_STUDY_FUNDAMENTALS_PATH = ROOT / "data" / "feature_study" / "fundamentals.json"   # D91: fetched once
 REGISTRY_DIR = ROOT / "models" / "registry"
 TRACKER_PATH = ROOT / "tracker" / "phase_status.json"
 NEWS_LABELLED_PATH = ROOT / "tests" / "fixtures" / "news_labelled.jsonl"   # frozen (D57)
@@ -663,6 +685,24 @@ RUNTIME_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "NEWS_HEADLINE_WORD_MAX_NAMES": (_int(1), "an int >= 1"),
     "NEWS_REPEAT_HOURS": (_num(0, lo_open=True), "a number > 0"),
     "NEWS_REPEAT_SIMILARITY": (_num(0, 1, lo_open=True), "a number in (0, 1]"),
+    "FEATURE_STUDY_TIERS": (_str_tuple, "a non-empty tuple of tier names"),
+    "FEATURE_STUDY_STOCKS_PER_TIER": (_int(1), "an int >= 1"),
+    "FEATURE_STUDY_SIZE_YEAR": (_int(2000, 2100), "a year"),
+    "FEATURE_STUDY_END": (_date, "a date"),
+    "FEATURE_STUDY_HORIZONS": (lambda v: isinstance(v, tuple) and len(v) > 0 and len(set(v)) == len(v)
+                               and all(_int(1)(h) for h in v), "a tuple of distinct ints >= 1"),
+    "FEATURE_STUDY_SAMPLE_EVERY": (_int(1), "an int >= 1"),
+    "FEATURE_STUDY_MARKET_WINDOWS": (lambda v: isinstance(v, tuple) and len(v) > 0
+                                     and all(_int(2)(w) for w in v), "a tuple of ints >= 2"),
+    "FEATURE_STUDY_BETA_DAYS": (_int(20), "an int >= 20"),
+    "FEATURE_STUDY_MIN_ROWS": (_int(3), "an int >= 3"),
+    "FEATURE_STUDY_PERMUTATION_REPEATS": (_int(1), "an int >= 1"),
+    "FEATURE_STUDY_STABLE_SHARE": (_num(0, 1, lo_open=True), "a number in (0, 1]"),
+    "FEATURE_STUDY_TOP": (_int(1), "an int >= 1"),
+    "FEATURE_STUDY_NULL_DRAWS": (_int(10), "an int >= 10"),
+    "FEATURE_STUDY_SIGNAL_FOLDS": (_int(1), "an int >= 1"),
+    "FEATURE_STUDY_THREADS": (_int(1), "an int >= 1"),
+    "FEATURE_STUDY_FUNDAMENTAL_LAG_DAYS": (_int(0), "an int >= 0"),
 }
 
 # (parameters involved, rule, description)
@@ -688,6 +728,10 @@ CROSS_CHECKS: list[tuple[tuple[str, ...], Callable[[Mapping], bool], str]] = [
     (("HOLDOUT_START", "DATA_START"),
      lambda c: c["HOLDOUT_START"] > c["DATA_START"],
      "HOLDOUT_START must be after DATA_START"),
+    (("FEATURE_STUDY_END", "HOLDOUT_START", "FEATURE_STUDY_SIZE_YEAR", "DATA_START"),
+     lambda c: c["FEATURE_STUDY_END"] < c["HOLDOUT_START"]
+     and c["DATA_START"].year <= c["FEATURE_STUDY_SIZE_YEAR"] < c["FEATURE_STUDY_END"].year,
+     "FEATURE_STUDY_END must be before HOLDOUT_START (D91), and FEATURE_STUDY_SIZE_YEAR from DATA_START's year"),
     (("RR_MULTIPLE", "RISK_MIN_PCT", "MIN_TARGET_PCT"),
      lambda c: c["RR_MULTIPLE"] * c["RISK_MIN_PCT"] >= c["MIN_TARGET_PCT"],
      "RR_MULTIPLE x RISK_MIN_PCT must reach MIN_TARGET_PCT, or no trade can pass the gate"),
