@@ -18,6 +18,12 @@ its heartbeat and carries on. A shutdown comes from SIGINT, SIGTERM or SIGBREAK,
 SHUTDOWN written to `system_status`. The signal handler only records the request (no
 database write inside a handler); the main thread then sets SHUTDOWN, each thread finishes
 the cycle it is in and starts no other, the dashboard is stopped and the lock released.
+
+The run record (Task 5.15, D92): each boot writes one `runs` row (pid, start, the dead holder
+the lock found), marks when the threads start, updates `last_seen` every `RUN_SEEN_SECONDS`
+while it waits, and writes the end and its reason ("shutdown: ...", "self-test failed at
+...", or "error: ..." when an exception leaves the boot). A run with no end did not stop
+cleanly; `ops/stability.py` reads the rows. A failed write is logged and never stops the run.
 """
 from __future__ import annotations
 
@@ -140,6 +146,46 @@ def wait_for_stop(lock: InstanceLock) -> None:
         pass
 
 
+# --- The run record (Task 5.15, D92) ---------------------------------------------------
+
+class RunLog:
+    """This process's `runs` row. Every write is evidence only: one that fails is logged."""
+
+    def __init__(self, store, *, recovered_pid: int | None = None,
+                 clock: Callable[[], datetime] | None = None):
+        self.store = store
+        self.clock = clock or (lambda: datetime.now(IST))
+        started = self._now()
+        self.row = {"run_id": f"{os.getpid()}@{started}", "pid": os.getpid(),
+                    "started_at": started, "recovered_pid": recovered_pid, "last_seen": started}
+        self._seen = time.monotonic()
+        self._write()
+
+    def _now(self) -> str:
+        return self.clock().astimezone(IST).isoformat(timespec="seconds")
+
+    def _write(self, **changes) -> None:
+        self.row.update(changes)
+        try:
+            self.store.write_run(dict(self.row))
+        except Exception:                  # noqa: BLE001 - the record must not stop the system
+            log.exception("the run record could not be written")
+
+    def running(self) -> None:
+        now = self._now()
+        self._write(running_at=now, last_seen=now)
+
+    def seen(self) -> None:
+        """Updates last_seen at most every RUN_SEEN_SECONDS."""
+        if time.monotonic() - self._seen >= config.RUN_SEEN_SECONDS:
+            self._seen = time.monotonic()
+            self._write(last_seen=self._now())
+
+    def end(self, reason: str) -> None:
+        now = self._now()
+        self._write(last_seen=now, ended_at=now, end_reason=reason)
+
+
 # --- Threads and shutdown (Task 5.12, D84) ---------------------------------------------
 
 @dataclass(frozen=True)
@@ -167,9 +213,10 @@ class Controller:
     by SHUTDOWN in `system_status`; `stop()` sets SHUTDOWN and joins every thread."""
 
     def __init__(self, workers: Sequence[Worker], *, store, poll: float | None = None,
-                 clock: Callable[[], datetime] | None = None):
+                 clock: Callable[[], datetime] | None = None, run: RunLog | None = None):
         self.workers = tuple(workers)
         self.store = store
+        self.run = run
         self.poll = config.CONTROLLER_POLL_SECONDS if poll is None else poll
         self.clock = clock or (lambda: datetime.now(IST))
         self.threads: list[threading.Thread] = []
@@ -185,6 +232,8 @@ class Controller:
             thread = threading.Thread(target=self._run, args=(worker,), name=worker.name, daemon=True)
             self.threads.append(thread)
             thread.start()
+        if self.run is not None:
+            self.run.running()
 
     def request_shutdown(self, reason: str) -> None:
         if self.reason is None:
@@ -204,6 +253,8 @@ class Controller:
         """Blocks until a shutdown is asked for. A timed wait, so the main thread still runs
         signal handlers."""
         while not (self.shutdown_requested() if watch_status else self._asked.is_set()):
+            if self.run is not None:
+                self.run.seen()
             self._asked.wait(self.poll)
 
     def stop(self) -> None:
@@ -343,10 +394,14 @@ def boot(lock: InstanceLock | None, *, store=None, dashboard=start_dashboard,
     EXIT_SELFTEST_FAILED when the self-test stopped the boot. `selftest(store)` and the
     workers stand in for the real ones in tests."""
     store = store if store is not None else StateStore()
+    recovered = getattr(lock, "recovered", None)
+    run = RunLog(store, recovered_pid=recovered.get("pid") if recovered else None)
     controller = Controller(workers if workers is not None else default_workers(store),
-                            store=store, poll=poll)
-    proc = dashboard() if dashboard is not None else None
+                            store=store, poll=poll, run=run)
+    proc = None
+    ended = None
     try:
+        proc = dashboard() if dashboard is not None else None
         with signal_handlers(controller.request_shutdown) if signals else nullcontext():
             if proc is not None:
                 print(f"dashboard: http://localhost:{config.DASHBOARD_PORT}", flush=True)
@@ -359,8 +414,8 @@ def boot(lock: InstanceLock | None, *, store=None, dashboard=start_dashboard,
             print(result.summary(), flush=True)
             if not result.passed:
                 failed = result.checks[-1]
-                store.set_system_status(SystemStatus.SHUTDOWN,
-                                        detail=f"self-test failed at {failed.name}: {failed.detail}")
+                ended = f"self-test failed at {failed.name}: {failed.detail}"
+                store.set_system_status(SystemStatus.SHUTDOWN, detail=ended)
                 print(f"self-test FAILED at {failed.name}: nothing was started", flush=True)
                 hold = proc is not None if hold_on_failure is None else hold_on_failure
                 if hold:
@@ -374,13 +429,20 @@ def boot(lock: InstanceLock | None, *, store=None, dashboard=start_dashboard,
             print(f"shutting down ({controller.reason}): each thread finishes its current task",
                   flush=True)
             controller.stop()
+            ended = f"shutdown: {controller.reason or 'stopped'}"
             print("stopped cleanly", flush=True)
             return EXIT_OK
+    except BaseException as exc:
+        ended = f"error: {type(exc).__name__}: {exc}"
+        raise
     finally:
-        if controller.threads:
-            controller.stop()              # does nothing after a clean stop
-        if proc is not None:
-            stop_dashboard(proc)
+        try:
+            if controller.threads:
+                controller.stop()          # does nothing after a clean stop
+            if proc is not None:
+                stop_dashboard(proc)
+        finally:
+            run.end(ended or "error: the boot ended without a reason")
 
 
 _default_boot = boot

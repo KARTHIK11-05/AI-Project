@@ -162,7 +162,7 @@ Shared fixtures (built in Task 0.1 and 1.1, in `tests/conftest.py`): a seeded sy
 |  | 5B Reasoning and dashboard | 5.6-5.9 | Checkpoint 5B |
 |  | 5C Controller | 5.10-5.13 | Checkpoint 5C |
 |  | 5D Paper report | 5.14 | **Gate 5** |
-|  | 5E Paper-trading period, after the January 2027 submission (D80) | 5.15-5.16 | Checkpoint 5E |
+|  | 5E Paper-trading period, after the January 2027 submission (D80); the stability log's code is built before it (D92) | 5.15-5.16 | Checkpoint 5E |
 | Final training (reserved, D50) | Federated learning, designed by the owner | none yet | Set when the design is handed over |
 
 Every gate also carries the PRD section 12 item: PRD, TRD and flow diagram match the code as built, and `tracker/phase_status.json` is updated by code with the evidence linked.

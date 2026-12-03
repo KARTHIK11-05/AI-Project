@@ -140,6 +140,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `ops/system_controller.py` | Starts the whole system, makes sure only one copy runs, and shuts it down cleanly. Only one copy runs (5.10, D82); it starts the dashboard, runs the self-test, runs the four background jobs (positions, watchlist, news, maintenance) and stops them cleanly on Ctrl+C (5.12, D84). | Exists |
 | `trading_v2.lock`, `trading_v2.lock.holder.json` | The lock that keeps a second copy of the system from starting, and the note of which process holds it (D82). Created while the system runs. Not kept in git. | Created at run time |
 | `ops/selftest.py` | Checks at start-up that everything the system needs is working: settings, prices, the model, calibration, the state database, the news feeds and Ollama. Stops at the first problem and shows it on the Status page (`python -m ops.selftest`, D83). | Exists |
+| `ops/stability.py` | Writes the stability log from the record the controller keeps of each start and stop: crashes (a power cut included), two copies running at once, and the run of clean NSE trading days toward the 30 the paper period needs, with each week's alerts and paper trades (`python -m ops.stability`, 5.15, D92). | Exists |
 | `ops/selftest_event.json` | One fixed past event (GSFC.NS, 2 January 2017) that the self-test asks the champion model to score, to prove the saved model really works (D83). | Exists |
 
 ## Tests, evidence and tracking
@@ -149,6 +150,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tests/conftest.py` | Shared test helpers: fake price data, a fake Yahoo that counts its calls, a file walker for the source-scan tests, hand-built trade paths, the feature lookahead checks and a fake price reader. | Exists |
 | `tests/test_*.py` | One test file per module. Each proves that module does what the plan says. | Exists (grows every task) |
 | `tests/test_e2e.py` | One run of the whole system with only the internet faked: boot, a real scan on a past date, a paper trade, the days replayed until it closes, the learning-log row, a clean shutdown (5.13). | Exists |
+| `tests/test_stability.py` | Checks the stability log: a clean stop, a crash found by the next start, an error, two copies at once; only trading days count, a weekend crash breaks the next one; the controller records each run (5.15, D92). | Exists |
 | `tests/test_paper_report.py` | Checks the paper report: 30 trades over 3 months before any verdict, the 95% interval for the sample size, only trades from scans under the champion, the same report every time (5.14). | Exists |
 | `tests/test_feature_study.py` | Checks the feature study: stocks sized by 2011 only, no look past the date or past 2024, the planted feature found first, weightage summing to 100%, fundamentals only after their lag, a deterministic report, no model or state written (D91). | Exists |
 | `tests/test_price_top_up.py` | Checks the daily price top-up: it adds only new days, downloads a stock in full when Yahoo re-adjusted its history, and never takes a day's bar before its close settles (D86). | Exists |
@@ -160,6 +162,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tracker/suite_report.py` | Runs the tests and writes their results as tables (`python -m tracker.suite_report`). | Exists |
 | `reports/` | Saved evidence produced by code: data quality, backtests, the bake-off, calibration and more. Never edited by hand. | Exists |
 | `reports/research_snapshot.md` | The research snapshot's date, file count, digest and quality counts (D81). | Exists |
+| `reports/stability_log.md` | Each controller run and how it ended, crashes and lock violations, clean NSE trading days and the longest streak against the 30-day target, each week's alerts and paper trades, and the heartbeats now (5.15, D92). | Generated |
 | `reports/paper_vs_backtest.md` | Paper trades so far against the out-of-sample backtest win rate, with the verdict or the statement that the sample is too small (5.14, D87). | Exists |
 | `reports/feature_study.md` | The feature influence study: the stocks, why these features, weightage by family and feature per tier and horizon, rank correlations, the fundamentals side study (D91). | Exists |
 | `reports/feature_study.png` | The study's weightage by family as bars, one panel per horizon. | Exists |

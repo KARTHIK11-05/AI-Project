@@ -745,7 +745,8 @@ Operational task: at least three months and at least 30 closed paper trades on n
 - **Tests first:** `test_stability_log_detects_crash_or_lock_violation` (the query behind the stability figure).
 - **Acceptance:** a weekly check of heartbeats, alerts and the learning page is logged; any crash or failing test reopens the phase it belongs to; 30 consecutive days with no crash and no lock violation are recorded.
 - **Verify:** `pytest` weekly; read `reports/stability_log.md`.
-- **Depends on:** 5.14. **Files:** `reports/stability_log.md`, `tests/test_stability.py`. **Size:** S (three months elapsed)
+- **Depends on:** 5.14. **Files:** `ops/stability.py`, `core/state.py` (`runs`), `ops/system_controller.py` (`RunLog`), `reports/stability_log.md`, `tests/test_stability.py`. **Size:** S (three months elapsed)
+Code built 3 Dec 2026 (D92): the controller records each run; `python -m ops.stability` writes the log. Only NSE trading days count; a stop without a clean shutdown, a power cut included, is a crash. The three months themselves follow the submission.
 
 ### - [ ] Task 5.16: Go/no-go
 - **Acceptance:** `reports/paper_vs_backtest.md` generated; any gap outside the interval investigated and written up; the go/no-go decision is written in the PRD decision log.

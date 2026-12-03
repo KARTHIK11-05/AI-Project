@@ -37,7 +37,7 @@ CORE, used by every lane:  config.py · trade_rule.py · state.py (SQLite) · ca
              news: news_agent.py · source_verifier.py · event_classifier.py · impact_assessor.py
                    news_eval.py · sentiment.py · alert_volume.py ──► alerts, and the stage 5 event veto in lane 4
                    sentiment.py scores with FinBERT (models/sentiment_model.py); cards only, never the score
-             ops: system_controller.py · selftest.py
+             ops: system_controller.py · selftest.py · stability.py (runs ──► stability log)
                                                                                    │
 7 LEARNING   learning.py (log, drift, retrain) · paper_report.py
              └── challenger ──► back to lane 3; it must beat the champion to replace it
@@ -131,6 +131,7 @@ trading-system-v2/
   ops/
     system_controller.py    lock, self-test, threads, shutdown
     selftest.py             boot checks
+    stability.py            stability log from the run record (D92)
   app.py                    Streamlit dashboard
   ui/                       dashboard pages and chat box
   charts/                   Lightweight Charts component, self-hosted
@@ -690,6 +691,8 @@ A Confirmed event rated high or critical within the last 72 hours makes Stage 5 
 
 *Threads and shutdown, exactly (D84).* `main` calls `boot(lock, *, store=None, dashboard=start_dashboard, stop_dashboard=stop_dashboard, selftest=None, workers=None, signals=True, poll=None, hold_on_failure=None) -> int` while the lock is held, and returns its exit code. `start_dashboard()` runs `streamlit run app.py` headless on `DASHBOARD_PORT` with `--browser.gatherUsageStats false`. The self-test runs next; a failure sets SHUTDOWN with the detail "self-test failed at <check>: <detail>", starts no thread and, while the dashboard is up, waits for a signal before returning `EXIT_SELFTEST_FAILED` (2). After a pass, `Controller(workers, *, store, poll=None, clock=None).start()` sets RUNNING (before the threads, so a status left by the last run cannot stop or pause them) and starts one daemon thread per `Worker(name, interval, task)`, named after the worker's heartbeat. `default_workers(store, *, reader=None, jobs=None)` gives `position_monitor` (`POSITION_MONITOR_INTERVAL_SECONDS`, passing the last run so the once-after-the-close cycle runs once), `watchlist_monitor` (`WATCHLIST_MONITOR_INTERVAL_SECONDS`), `news_agent` (`NEWS_CYCLE_INTERVAL_SECONDS`, through `news_cycle`, which writes the same heartbeat as `python -m agents.news_agent cycle`) and `maintenance` (`MAINTENANCE_INTERVAL_SECONDS`, `run_due`). Each cycle a thread reads `system_status`: SHUTDOWN or a shutdown request ends the thread; DOWNLOADING or MAINTENANCE skips the task and writes the heartbeat with no error; otherwise `task(now)` runs, and an exception is logged and written to the heartbeat as "<Type>: <message>" before the next cycle. Between cycles a thread waits in steps of `CONTROLLER_POLL_SECONDS`, looking for a shutdown at each. `signal_handlers` routes SIGINT, SIGTERM and SIGBREAK to `Controller.request_shutdown(name)`, which only sets a flag; `wait()` returns on that flag or on SHUTDOWN in `system_status` (the dashboard's way); `stop()` sets SHUTDOWN (detail "shutdown: <reason>"), joins every thread as it finishes its cycle, and sets SHUTDOWN again if a job put back the status it found. The dashboard is then stopped (`DASHBOARD_STOP_SECONDS` before it is killed) and `main` releases the lock. The runtime settings sit in `config.RUNTIME_SPEC`: validated on import, returned by `config.runtime_parameters()`, and outside `config_hash`.
 
+*Run record and stability log, exactly (D92).* `boot` opens a `RunLog(store, *, recovered_pid=None, clock=None)` before the dashboard: one `runs` row with run_id `<pid>@<IST start>`, pid, `started_at`, `recovered_pid` (the pid in `lock.recovered`, else None) and `last_seen`. `Controller(..., run=None)` calls `run.running()` after starting the threads (`running_at`) and `run.seen()` on each wait step, which writes `last_seen` at most every `RUN_SEEN_SECONDS`. When `boot` returns or raises, `run.end(reason)` writes `ended_at` and `end_reason`: "shutdown: <reason>", "self-test failed at <check>: <detail>", or "error: <Type>: <message>" when an exception leaves the boot. Every write goes through `StateStore.write_run` (upsert on run_id); one that fails is logged and the system carries on. `ops/stability.py` (`python -m ops.stability [--db PATH] [--out PATH]`) reads the rows: `classify_runs(rows) -> (verdicts, incidents)` gives each run's ending (clean; crash: an "error:" end, or no end and the next start's `recovered_pid` is its pid; unexplained: no end and the next start did not find it dead; open: the latest run with no end) and the incidents in time order (a crash at the run's last sighting; a lock violation at a start before an earlier run's `ended_at` or right after an unexplained run). `day_table(verdicts, incidents, calendar, *, now)` has one row per NSE trading day (the position monitor's `market_calendar`) whose session has closed by `now`, from the first whose close is after the first start: `ran` when a run's threads were up (`running_at` to its end or last sighting) for part of `MARKET_OPEN`-`MARKET_CLOSE`, the crashes and violations after the previous trading day's close up to its own, and `clean` when it ran with neither. `streaks(days) -> (current, longest)`; the target is `STABILITY_DAYS` consecutive clean days. `weekly_table(days, *, store)` adds per week the alerts sent (`news_events.alerted_at`) and paper trades opened (`entry_date`) and closed (`exit_date`). `render_stability_log(*, store, now, calendar=None)` and `write_stability_log(*, store=None, now=None, calendar=None, path=None)` give `reports/stability_log.md`: summary, incidents, runs, weeks, trading days and the heartbeats now; it states it is no track record, prints `config_hash()`, and is the same text for the same state and `now`.
+
 ### 12.2 Background threads
 
 | Thread | Interval | Job |
@@ -769,6 +772,7 @@ Prices and research outputs are Parquet files; everything that changes at runtim
 | File | `models/registry/champion.json` | model\_name, version, model\_path, calibration\_path, threshold, quadrant medians, trained\_through, event\_table\_hash |
 | SQLite | `system_status` | status, updated\_at, detail |
 | SQLite | `heartbeats` | thread, last\_beat, last\_error |
+| SQLite | `runs` | run\_id, pid, started\_at, recovered\_pid, running\_at, last\_seen, ended\_at, end\_reason (D92) |
 | SQLite | `quarantine` | ticker, check\_failed, detail, since |
 | SQLite | `scans` | scan\_id, asof, model\_version, stage\_counts, wait, created\_at |
 | SQLite | `candidates` | scan\_id, ticker, bucket (immediate or watchlist), record (full candidate record as JSON) |
@@ -813,5 +817,6 @@ Each PRD gate item maps to one row here. A phase is Complete when every row for 
 | 5 | `test_explanation_number_check` | An explanation with an invented number is rejected. |
 | 5 | `test_retrain_logged` | Every retrain writes a `retrain_log` row with both versions. |
 | 5 | `reports/paper_vs_backtest.md` | Paper trades so far against the backtest; a small sample is stated as such (D80). |
+| 5 | `test_stability_log_detects_crash_or_lock_violation`, `reports/stability_log.md` | Crashes and lock violations are counted from the run record; 30 consecutive clean NSE trading days (D92). |
 | 5E | `reports/paper_vs_backtest.md`, go/no-go note | After the submission: 30 trades over 3 months, decision recorded (D80). |
 | All | Docs check at each gate | PRD, TRD and flow diagram match the code as built. |

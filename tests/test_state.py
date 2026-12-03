@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TRD_TABLES = {
     "system_status": ["status", "updated_at", "detail"],
     "heartbeats": ["thread", "last_beat", "last_error"],
+    "runs": ["run_id", "pid", "started_at", "recovered_pid", "running_at", "last_seen",
+             "ended_at", "end_reason"],                                        # D92
     "quarantine": ["ticker", "check_failed", "detail", "since"],
     "scans": ["scan_id", "asof", "model_version", "stage_counts", "wait", "created_at"],
     "candidates": ["scan_id", "ticker", "bucket", "record"],
@@ -123,6 +125,15 @@ def test_heartbeat_upserts(store):
     store.write_heartbeat("news", last_error="timeout")
     rows = store.query("SELECT * FROM heartbeats")
     assert len(rows) == 1 and rows[0]["last_error"] == "timeout"
+
+
+def test_run_upserts_by_run_id(store):
+    """D92: a run is written at the start and updated as it runs and ends."""
+    store.write_run({"run_id": "7@t0", "pid": 7, "started_at": "t0"})
+    store.write_run({"run_id": "7@t0", "pid": 7, "started_at": "t0", "running_at": "t1",
+                     "last_seen": "t2", "ended_at": "t3", "end_reason": "shutdown: SIGINT"})
+    rows = store.query("SELECT * FROM runs")
+    assert len(rows) == 1 and rows[0]["ended_at"] == "t3" and rows[0]["recovered_pid"] is None
 
 
 def test_replace_quarantine_replaces_whole_list(store):

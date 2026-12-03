@@ -305,6 +305,9 @@ PRICE_TOP_UP_TOLERANCE_PCT = 0.01        # an overlapping close off by more: Yah
 PAPER_MIN_TRADES = 30             # closed paper trades before any verdict
 PAPER_MIN_MONTHS = 3              # from the first entry to the last exit
 PAPER_INTERVAL_LEVEL = 0.95       # central Binomial interval of wins at the backtest win rate
+# D92 (Task 5.15): the stability log, ops/stability.py
+RUN_SEEN_SECONDS = 60             # how often a running controller updates its run's last_seen
+STABILITY_DAYS = 30               # PRD: consecutive clean NSE trading days the paper period needs
 # D90: what a story due an alert must also pass (agents/news_agent.alert_block); alerts only,
 # so outside the research record. The headline must name the stock; it is no broker view or
 # list; it is no reworded repeat of an alert on the stock within NEWS_REPEAT_HOURS.
@@ -681,6 +684,8 @@ RUNTIME_SPEC: dict[str, tuple[Callable[[object], bool], str]] = {
     "PAPER_MIN_TRADES": (_int(1), "an int >= 1"),
     "PAPER_MIN_MONTHS": (_int(1), "an int >= 1"),
     "PAPER_INTERVAL_LEVEL": (lambda v: _num(0, 1)(v) and 0 < v < 1, "a number in (0, 1)"),
+    "RUN_SEEN_SECONDS": (_num(0, lo_open=True), "a number > 0"),
+    "STABILITY_DAYS": (_int(1), "an int >= 1"),
     "NEWS_NAME_ALIASES": (_aliases, "a tuple of (ticker, tuple of names) with distinct tickers"),
     "NEWS_VIEW_PATTERNS": (_regexes, "a tuple of regular expressions"),
     "NEWS_HEADLINE_WORD_MAX_NAMES": (_int(1), "an int >= 1"),

@@ -453,6 +453,14 @@ class Controller:   # Controller(workers, *, store, poll=None, clock=None); star
 def default_workers(store, *, reader=None, jobs=None) -> tuple[Worker, ...]: ...   # position_monitor, watchlist_monitor, news_agent, maintenance
 # Worker(name, interval, task(now)); a cycle is skipped on DOWNLOADING or MAINTENANCE, an exception goes to the heartbeat; news_cycle(store, *, now) -> cycle record
 
+# ops/stability.py  (TRD 12.1, Task 5.15, D92) — python -m ops.stability [--db PATH] [--out PATH]; reads the runs table
+def classify_runs(rows) -> tuple[list[RunVerdict], list[Incident]]: ...   # ending clean | crash | unexplained | open; incidents crash | lock_violation
+def day_table(verdicts, incidents, calendar, *, now) -> pd.DataFrame: ...   # NSE trading days only: date, ran, crashes, violations, clean
+def streaks(days) -> tuple[int, int]: ...   # (current, longest) clean trading days; STABILITY_DAYS meets the target
+def weekly_table(days, *, store) -> pd.DataFrame: ...   # per week: stability, alerts sent, paper trades opened and closed
+def render_stability_log(*, store, now, calendar=None) -> str: ...; def write_stability_log(*, store=None, now=None, calendar=None, path=None) -> Path: ...   # reports/stability_log.md
+# ops/system_controller.py: RunLog(store, *, recovered_pid=None, clock=None): running(), seen(), end(reason); boot writes one runs row per start (D92)
+
 # ops/selftest.py  (TRD 12.1 step 3, Task 5.11, D83) — python -m ops.selftest [--db PATH]
 def run_selftest(*, store, now=None, reader=None, registry_root=None, feeds=None, fetch=None, get=None) -> SelfTestResult: ...   # CHECKS in order, stops at the first failure; selftest heartbeat
 def fixture_event() -> pd.DataFrame: ...   # ops/selftest_event.json: the event the champion scores
@@ -472,6 +480,7 @@ class StateStore:
     def query(self, sql: str, params: Sequence = ()) -> list[dict]: ...   # SELECT only
     def set_system_status(self, status: SystemStatus | str, detail: str = "") -> None: ...
     def get_system_status(self) -> dict | None: ...
+    def write_run(self, run: Mapping) -> None: ...   # D92: the runs table, upsert on run_id
 
 # tracker/  (PRD 7) — also `python -m tracker {status,start,evidence,complete,reopen}`
 class Tracker:
@@ -560,5 +569,6 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Dashboard | `charts/component.py` | built (1.21) |
 | Ops | `ops/system_controller.py` | built: lock (5.10); threads and shutdown (5.12) |
 | Ops | `ops/selftest.py` | built (5.11) |
+| Ops | `ops/stability.py` | built (5.15 code, D92): the stability log |
 
 Layer rule: a module may import only from lanes above it in this table's order (config, core, data, features, models, research, decision, agents, dashboard, ops). `tracker/` imports only `config`.

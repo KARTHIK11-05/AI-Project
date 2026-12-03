@@ -48,6 +48,18 @@ SCHEMA: dict[str, str] = {
         thread      TEXT PRIMARY KEY,
         last_beat   TEXT NOT NULL,
         last_error  TEXT""",
+    # D92: one row per controller start (ops/system_controller.py), read by ops/stability.py.
+    # recovered_pid is the dead holder the lock found; running_at is None when the boot
+    # stopped at the self-test; an end that never came marks a run that did not stop cleanly.
+    "runs": """
+        run_id        TEXT PRIMARY KEY,
+        pid           INTEGER NOT NULL,
+        started_at    TEXT NOT NULL,
+        recovered_pid INTEGER,
+        running_at    TEXT,
+        last_seen     TEXT,
+        ended_at      TEXT,
+        end_reason    TEXT""",
     "quarantine": """
         ticker       TEXT NOT NULL,
         check_failed TEXT NOT NULL,
@@ -196,6 +208,7 @@ class StateStore:
     WRITERS: dict[str, str] = {
         "system_status": "set_system_status",
         "heartbeats": "write_heartbeat",
+        "runs": "write_run",
         "quarantine": "replace_quarantine",
         "scans": "write_scan",
         "candidates": "write_candidates",
@@ -354,6 +367,11 @@ class StateStore:
             self._insert(conn, "heartbeats",
                          {"thread": thread, "last_beat": at or _now(), "last_error": last_error},
                          upsert_key=["thread"])
+
+    def write_run(self, run: Mapping[str, Any]) -> None:
+        """Adds a controller run, or updates it (threads started, last seen, ended), by run_id."""
+        with self._write() as conn:
+            self._insert(conn, "runs", run, upsert_key=["run_id"])
 
     def replace_quarantine(self, rows: Iterable[tuple[str, str, str, str]]) -> None:
         """Replaces the whole quarantine list with (ticker, check_failed, detail, since) rows."""
