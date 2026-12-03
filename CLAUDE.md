@@ -9,6 +9,8 @@ Read this first in every coding session. It names every module and public functi
 3. **Stop and report after every sub-phase** (checkpoint or gate). Do not start the next sub-phase until the owner says so.
    Owner exception for the three-day sprint (D72, 25 Nov 2026): Phase 5 code starts before Gate 4 closes; Checkpoints 5A and 5C are reported briefly without stopping; Checkpoint 5B and every gate still stop.
    Owner decision D80 (25 Nov 2026): the paper is submitted in January 2027, so Gate 5 closes on the built system; the three-month paper-trading period and the go/no-go (Tasks 5.15-5.16) move to sub-phase 5E after the submission. Never describe backtest or holdout results as a live track record.
+   D93 (3 Dec 2026): the paper-trading period (5E, Tasks 5.15-5.16) is dropped; nothing is left to build for it. The stability log and paper report stay built.
+   Launcher (D93): `start_trading.bat`, the desktop shortcut's target, starts the system if needed and opens the dashboard.
    D85 (26 Nov 2026): no automatic retrain before `AUTO_RETRAIN_HOLD_UNTIL` (2027-02-01), so xgb v2 stays the champion the paper describes.
    D81 (26 Nov 2026): research reads the frozen snapshot `data/lake_research/` (prices to 2026-11-25), never the live lake the weekly refresh rewrites; a new snapshot needs a new decision.
 4. End by updating the tracker through `python -m tracker`, never by hand.

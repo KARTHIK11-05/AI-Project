@@ -736,28 +736,18 @@ Done (D87). `reports/paper_vs_backtest.md` written from this machine's state: no
 - [x] PRD, TRD and flow diagram match the code as built (27 Nov, same check as Gate 4; one argument name fixed in e086be9).
 - [x] Tracker shows Phase 5 Complete with evidence linked: owner signed off Gate 5 on 2 Dec 2026; evidence `reports/test_results.md`, `reports/paper_vs_backtest.md`. Sub-phase 5E follows the January submission (D80).
 
-## Sub-phase 5E: Paper-trading period (after the January 2027 submission, D80)
+## Sub-phase 5E: Paper-trading period — dropped (D93, owner, 3 Dec 2026)
 
-The system keeps running and logging paper trades; these follow the submission and need no new code.
+Not enough time before the January 2027 submission, so the three-month period and the go/no-go are not done. What was built stays and keeps its tests: paper trades can still be taken, and `python -m research.paper_report` and `python -m ops.stability` still write their reports.
 
-### - [ ] Task 5.15: Paper-trading period
-Operational task: at least three months and at least 30 closed paper trades on new data.
-- **Tests first:** `test_stability_log_detects_crash_or_lock_violation` (the query behind the stability figure).
-- **Acceptance:** a weekly check of heartbeats, alerts and the learning page is logged; any crash or failing test reopens the phase it belongs to; 30 consecutive days with no crash and no lock violation are recorded.
-- **Verify:** `pytest` weekly; read `reports/stability_log.md`.
-- **Depends on:** 5.14. **Files:** `ops/stability.py`, `core/state.py` (`runs`), `ops/system_controller.py` (`RunLog`), `reports/stability_log.md`, `tests/test_stability.py`. **Size:** S (three months elapsed)
-Code built 3 Dec 2026 (D92): the controller records each run; `python -m ops.stability` writes the log. Only NSE trading days count; a stop without a clean shutdown, a power cut included, is a crash. The three months themselves follow the submission.
+### Task 5.15: Paper-trading period — dropped (D93)
+The stability log's code was built first (3 Dec 2026, D92): the controller records each run (`runs`, `RunLog`); `python -m ops.stability` writes `reports/stability_log.md`; `tests/test_stability.py` includes `test_stability_log_detects_crash_or_lock_violation`. The three months of paper trading are not run.
 
-### - [ ] Task 5.16: Go/no-go
-- **Acceptance:** `reports/paper_vs_backtest.md` generated; any gap outside the interval investigated and written up; the go/no-go decision is written in the PRD decision log.
-- **Verify:** read the report and the decision.
-- **Depends on:** 5.15. **Files:** `reports/paper_vs_backtest.md`, `docs/PRD v2 ...md`. **Size:** S
+### Task 5.16: Go/no-go — dropped (D93)
+No go/no-go decision is made; the paper never describes backtest or holdout results as a live track record (D80).
 
-### Checkpoint 5E
-- [ ] At least 30 closed paper trades over at least 3 months.
-- [ ] `reports/paper_vs_backtest.md` saved; any gap outside tolerance investigated.
-- [ ] 30 consecutive days with no crash and no lock violation.
-- [ ] Go/no-go decision written down.
+### Launcher (D93)
+`start_trading.bat` and a desktop shortcut "Trading System v2": start the system if it is not running, then open the dashboard. Checked: the port comes from `config.DASHBOARD_PORT`; with the lock held the launch says the system is already running.
 
 ---
 

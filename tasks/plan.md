@@ -162,7 +162,7 @@ Shared fixtures (built in Task 0.1 and 1.1, in `tests/conftest.py`): a seeded sy
 |  | 5B Reasoning and dashboard | 5.6-5.9 | Checkpoint 5B |
 |  | 5C Controller | 5.10-5.13 | Checkpoint 5C |
 |  | 5D Paper report | 5.14 | **Gate 5** |
-|  | 5E Paper-trading period, after the January 2027 submission (D80); the stability log's code is built before it (D92) | 5.15-5.16 | Checkpoint 5E |
+|  | 5E Paper-trading period: dropped (D93); the stability log's code was built (D92) | 5.15-5.16 (dropped) | none |
 | Final training (reserved, D50) | Federated learning, designed by the owner | none yet | Set when the design is handed over |
 
 Every gate also carries the PRD section 12 item: PRD, TRD and flow diagram match the code as built, and `tracker/phase_status.json` is updated by code with the evidence linked.
@@ -207,7 +207,7 @@ None of these block Phase 0. Each names the task where it must be settled.
 7. **Alert limit.** The Phase 4 gate reviews alert volume "against a set limit" that is not given. I plan 3 alerts per ticker per day and 20 per day in total, held in `config.py` (Task 4.6).
 8. **Paper-versus-backtest tolerance.** The Phase 5 gate says "any gap outside tolerance" without a number. I plan to use the PRD section 8 rule: paper win rate inside the backtest's 95% interval for the sample size (Task 5.14).
 9. **Future NSE holidays.** `core/calendar.py` knows past holidays from the NIFTY date index but needs a supplied list for dates after the lake ends. Nothing in Phases 0-4 needs future dates. I plan to load NSE's published holiday list when the position monitor is built (Task 5.1), held in config.
-10. **Final training (D50).** Reserved for the owner. To settle when the design is handed over: the federated method and its gate, how it fits the quarterly retrain, and whether paper trading (5E, after the submission, D80) waits for the final model.
+10. **Final training (D50).** Reserved for the owner. To settle when the design is handed over: the federated method and its gate, how it fits the quarterly retrain, and whether paper trading waits for the final model (the 5E period itself was dropped, D93).
 11. **Research data (D81).** Settled on 26 Nov 2026: Yahoo revises old prices, so research reads a frozen copy (`data/lake_research/`, `python -m data.snapshot`) and the research record was rebuilt on it once, with the tuning unchanged (`research.fold_runs rebind`) and a second holdout run under D81.
 12. **Fresh prices for the live system (D86).** Settled on 27 Nov 2026: a daily top-up after 16:30 IST (and on the dashboard's Update prices now button) adds the latest days between weekly full refreshes; a stock whose stored closes Yahoo has re-adjusted is downloaded in full instead. Open: how late Yahoo publishes some stocks' bars, which decides whether a morning run is added.
 13. **Gaps in the news trial's cycle log (D88).** Settled on 1 Dec 2026: the alert-volume review states the hours at either end of the window with no cycle (`read_cycles` takes `now`); the gap between cycles is measured as before.
