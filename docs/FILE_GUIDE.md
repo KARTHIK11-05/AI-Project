@@ -80,8 +80,9 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `models/contenders/lstm.py` | The LSTM neural network model: one network for all stocks that reads the last 60 days of 20 daily measures before each setup; three copies are averaged. | Exists |
 | `models/calibration.py` | Adjusts model scores so that "70%" really means about 70%. Every step of the adjustment rests on at least 100 past events. | Exists |
 | `models/registry/__init__.py` | Lists the models that can compete, saves and loads each one by name and version, and reads and writes `champion.json`. | Exists |
+| `models/registry/xgb/` | The trained XGBoost models: `v1` (the first interim champion) and `v2` (the champion now), each with its model, calibration, SMC adjustment and analog pool. In git since D95 so a clone runs the same champion. | Exists |
 | `models/registry/frozen_params.json` | Every model's tuned settings per period, frozen before the holdout is touched. | Exists |
-| `models/registry/` | Saved models (kept out of git), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` exists (xgb v1, accepted by the mentor; D46), complete since Phase 3 (D47-D49) |
+| `models/registry/` | Saved models (kept out of git, except `xgb/` since D95), plus `champion.json`, which names the model currently in use. | Folder exists; `champion.json` exists (xgb v1, accepted by the mentor; D46), complete since Phase 3 (D47-D49) |
 
 ## `research/` — testing models fairly
 
@@ -97,6 +98,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `research/selection.py` | The fixed rule that decides which model wins, written before any result existed. | Exists |
 | `research/holdout.py` | Makes sure the final test data is scored only once, after the settings are frozen, and logs every run. | Exists |
 | `research/paper_report.py` | Compares paper-trading results with the backtest and writes `reports/paper_vs_backtest.md`; until there are 30 closed trades over 3 months it says the sample is too small to judge (D87). | Exists |
+| `research/study_pdfs.py` | Turns the bake-off into two PDFs for study, from the saved results: the bake-off report, and the technical metrics (accuracy, precision, recall, confusion matrix, ROC-AUC, Brier, profit factor and more) for 2017-2024 and the holdout (`python -m research.study_pdfs`, D95). | Exists |
 | `research/feature_study.py` | The isolated feature influence study: 30 stocks drawn by 2011 size, 2011-2024; which features and families go with 5, 20 and 60-day price moves, as rank correlation and weightage %; fundamentals as a side study (D91). | Exists |
 
 ## `decision/` — the scan
@@ -153,6 +155,7 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `tests/test_e2e.py` | One run of the whole system with only the internet faked: boot, a real scan on a past date, a paper trade, the days replayed until it closes, the learning-log row, a clean shutdown (5.13). | Exists |
 | `tests/test_stability.py` | Checks the stability log: a clean stop, a crash found by the next start, an error, two copies at once; only trading days count, a weekend crash breaks the next one; the controller records each run (5.15, D92). | Exists |
 | `tests/test_paper_report.py` | Checks the paper report: 30 trades over 3 months before any verdict, the 95% interval for the sample size, only trades from scans under the champion, the same report every time (5.14). | Exists |
+| `tests/test_study_pdfs.py` | Checks the study PDFs: each metric against its definition and scikit-learn, key points taken from the numbers, long tables split across pages, the same bytes every time (D95). | Exists |
 | `tests/test_feature_study.py` | Checks the feature study: stocks sized by 2011 only, no look past the date or past 2024, the planted feature found first, weightage summing to 100%, fundamentals only after their lag, a deterministic report, no model or state written (D91). | Exists |
 | `tests/test_price_top_up.py` | Checks the daily price top-up: it adds only new days, downloads a stock in full when Yahoo re-adjusted its history, and never takes a day's bar before its close settles (D86). | Exists |
 | `tests/test_feature_invariance.py` | Checks that no feature uses data from after its own date, on fake data and on 20 real stocks. | Exists |
@@ -167,6 +170,8 @@ Last updated: 2026-11-13 (Phase 1, sub-phase 1C).
 | `reports/paper_vs_backtest.md` | Paper trades so far against the out-of-sample backtest win rate, with the verdict or the statement that the sample is too small (5.14, D87). | Exists |
 | `reports/feature_study.md` | The feature influence study: the stocks, why these features, weightage by family and feature per tier and horizon, rank correlations, the fundamentals side study (D91). | Exists |
 | `reports/feature_study.png` | The study's weightage by family as bars, one panel per horizon. | Exists |
+| `reports/bakeoff_report.pdf` | The bake-off report as a PDF, marked as interim progress until the final training (D95). | Generated |
+| `reports/bakeoff_metrics.md`, `reports/bakeoff_metrics.pdf` | The bake-off's technical metrics: accuracy, precision, recall, F1, MCC, confusion matrix, ROC-AUC, PR-AUC, Brier, log loss, profit factor, payoff and Sharpe per trade, for 2017-2024 and the holdout (D95). | Generated |
 | `reports/feature_study.pdf` | A two-page summary of the study in plain words for readers outside the project: headline, chart, key findings, what it means for the federated training, how far to trust it, how it was done (D91). | Exists |
 | `reports/feature_study_ic.parquet` | Every rank correlation the study measured, per group, horizon and feature. | Exists |
 | `reports/feature_study_weights.parquet` | Every weightage the study measured, per feature and per family. | Exists |

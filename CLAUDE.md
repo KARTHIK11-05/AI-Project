@@ -410,6 +410,13 @@ def pdf_pages(result) -> list: ...; def write_feature_study_pdf(result, path) ->
 def fit_regressor(X, y, *, seed=None): ...   # XGBRegressor, XGB_DEFAULTS shape, FEATURE_STUDY_THREADS CPU threads
 def permutation_drops(model, X, y, groups, *, score, repeats=None, seed=None) -> tuple[float, pd.Series]: ...   # base score, mean drop per group
 
+# research/study_pdfs.py  (TRD 9.4, D95) — python -m research.study_pdfs; from saved results only, interim progress note
+def classification_table(results, models) -> pd.DataFrame: ...   # at each threshold: accuracy, precision, recall, specificity, f1, mcc, lift, tp/fp/fn/tn
+def probability_table(results, models) -> pd.DataFrame: ...   # roc_auc, pr_auc, pr_lift, brier, brier_skill, log_loss
+def trading_table(results, events, models) -> pd.DataFrame: ...   # performance_summary + total R, profit factor, payoff, Sharpe per trade
+def render_metrics(results, holdout, events, *, champion, meta, universe_date=None) -> str: ...   # reports/bakeoff_metrics.md
+def write_markdown_pdf(text, path, *, title) -> Path: ...; def write_study_pdfs(*, reports_dir=None, events=None, champion=None) -> list[Path]: ...   # bakeoff_report.pdf, bakeoff_metrics.pdf
+
 # research/report.py  (TRD 8.3) — deterministic Markdown, no timestamps
 def render_backtest(report: PerformanceReport, *, universe_date: str | None = None) -> str: ...
 def write_backtest_report(report: PerformanceReport, path: Path | None = None, *, universe_date: str | None = None) -> Path: ...
@@ -546,6 +553,7 @@ Status: **built** (exists and tested) or **planned** (task number in `tasks/todo
 | Research | `research/fold_runs.py` | built (2.12) |
 | Research | `research/holdout.py` | built (2.13) |
 | Research | `research/paper_report.py` | built (5.14) |
+| Research | `research/study_pdfs.py` | built (D95): the bake-off PDFs |
 | Research | `research/feature_study.py` | built (D91): the isolated feature influence study |
 | Decision | `decision/smc_confirm.py` | built (3.2) |
 | Decision | `decision/analogs.py` | built (3.3) |

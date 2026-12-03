@@ -746,6 +746,9 @@ The stability log's code was built first (3 Dec 2026, D92): the controller recor
 ### Task 5.16: Go/no-go — dropped (D93)
 No go/no-go decision is made; the paper never describes backtest or holdout results as a live track record (D80).
 
+### Study material on GitHub (D95, owner, 3 Dec 2026)
+The trained models `models/registry/xgb/` are committed; `python -m research.study_pdfs` rebuilds `reports/bakeoff_report.pdf` and `reports/bakeoff_metrics.pdf` (with `reports/bakeoff_metrics.md`) from the saved results, marked as interim progress; rerun it after the final training. `tests/test_study_pdfs.py`.
+
 ### Launcher (D93)
 `start_trading.bat` and a desktop shortcut "Trading System" (D94): start the system if it is not running, then open the dashboard. Checked: the port comes from `config.DASHBOARD_PORT`; with the lock held the launch says the system is already running.
 

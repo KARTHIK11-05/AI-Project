@@ -21,6 +21,7 @@ models/registry/*
 !models/registry/__init__.py
 !models/registry/champion.json
 !models/registry/frozen_params.json
+!models/registry/xgb/
 
 # Editors and OS
 .vscode/
