@@ -1118,7 +1118,7 @@ def pdf_pages(result: StudyResult) -> list:
     fig.text(0.08, 0.92, "Feature influence study: the first step towards federated final training",
              fontsize=11.5, va="top", color="#333333")
     by = f"Prepared by {config.FEATURE_STUDY_AUTHOR}  |  " if config.FEATURE_STUDY_AUTHOR else ""
-    fig.text(0.08, 0.895, f"{by}Multi-Agent AI Trading System v2  |  data to {config.FEATURE_STUDY_END}",
+    fig.text(0.08, 0.895, f"{by}Multi-Agent AI Trading System  |  data to {config.FEATURE_STUDY_END}",
              fontsize=8.5, va="top", color="#555555")
     fig.add_artist(Line2D([0.08, 0.92], [0.88, 0.88], color="#2a5b8c", linewidth=1.2))
     import textwrap

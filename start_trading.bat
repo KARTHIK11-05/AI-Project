@@ -1,9 +1,9 @@
 @echo off
-rem Trading System v2 (D93): starts the system if it is not running, then opens the dashboard.
+rem Trading System (D93, D94): starts the system if it is not running, then opens the dashboard.
 rem A second copy exits at once on the single-instance lock (D82), so the page still opens.
 rem Stop the system with Ctrl+C here or the dashboard's Shutdown before turning the PC off (D92).
 cd /d "%~dp0"
-title Trading System v2
+title Trading System
 set "PORT="
 for /f "usebackq delims=" %%p in (`.venv\Scripts\python.exe -c "import config; print(config.DASHBOARD_PORT)"`) do set "PORT=%%p"
 if not defined PORT (

@@ -23,7 +23,7 @@ PAGES = {
 
 
 def main() -> None:
-    st.set_page_config(page_title="Trading System v2", layout="wide")
+    st.set_page_config(page_title="Trading System", layout="wide")
     store = StateStore(config.STATE_DB_PATH)
     page = st.sidebar.radio("Page", list(PAGES), key="page")
     with st.sidebar:

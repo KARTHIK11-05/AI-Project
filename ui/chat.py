@@ -3,7 +3,7 @@
 It filters the current scan's candidates by quadrant and answers a question about one
 candidate or one alert from that record's JSON, with the number check: an answer holding
 a number the record lacks is replaced by the record's template. It does not compare
-across scans in v2.
+across scans.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from agents import news_agent, reasoning
 CROSS_SCAN = re.compile(r"\b(previous|earlier|last|older|past|other|yesterday'?s?)\s+scans?\b"
                         r"|\bcompare\b.*\bscans?\b|\bacross\s+scans\b|\bscans?\s+ago\b", re.I)
 REFUSAL = ("I answer about one candidate or one alert from the current scan only; "
-           "comparing across scans is not part of v2.")
+           "comparing across scans is not supported.")
 FALLBACK = "I can only answer from the record without adding figures. What it says: "
 PROMPT = ("Answer the question about this {kind} in two or three sentences, using only the JSON "
           "below. Use only numbers that appear in the JSON. If the JSON does not answer it, say "

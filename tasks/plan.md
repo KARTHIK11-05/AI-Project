@@ -1,4 +1,4 @@
-# Implementation Plan: Multi-Agent AI Trading & Investment System v2
+# Implementation Plan: Multi-Agent AI Trading & Investment System
 
 Source documents: `docs/PRD v2 — ...md` and `docs/TRD v2 — ...md` (as updated 12 Nov 2026, through decision D17).
 Task list: `tasks/todo.md` (82 tasks, 17 sub-phases, 6 gates).
@@ -22,7 +22,7 @@ Confirmed with the owner on 12 Nov 2026:
 
 Defaults I chose where the documents were silent (change any of them before the task that uses it):
 
-- The repository root is `C:\AI-Project` (the TRD calls it `trading-system-v2/`).
+- The repository root is `C:\AI-Project` (the TRD calls it `trading-system-v2/`; outside the docs the project is not versioned, D94).
 - The mentor reviewed the bake-off report and accepted XGBoost as the champion (D46, 17 Nov 2026). The plan no longer waits on the mentor.
 - **The bake-off chose the model; final training comes last (D50).** The owner will train the final champion with federated learning and is designing it now. Phases 3-5 go ahead on the interim `xgb` v1. The final training is a reserved slot at the end of this plan, with no tasks until the owner hands over the design.
 - `events.py` is built in Phase 1, not Phase 2, because the rule baseline cannot run through the harness without an event table. Phase 2 does the full build from 2011.

@@ -2,7 +2,7 @@
 
 Fundamentals are live-only: Yahoo gives only today's values, so they never enter features,
 labels, training or backtests (rule 9). A snapshot per ticker is stored in
-`fundamentals_snapshots` with `as_of` set to the fetch date; from v2 onward these rows build
+`fundamentals_snapshots` with `as_of` set to the fetch date; from the first fetch onward these rows build
 a genuine point-in-time history.
 
 The table holds numbers only, so the industry is stored as `financial_exempt`: 1.0 when

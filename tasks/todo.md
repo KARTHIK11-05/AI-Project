@@ -1,4 +1,4 @@
-# Task List: Trading System v2
+# Task List: Trading System
 
 Plan: `tasks/plan.md`. Work one task at a time, top to bottom. Do not start a phase until the previous gate is fully ticked.
 
@@ -465,7 +465,7 @@ Predicted ROI% and expected days from the 200 nearest out-of-sample events; the 
 ### Checkpoint 3A
 - [x] `pytest -m "not network"` is green (855 passed).
 - [x] `champion.json` loads and scores a fixture event end to end: raw score, calibrated score, adjusted score, analogs, quadrant.
-- [ ] `reports/calibration.png` reviewed by the owner.
+- [x] `reports/calibration.png` reviewed by the owner (3 Dec 2026).
 
 ## Sub-phase 3B: Scanner
 
@@ -747,7 +747,7 @@ The stability log's code was built first (3 Dec 2026, D92): the controller recor
 No go/no-go decision is made; the paper never describes backtest or holdout results as a live track record (D80).
 
 ### Launcher (D93)
-`start_trading.bat` and a desktop shortcut "Trading System v2": start the system if it is not running, then open the dashboard. Checked: the port comes from `config.DASHBOARD_PORT`; with the lock held the launch says the system is already running.
+`start_trading.bat` and a desktop shortcut "Trading System" (D94): start the system if it is not running, then open the dashboard. Checked: the port comes from `config.DASHBOARD_PORT`; with the lock held the launch says the system is already running.
 
 ---
 
